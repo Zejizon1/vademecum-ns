@@ -1,0 +1,32 @@
+{
+  "name": "VademeCum-NS — Calculadora de dosis",
+  "short_name": "VademeCum-NS",
+  "description": "Calculadora de dosis, bolos e infusiones — Tabla de Fármacos 2026. Funciona sin internet: todo vive en el teléfono.",
+  "lang": "es",
+  "display": "standalone",
+  "orientation": "portrait",
+  "start_url": ".",
+  "scope": ".",
+  "theme_color": "#57121d",
+  "background_color": "#57121d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
