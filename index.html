@@ -3857,12 +3857,25 @@ $("lkVdPaste").addEventListener("click", ()=> lkPasteInto("lkVdCode"));
 $("lkVdCode").addEventListener("input", e=>{ e.target.value=e.target.value.toUpperCase(); });
 $("lkVdCode").addEventListener("keydown", e=>{ if(e.key==="Enter") lkActivate(); });
 $("lkActivate").addEventListener("click", lkActivate);
-/* Precarga desde la URL: ?codigo=VD-… · ?token=… · ?link=<link personal> */
+/* Precarga desde la URL: ?codigo=VD-… · ?token=… · ?link=<link personal>.
+   Si llegan las DOS llaves (token y código), la activación corre sola al
+   cargar (ver la activación automática tras el primer lkCheck). En cuanto
+   se leen, los parámetros de invitación se borran de la barra de
+   direcciones (history.replaceState, conservando ruta, otros parámetros
+   y hash) para que no queden en el historial ni se reactiven al reabrir. */
+let lkUrlToken="", lkUrlCode="";
 try{
   const q=new URLSearchParams(location.search);
   if(q.get("link")) lkFillFromText(q.get("link"));
   if(q.get("token")) $("lkToken").value=q.get("token");
   if(q.get("codigo")) $("lkVdCode").value=q.get("codigo").toUpperCase();
+  lkUrlToken=$("lkToken").value.trim();
+  lkUrlCode=$("lkVdCode").value.trim().toUpperCase();
+  if(q.has("token")||q.has("codigo")||q.has("link")){
+    ["token","codigo","link"].forEach(k=> q.delete(k));
+    const rest=q.toString();
+    try{ history.replaceState(null, "", location.pathname+(rest? "?"+rest : "")+location.hash); }catch(e){}
+  }
 }catch(e){}
 lkLicStat();
 
@@ -3930,6 +3943,22 @@ $("btnAccess").addEventListener("click", ()=>{ lkRenderAccess(); $("accessModal"
    licencia del servidor por revalidar, se revalida sola. */
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) lkCheck(); });
 lkCheck();
+
+/* Activación automática al abrir con las dos llaves: si la URL trajo
+   token Y código (ya precargados en el formulario), se intenta activar
+   sola reutilizando el flujo de lkActivate(). Mientras corre, la línea
+   de estado muestra «Activando tu acceso…»; si el servidor acepta, la
+   app entra directo (lkGrantLicense) y el estado pasa a «Acceso activo
+   hasta el…»; si rechaza, el formulario queda precargado y el mensaje
+   del servidor queda en lkErrAct, igual que en la activación manual.
+   Con SOLO ?codigo= no se activa nada: la persona toca el botón.
+   GUARDA: si este dispositivo ya tiene acceso de dueño (PIN) o una
+   licencia guardada vigente, no se intenta la activación — la URL ya
+   se limpió arriba y el arranque sigue su curso normal. */
+if(lkUrlToken && lkUrlCode && !lkIsOwner() && !lkLicValid() && !lkUnlocked()){
+  const st=$("lkLicStat"); if(st) st.textContent="Activando tu acceso…";
+  lkActivate().then(()=> lkLicStat());
+}
 
 /* ============================================================
    FICHAS — índice real de los 4 paquetes (176 fichas, TODAS
