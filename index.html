@@ -784,6 +784,15 @@
     border:none; background:transparent; color:#fff; font-weight:700; font-size:.85rem;
     text-decoration:underline; text-underline-offset:3px; padding:.4rem .6rem; min-height:2.25rem; opacity:.85;
   }
+  /* Activación conectada (licencia del panel de NutriSong+) */
+  .lk-sep{display:flex; align-items:center; gap:.6rem; width:100%; max-width:400px; margin-top:1rem; color:#f3cdd2; font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase;}
+  .lk-sep::before,.lk-sep::after{content:""; flex:1; border-top:1px solid rgba(255,255,255,.35);}
+  .lk-in.raw{text-transform:none; letter-spacing:.02em; font-size:.95rem; font-weight:700;}
+  .lk-row{display:flex; gap:.45rem;}
+  .lk-row .lk-in{flex:1; min-width:0;}
+  .lk-paste{flex:0 0 auto; border:2px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:11px; font-weight:800; font-size:.9rem; padding:0 .85rem; min-height:2.6rem;}
+  .lk-stat{margin-top:.55rem; font-size:.88rem; font-weight:800; color:#ffe9a8; line-height:1.35;}
+  .lk-stat:empty{display:none;}
   @media (prefers-reduced-motion: reduce){ #lockscreen{transition:none;} }
   /* Vigencia discreta al pie de la pantalla inicial */
   #accessFoot{flex:0 0 auto; text-align:center; font-size:.62rem; font-weight:700; color:var(--ink2); padding:.2rem .6rem 0; min-height:.9rem;}
@@ -801,6 +810,72 @@
   .acc-copy{width:100%; margin-top:.55rem; border:2px solid var(--vino); background:var(--panel); color:var(--vino); border-radius:11px; padding:.6rem; font-weight:800; font-size:.92rem;}
   @media (prefers-color-scheme: dark){ .acc-copy{color:#e79aa4; border-color:#e79aa4;} }
   body.sol .acc-copy{color:var(--vino); border-color:#000;}
+
+  /* ===== FICHAS ===== */
+  .fx-honesta{background:var(--panel); border:1.5px solid var(--linea); border-left:4px solid var(--vino); border-radius:10px; padding:.55rem .65rem; font-size:.84rem; line-height:1.4; margin-bottom:.55rem;}
+  .fx-busca{display:flex; gap:.45rem;}
+  .fx-busca input{flex:1; font:inherit; font-size:1rem; padding:.55rem .7rem; border-radius:10px; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); outline:none; min-width:0;}
+  .fx-busca input:focus{border-color:var(--vino);}
+  .fx-chips{display:flex; flex-wrap:wrap; gap:.35rem; margin:.5rem 0 .3rem;}
+  .fx-chip{border:2px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:999px; padding:.32rem .65rem; font-weight:800; font-size:.78rem; min-height:2rem;}
+  .fx-chip .dot{display:inline-block; width:.55rem; height:.55rem; border-radius:50%; margin-right:.3rem; vertical-align:.02rem;}
+  .fx-chip.sel{color:#fff;}
+  .fx-chip.sel .dot{background:#fff !important;}
+  .fx-chip[data-serie="todas"].sel{background:var(--ink); border-color:var(--ink);}
+  .fx-chip[data-serie="basica"].sel{background:#1d6b3c; border-color:#1d6b3c;}
+  .fx-chip[data-serie="avanzada"].sel{background:#b3261e; border-color:#b3261e;}
+  .fx-chip[data-serie="clinico"].sel{background:#0e5a6d; border-color:#0e5a6d;}
+  .fx-chip[data-serie="vademecum"].sel{background:#7a1f2b; border-color:#7a1f2b;}
+  .fx-count{font-size:.8rem; font-weight:800; color:var(--ink2); margin:.25rem 0 .45rem;}
+  .fx-list{display:flex; flex-direction:column; gap:.4rem; flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding-bottom:.3rem;}
+  #paso8{overflow-y:hidden;}
+  .fx-card{flex:0 0 auto; width:100%; display:flex; align-items:center; gap:.6rem; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:12px; padding:.55rem .65rem; text-align:left; min-width:0;}
+  .fx-card:active{border-color:var(--vino);}
+  .fx-code{flex:0 0 auto; font-size:1.25rem; font-weight:900; color:var(--vino); min-width:3.4rem;}
+  @media (prefers-color-scheme: dark){ .fx-code{color:#ff8f9d;} }
+  .fx-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:.18rem;}
+  .fx-title{font-weight:800; font-size:.92rem; line-height:1.25; overflow-wrap:break-word;}
+  .fx-note{font-size:.72rem; color:var(--ink2); font-weight:700;}
+  .fx-note.has{color:var(--ok);}
+  .fx-pill{flex:0 0 auto; font-size:.64rem; font-weight:900; letter-spacing:.03em; text-transform:uppercase; color:#fff; border-radius:99px; padding:.22rem .55rem; white-space:nowrap;}
+  .fx-pill.basica{background:#1d6b3c;} .fx-pill.avanzada{background:#b3261e;} .fx-pill.clinico{background:#0e5a6d;} .fx-pill.vademecum{background:#7a1f2b;}
+  /* Visor de ficha a pantalla completa */
+  #fxViewer{position:fixed; inset:0; z-index:65; background:#171210; color:#fff; display:flex; flex-direction:column;}
+  #fxViewer[hidden]{display:none;}
+  .fxv-head{flex:0 0 auto; display:flex; align-items:center; gap:.5rem; padding:.5rem .6rem calc(.5rem); background:linear-gradient(135deg,var(--vino-osc),var(--vino));}
+  .fxv-head .fxv-code{font-weight:900; font-size:1.05rem; white-space:nowrap;}
+  .fxv-head .fxv-title{flex:1; min-width:0; font-weight:700; font-size:.85rem; line-height:1.2; overflow-wrap:break-word;}
+  .fxv-close{flex:0 0 auto; border:1.5px solid rgba(255,255,255,.6); background:rgba(255,255,255,.12); color:#fff; border-radius:10px; font-weight:900; padding:.45rem .7rem;}
+  .fxv-tools{flex:0 0 auto; display:flex; gap:.4rem; padding:.45rem .6rem; background:#241b17; flex-wrap:wrap;}
+  .fxv-tools button{flex:1; min-width:7rem; border:2px solid #57493f; background:#2e241e; color:#fff; border-radius:10px; font-weight:800; font-size:.85rem; padding:.5rem .4rem;}
+  .fxv-tools button.sel{border-color:#fff; background:#fff; color:#171210;}
+  .fxv-tools #fxCapBtn{flex:1 1 100%; border-color:var(--oro); color:#ffe9a8;}
+  .fxv-tools #fxCapBtn.on{background:var(--oro); color:#171210;}
+  .fxv-stage{flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:.6rem; -webkit-overflow-scrolling:touch;}
+  .fxv-frame{position:relative; max-width:820px; width:100%; margin:auto;}
+  .fxv-frame img{display:block; width:100%; height:auto; border-radius:6px; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; pointer-events:none;}
+  .fxv-wm{position:absolute; inset:0; overflow:hidden; pointer-events:none; border-radius:6px;}
+  .fxv-wm span{position:absolute; font-weight:900; font-size:clamp(.95rem,3.4vw,1.5rem); color:rgba(122,31,43,.20); transform:rotate(-28deg); white-space:nowrap; letter-spacing:.04em;}
+  .fxv-frame.captured img{filter:blur(13px) contrast(1.25) saturate(.55) brightness(.92);}
+  .fxv-frame.captured .fxv-wm span{color:rgba(122,31,43,.55);}
+  .fxv-frame.captured::after{content:""; position:absolute; inset:0; border-radius:6px; pointer-events:none; opacity:.5; background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 5px), repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 3px, transparent 3px 7px);}
+  .fxv-frame.away img{filter:blur(16px);}
+  .fxv-frame.away .fxv-wm span{color:rgba(122,31,43,.5);}
+  .fxv-parts{flex:0 0 auto; display:flex; gap:.4rem; padding:0 .6rem .45rem; background:#241b17; flex-wrap:wrap;}
+  .fxv-parts[hidden]{display:none;}
+  .fxv-parts button{flex:1; min-width:6rem; border:2px solid #57493f; background:#2e241e; color:#fff; border-radius:10px; font-weight:800; font-size:.82rem; padding:.45rem .4rem;}
+  .fxv-parts button.sel{border-color:var(--oro); color:#ffe9a8;}
+  html{overflow-x:clip;}
+  #splash{overflow:hidden; max-width:100vw;}
+  #lockscreen{overflow-x:hidden;}
+  #tabbar{overflow:hidden;}
+  #tabbar button{overflow:hidden;}
+  #fxViewer{overflow:hidden;}
+  @media print{
+    #paso8, #fxViewer{display:none !important;}
+    body.fx-printing main, body.fx-printing header, body.fx-printing #tabbar, body.fx-printing #resumen, body.fx-printing #casebar{display:none !important;}
+    body.fx-printing{background:#fff !important;}
+  }
 </style>
 </head>
 <body>
@@ -824,6 +899,25 @@
       <button class="lk-go" id="lkGo">Entrar</button>
       <div class="lk-err" id="lkErr" role="alert"></div>
       <p class="lk-hint">El código te lo entrega quien te compartió la app. Al activarlo, este dispositivo queda desbloqueado por 30 días.</p>
+    </div>
+    <div class="lk-sep">¿Te compartieron acceso? Actívalo aquí</div>
+    <div class="lk-card">
+      <label for="lkSmart">Pega tu link personal o el mensaje que te enviaron</label>
+      <div class="lk-row">
+        <input class="lk-in raw" id="lkSmart" type="text" autocomplete="off" spellcheck="false" placeholder="Pega aquí el link o el mensaje completo" />
+        <button class="lk-paste" id="lkSmartPaste" type="button">Pegar</button>
+      </div>
+      <label class="mt" for="lkToken">Token de tu invitación</label>
+      <input class="lk-in raw" id="lkToken" type="text" autocomplete="off" spellcheck="false" placeholder="Se llena solo al pegar tu link" />
+      <label class="mt" for="lkVdCode">Código de activación</label>
+      <div class="lk-row">
+        <input class="lk-in" id="lkVdCode" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="VD-____-____" />
+        <button class="lk-paste" id="lkVdPaste" type="button">Pegar</button>
+      </div>
+      <button class="lk-go" id="lkActivate">Activar mi acceso</button>
+      <div class="lk-err" id="lkErrAct" role="alert"></div>
+      <div class="lk-stat" id="lkLicStat" aria-live="polite"></div>
+      <p class="lk-hint">Al pegar tu link o el mensaje, la app reconoce tu token y tu código VD y los llena solos. La activación se valida en línea solo la primera vez; después tu acceso queda guardado en este dispositivo.</p>
     </div>
     <div class="lk-owner"><button class="lk-link" id="lkOwnerLink">Soy el dueño de la app</button></div>
   </div>
@@ -1079,7 +1173,44 @@
     </div>
   </section>
 
+  <!-- PASO 8 · FICHAS -->
+  <section class="paso" id="paso8">
+    <h2 class="ptit">Fichas<small>Todas tus fichas de paramédico, ya dentro de la app: busca por código, título o palabra clave y abre la que necesites. Están cargadas las 176 fichas con su imagen, anverso y reverso.</small></h2>
+    <div class="fx-honesta">En la versión web las capturas se ensucian con marca y borroso; el bloqueo total de capturas llega con la app nativa.</div>
+    <div class="fx-busca"><input id="fxBuscar" type="search" placeholder="Buscar ficha… ej. parkland, amiodarona, shock" autocomplete="off" /></div>
+    <div class="fx-chips" id="fxChips" role="group" aria-label="Filtrar por serie">
+      <button class="fx-chip sel" data-serie="todas">Todas</button>
+      <button class="fx-chip" data-serie="basica"><span class="dot" style="background:#1d6b3c"></span>Básica</button>
+      <button class="fx-chip" data-serie="avanzada"><span class="dot" style="background:#b3261e"></span>Avanzada</button>
+      <button class="fx-chip" data-serie="clinico"><span class="dot" style="background:#0e5a6d"></span>Clínico</button>
+      <button class="fx-chip" data-serie="vademecum"><span class="dot" style="background:#7a1f2b"></span>Vademécum</button>
+    </div>
+    <div class="fx-count" id="fxCount" aria-live="polite"></div>
+    <div class="fx-list" id="fxList"></div>
+  </section>
+
 </main>
+
+<!-- VISOR DE FICHA · pantalla completa, con marca de agua -->
+<div id="fxViewer" hidden role="dialog" aria-modal="true" aria-labelledby="fxvTit">
+  <div class="fxv-head">
+    <span class="fxv-code" id="fxvCode">—</span>
+    <span class="fxv-title" id="fxvTit">—</span>
+    <button class="fxv-close" id="fxvClose">Cerrar ✕</button>
+  </div>
+  <div class="fxv-tools">
+    <button id="fxvAnv" class="sel">Anverso</button>
+    <button id="fxvRev">Reverso</button>
+    <button id="fxCapBtn" aria-pressed="false">Así se ve una captura</button>
+  </div>
+  <div class="fxv-parts" id="fxvParts" hidden role="group" aria-label="Parte de la ficha"></div>
+  <div class="fxv-stage" id="fxvStage">
+    <div class="fxv-frame" id="fxvFrame">
+      <img id="fxvImg" alt="" draggable="false" />
+      <div class="fxv-wm" id="fxvWm" aria-hidden="true"></div>
+    </div>
+  </div>
+</div>
 
 <div class="hrmodal" id="confirmHR" hidden role="alertdialog" aria-modal="true" aria-labelledby="hrTit">
   <div class="hrbox">
@@ -1097,6 +1228,7 @@
   <button data-tab="acls"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>ACLS</button>
   <button data-tab="sri"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>SRI</button>
   <button data-tab="regs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Registros<span class="rcount" id="regCountTab" hidden>0</span></button>
+  <button data-tab="fichas"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 14h6"/></svg>Fichas</button>
 </nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1824,13 +1956,14 @@ function bindPres(){
 /* ---------- Navegación ---------- */
 let lastCalcStep = 0;
 function gotoStep(n){
-  for(let i=0;i<=7;i++) $("paso"+i).classList.toggle("on", i===n);
+  for(let i=0;i<=8;i++) $("paso"+i).classList.toggle("on", i===n);
   document.querySelectorAll(".sumchip").forEach((c,i)=>c.classList.toggle("act", i===n));
   /* La barra de resumen pertenece a la calculadora: en ACLS, SRI y
      Registros cada ventana va limpia, sin los chips del cálculo. */
   $("resumen").style.display = n<=4? "" : "none";
+  document.body.classList.toggle("fx-printing", n===8);
   if(n<=4) lastCalcStep = n;
-  const tab = n<=4? "calc" : n===5? "regs" : n===6? "acls" : "sri";
+  const tab = n<=4? "calc" : n===5? "regs" : n===6? "acls" : n===8? "fichas" : "sri";
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("act", b.dataset.tab===tab));
   window.scrollTo(0,0);
 }
@@ -2304,6 +2437,17 @@ function setRes(big, bigUnit, sub, sust, nota, alerta, tiles, over){
   } else { a.className="alerta"; a.textContent=""; }
   syncAdminBtn();
 }
+/* AVISO DE LÍNEA ABIERTA (solo Líquidos por tiempo): por encima de
+   150 gt/min el goteo ya no es contable (más de 2.5 gotas por
+   segundo) — es chorro. El aviso muestra el ritmo en mL/h, el
+   goteo, su equivalente en 15 segundos (gt/min ÷ 4) y el goteo
+   con macrogotero de 10 gt/mL. Solo AVISA: no cambia ninguna
+   fórmula ni ninguna cifra del resultado. */
+function liqAvisoAbierta(mlh, gt, volMl, tMin){
+  if(!(gt>150)) return null;
+  const macro=volMl*10/tMin;
+  return {cls:"warn", txt:"⚠ Esto ya es línea abierta (chorro), no un goteo contable. Ritmo: "+fmt(mlh)+" mL/h · "+fmt(Math.round(gt))+" gt/min · ≈"+fmt(Math.round(gt/4))+" gotas en 15 s · con macrogotero (10 gt/mL): ≈"+fmt(Math.round(macro))+" gt/min."};
+}
 function calc(){
   if(!MODO) return;
   const ind=S.ind;
@@ -2327,7 +2471,7 @@ function calc(){
         "Tramo 1 · primeras 8 h desde la quemadura: "+fmt(mitad)+" mL a "+fmt(m1)+" mL/h · "+fmt(Math.round(g1))+" gt/min con el "+equipoNombre(),
         `Parkland: 4 mL × ${fmt(p)} kg × ${fmt(scq)} % SCQ = <b>${fmt(total)} mL en 24 h</b><br />Tramo 1 (8 h): ${fmt(mitad)} mL ÷ 8 h = <b>${fmt(m1)} mL/h</b> · (${fmt(mitad)} mL × ${fmt(K)} gt/mL) ÷ 480 min = <b>${fmt(g1)} gt/min</b><br />Tramo 2 (16 h): ${fmt(mitad)} mL ÷ 16 h = <b>${fmt(m2)} mL/h</b> · (${fmt(mitad)} mL × ${fmt(K)} gt/mL) ÷ 960 min = <b>${fmt(g2)} gt/min</b>`,
         "Tramo 2 · siguientes 16 h: "+fmt(mitad)+" mL a "+fmt(m2)+" mL/h · "+fmt(Math.round(g2))+" gt/min · "+fmt(Math.round(m2))+" microgt/min. Las 8 h corren desde la hora de la quemadura, no desde tu llegada.",
-        null, {gt:fmt(Math.round(g1)), micro:fmt(Math.round(m1)), gtL:"Gotas/min · tramo 1 (8 h)", microL:"Microgotas/min · tramo 1 (8 h)"});
+        liqAvisoAbierta(m1, g1, mitad, 480) || liqAvisoAbierta(m2, g2, mitad, 960), {gt:fmt(Math.round(g1)), micro:fmt(Math.round(m1)), gtL:"Gotas/min · tramo 1 (8 h)", microL:"Microgotas/min · tramo 1 (8 h)"});
       return;
     }
     const Vraw=val("f_vol"), Traw=val("f_tiempo");
@@ -2342,7 +2486,7 @@ function calc(){
       "Bomba a "+fmt(mlh)+" mL/h · por gravedad: "+fmt(Math.round(gt))+" gt/min con el "+equipoNombre()+" ("+fmt(K)+" gt/mL) · microgotero: "+fmt(Math.round(micro))+" microgt/min",
       `Sustitución: ${fmt(V)} mL ÷ ${fmt(Tmin/60)} h = <b>${fmt(mlh)} mL/h</b> · Gotas: (${fmt(V)} mL × ${fmt(K)} gt/mL) ÷ ${fmt(Tmin)} min = <b>${fmt(gt)} gt/min</b> · Microgotas: (${fmt(V)} × 60) ÷ ${fmt(Tmin)} = <b>${fmt(micro)} microgt/min</b>`,
       "Pasa "+fmt(V)+" mL en "+(S.liqTimeU==="min"? fmt(Traw)+" min" : fmt(Traw)+" h")+" — solo líquidos, sin fármaco.",
-      null, {gt:fmt(Math.round(gt)), micro:fmt(Math.round(micro)), gtL:"Gotas/min · "+equipoNombre()+" ("+fmt(K)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"});
+      liqAvisoAbierta(mlh, gt, V, Tmin), {gt:fmt(Math.round(gt)), micro:fmt(Math.round(micro)), gtL:"Gotas/min · "+equipoNombre()+" ("+fmt(K)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"});
     return;
   }
   if(MODO.tipo==="duracion"){
@@ -2859,6 +3003,7 @@ $("tabbar").addEventListener("click", e=>{
   else if(t==="acls") gotoStep(6);
   else if(t==="sri"){ renderSRI(); gotoStep(7); }
   else if(t==="regs"){ renderRegs(); gotoStep(5); }
+  else if(t==="fichas"){ renderFichas(); gotoStep(8); }
 });
 
 /* ============================================================
@@ -3412,8 +3557,11 @@ function lkPinHash(pin){ return sha256("NS·pin::"+pin); }
 let lkFails = store.get("lkFails", {n:0, until:0});
 function lkAccess(){ return store.get("access", null); }
 function lkUnlocked(){
-  const a=lkAccess(); if(!a) return false;
-  if(a.tipo==="dueno") return true;
+  const a=lkAccess();
+  if(a && a.tipo==="dueno") return true; /* El dueño manda: nunca depende del servidor ni de la licencia. */
+  if(a && a.tipo==="licencia") return lkLicValid();
+  if(lkLicValid()) return true;
+  if(!a) return false;
   return typeof a.exp==="number" && a.exp>Date.now();
 }
 function lkFmtFecha(ms){
@@ -3423,6 +3571,7 @@ function lkRefreshFoot(){
   const el=$("accessFoot"); if(!el) return;
   const a=lkAccess();
   if(a && a.tipo==="dueno") el.textContent="Acceso de dueño · permanente en este dispositivo";
+  else if(lkLicValid()) el.textContent="Acceso activo hasta el "+lkFmtFecha(Date.parse(lkLicense().expiresAt));
   else if(a && typeof a.exp==="number" && a.exp>Date.now()) el.textContent="Acceso válido hasta el "+lkFmtFecha(a.exp);
   else el.textContent="";
 }
@@ -3447,9 +3596,20 @@ function lkLock(){
   const lk=$("lockscreen"); if(!lk) return;
   lkShowView("lkMain");
   $("lkCode").value="";
+  lkLicStat();
+  /* Licencia guardada pero ya vencida: se dice claro, con su fecha. */
+  const L=lkLicense();
+  if(L && L.license && !lkIsOwner()){
+    const exp=Date.parse(L.expiresAt||"");
+    if(isFinite(exp) && exp<=Date.now())
+      lkErr("lkErrAct", "Tu acceso venció el "+lkFmtFecha(exp)+". Pide un código nuevo a quien te compartió el acceso.");
+  }
   lk.hidden=false;
 }
-function lkCheck(){ if(lkUnlocked()) lkRefreshFoot(); else lkLock(); }
+function lkCheck(){
+  if(lkUnlocked()){ lkRefreshFoot(); lkRevalidate(); }
+  else lkLock();
+}
 
 /* Freno a la adivinación: 5 fallos seguidos = 1 minuto de espera,
    y la espera se guarda (recargar la app no la borra). */
@@ -3513,6 +3673,199 @@ function lkTryPin(){
 $("lkPinGo").addEventListener("click", lkTryPin);
 $("lkPin").addEventListener("keydown", e=>{ if(e.key==="Enter") lkTryPin(); });
 
+/* ============================================================
+   ACTIVACIÓN CONECTADA — licencia del panel de NutriSong+
+   Camino NUEVO en el candado, sumado al local (que no cambia):
+   quien recibe una invitación del panel pega su link o el
+   mensaje que le enviaron, la app reconoce el token de la ruta
+   /acceso/<token> y el código VD-…, y activa contra el servidor
+   de NutriSong+ (POST /actions, acciones activateVademecumLicense
+   y validateVademecumLicense). La licencia firmada se guarda en
+   este dispositivo (store, claves vj_) junto con su vigencia.
+   - El DUEÑO (PIN) tiene PRECEDENCIA: nunca depende del servidor
+     ni se bloquea por licencia.
+   - Los códigos locales NS- siguen funcionando como siempre.
+   - Sin licencia guardada, el candado se comporta como antes.
+   - Offline, la licencia guardada manda hasta su expiresAt
+     (fin de gracia); la revalidación en línea corre sola al
+     abrir o volver a primer plano cuando ya pasaron los
+     revalidateDays días desde la última validación.
+   ============================================================ */
+const NS_ACTIONS_URL = "https://nutrisong-plus.netlify.app/actions";
+function lkIsOwner(){ const a=lkAccess(); return !!(a && a.tipo==="dueno"); }
+function lkDeviceId(){
+  let id=store.get("deviceId", "");
+  if(!id || String(id).length<6){
+    if(window.crypto && crypto.randomUUID) id=crypto.randomUUID();
+    else id="xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c=>{
+      const r=Math.floor(Math.random()*16);
+      return (c==="x"? r : (r&0x3|0x8)).toString(16);
+    });
+    store.set("deviceId", id);
+  }
+  return id;
+}
+function lkLicense(){ return store.get("license", null); }
+function lkLicValid(){
+  const L=lkLicense(); if(!L || !L.license) return false;
+  const exp=Date.parse(L.expiresAt||"");
+  return isFinite(exp) && exp>Date.now();
+}
+function lkLicStat(){
+  const el=$("lkLicStat"); if(!el) return;
+  const L=lkLicense();
+  el.textContent = (L && L.license && isFinite(Date.parse(L.expiresAt||"")))
+    ? "Acceso activo hasta el "+lkFmtFecha(Date.parse(L.expiresAt)) : "";
+}
+function lkExtractToken(text){
+  if(!text) return "";
+  const s=String(text);
+  const m=s.match(/\/acceso\/([A-Za-z0-9\-_]+)/);
+  if(m) return m[1];
+  const q=s.match(/[?&]token=([^\s&#]+)/);
+  if(q){ try{ return decodeURIComponent(q[1]); }catch(e){ return q[1]; } }
+  return "";
+}
+function lkExtractCode(text){
+  if(!text) return "";
+  const up=String(text).toUpperCase();
+  const m=up.match(/VD-[A-Z0-9]+(?:-[A-Z0-9]+)+/) || up.match(/VD-[A-Z0-9]{4,}/);
+  return m? m[0] : "";
+}
+function lkFillFromText(text){
+  const t=lkExtractToken(text), c=lkExtractCode(text);
+  if(t) $("lkToken").value=t;
+  if(c) $("lkVdCode").value=c;
+  if(t||c) lkErrClear("lkErrAct");
+  return !!(t||c);
+}
+async function lkPasteInto(inputId){
+  const inp=$(inputId); if(!inp) return;
+  let txt="";
+  try{ txt=await navigator.clipboard.readText(); }catch(e){ txt=""; }
+  if(!txt){
+    inp.focus();
+    toast("No se pudo leer el portapapeles: mantén presionado el campo y elige «Pegar».");
+    return;
+  }
+  if(inputId==="lkSmart"){ inp.value=txt; lkFillFromText(txt); }
+  else if(inputId==="lkVdCode"){
+    const c=lkExtractCode(txt);
+    inp.value=(c || txt.trim()).toUpperCase();
+    const t=lkExtractToken(txt); if(t) $("lkToken").value=t;
+    lkErrClear("lkErrAct");
+  }
+}
+async function nsAction(action, args){
+  const r=await fetch(NS_ACTIONS_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action:action, args:args})});
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!r.ok){
+    const err=new Error((j && j.error) || "El servidor no pudo completar la solicitud. Inténtalo de nuevo.");
+    err.srv=true;
+    throw err;
+  }
+  return (j && j.data) || {};
+}
+function lkGrantLicense(expMs){
+  store.set("access", {tipo:"licencia", exp:expMs});
+  lkRefreshFoot(); lkLicStat();
+  const lk=$("lockscreen");
+  if(lk && !lk.hidden){
+    lk.classList.add("out");
+    setTimeout(()=>{ lk.hidden=true; lk.classList.remove("out"); }, 430);
+  }
+  toast("Acceso activado · válido hasta el "+lkFmtFecha(expMs));
+}
+let lkActivating=false;
+async function lkActivate(){
+  if(lkActivating) return;
+  lkErrClear("lkErrAct");
+  const token=$("lkToken").value.trim();
+  const code=$("lkVdCode").value.trim().toUpperCase();
+  if(!token){ lkErr("lkErrAct", "Falta tu token de invitación: pega tu link personal en el campo de arriba y se llena solo."); return; }
+  if(!code){ lkErr("lkErrAct", "Falta tu código de activación (empieza con VD-)."); return; }
+  lkActivating=true;
+  const btn=$("lkActivate"); btn.disabled=true; btn.textContent="Activando…";
+  try{
+    const d=await nsAction("activateVademecumLicense", {token:token, code:code, deviceId:lkDeviceId()});
+    if(d && d.ok && d.license){
+      store.set("license", {
+        license:d.license,
+        expiresAt:d.expiresAt || null,
+        revalidateDays:(typeof d.revalidateDays==="number" && d.revalidateDays>0)? d.revalidateDays : 7,
+        lastValidatedAt:Date.now()
+      });
+      lkFailReset();
+      lkGrantLicense(Date.parse(d.expiresAt)||0);
+    } else {
+      lkErr("lkErrAct", (d && d.error) || "No se pudo activar el acceso. Revisa tu link y tu código e inténtalo de nuevo.");
+      vibra(120);
+    }
+  }catch(e){
+    lkErr("lkErrAct", (e && e.srv)? e.message : "La activación necesita internet solo la primera vez. Conéctate y vuelve a intentarlo.");
+    vibra(120);
+  }
+  btn.disabled=false; btn.textContent="Activar mi acceso";
+  lkActivating=false;
+}
+function lkClearLicenseAccess(){
+  store.set("license", null);
+  const a=lkAccess();
+  if(a && a.tipo==="licencia") store.set("access", null);
+  lkRefreshFoot(); lkLicStat();
+}
+let lkRevalidating=false;
+async function lkRevalidate(){
+  if(lkRevalidating || lkIsOwner()) return;
+  const L=lkLicense(); if(!L || !L.license) return;
+  const dias=(typeof L.revalidateDays==="number" && L.revalidateDays>0)? L.revalidateDays : 7;
+  const ultimo=(typeof L.lastValidatedAt==="number")? L.lastValidatedAt : 0;
+  if(Date.now()-ultimo < dias*86400000) return; /* Todavía no toca revalidar. */
+  if(!navigator.onLine) return; /* Sin internet: la licencia guardada manda hasta su expiresAt. */
+  lkRevalidating=true;
+  try{
+    const d=await nsAction("validateVademecumLicense", {license:L.license, deviceId:lkDeviceId()});
+    if(d && d.valid){
+      L.lastValidatedAt=Date.now();
+      if(d.expiresAt) L.expiresAt=d.expiresAt;
+      if(typeof d.revalidateDays==="number" && d.revalidateDays>0) L.revalidateDays=d.revalidateDays;
+      store.set("license", L);
+      const a=lkAccess();
+      if(a && a.tipo==="licencia" && d.expiresAt) store.set("access", {tipo:"licencia", exp:Date.parse(d.expiresAt)||a.exp});
+      lkRefreshFoot(); lkLicStat();
+    } else if(d && d.status==="revocada"){
+      lkClearLicenseAccess();
+      lkLock();
+      lkErr("lkErrAct", "Tu acceso fue revocado. Pide un código nuevo a quien te compartió el acceso.");
+    } else if(d && d.status==="vencida"){
+      const exp=Date.parse(L.expiresAt||"");
+      lkClearLicenseAccess();
+      lkLock();
+      lkErr("lkErrAct", "Tu acceso venció"+(isFinite(exp)? " el "+lkFmtFecha(exp) : "")+". Pide un código nuevo a quien te compartió el acceso.");
+    }
+    /* Otro estado (invalida, otro_dispositivo, sin_configurar): no se
+       bloquea; la licencia guardada manda hasta su expiresAt. */
+  }catch(e){
+    /* Red caída o servidor sin responder: la licencia guardada manda
+       hasta su expiresAt (fin de gracia), sin bloquear. */
+  }
+  lkRevalidating=false;
+}
+$("lkSmart").addEventListener("input", e=> lkFillFromText(e.target.value));
+$("lkSmartPaste").addEventListener("click", ()=> lkPasteInto("lkSmart"));
+$("lkVdPaste").addEventListener("click", ()=> lkPasteInto("lkVdCode"));
+$("lkVdCode").addEventListener("input", e=>{ e.target.value=e.target.value.toUpperCase(); });
+$("lkVdCode").addEventListener("keydown", e=>{ if(e.key==="Enter") lkActivate(); });
+$("lkActivate").addEventListener("click", lkActivate);
+/* Precarga desde la URL: ?codigo=VD-… · ?token=… · ?link=<link personal> */
+try{
+  const q=new URLSearchParams(location.search);
+  if(q.get("link")) lkFillFromText(q.get("link"));
+  if(q.get("token")) $("lkToken").value=q.get("token");
+  if(q.get("codigo")) $("lkVdCode").value=q.get("codigo").toUpperCase();
+}catch(e){}
+lkLicStat();
+
 /* ---------- Panel de acceso (botón llave): vigencia y generador ---------- */
 function lkCopy(txt, btn){
   const done=()=>{ if(!btn) return; btn.textContent="✓ Copiado"; setTimeout(()=>{ btn.textContent="Copiar código"; }, 2000); };
@@ -3534,6 +3887,12 @@ function lkRenderAccess(){
     html=`<p>Este dispositivo tiene <b>acceso de dueño</b>: permanente, sin vencimiento. Desde aquí generas los códigos para tus colegas.</p><div id="accGen"></div>`;
     bs=`<button id="accGenBtn">Generar código de ${LK_DIAS} días</button>
         <button id="accLockBtn">Bloquear ahora</button>
+        <button id="accCloseBtn">Cerrar</button>`;
+  } else if(lkLicValid()){
+    const L=lkLicense();
+    const rv=(typeof L.revalidateDays==="number" && L.revalidateDays>0)? L.revalidateDays : 7;
+    html=`<p><b>Acceso activo hasta el ${lkFmtFecha(Date.parse(L.expiresAt))}</b> — viene de una invitación activada en línea. Se revalida solo cada ${rv} días cuando hay internet; sin conexión, tu acceso guardado manda hasta esa fecha.</p>`;
+    bs=`<button id="accLockBtn">Bloquear ahora</button>
         <button id="accCloseBtn">Cerrar</button>`;
   } else if(a && typeof a.exp==="number"){
     const dias=Math.max(0, Math.ceil((a.exp-Date.now())/86400000));
@@ -3558,6 +3917,7 @@ function lkRenderAccess(){
   if(lb) lb.addEventListener("click", ()=>{
     $("accessModal").hidden=true;
     store.set("access", null);
+    store.set("license", null);
     lkRefreshFoot();
     lkLock();
   });
@@ -3566,9 +3926,189 @@ function lkRenderAccess(){
 $("btnAccess").addEventListener("click", ()=>{ lkRenderAccess(); $("accessModal").hidden=false; });
 
 /* Al abrir la app —y cada vez que vuelve a primer plano— se revisa
-   el acceso: vencido o inexistente, el candado se presenta. */
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && !lkUnlocked()) lkLock(); });
+   el acceso: vencido o inexistente, el candado se presenta; y si hay
+   licencia del servidor por revalidar, se revalida sola. */
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) lkCheck(); });
 lkCheck();
+
+/* ============================================================
+   FICHAS — índice real de los 4 paquetes (176 fichas, TODAS
+   con imagen), buscador en vivo y visor protegido.
+   ============================================================ */
+const FX_SERIES = {basica:"Básica", avanzada:"Avanzada", clinico:"Clínico", vademecum:"Vademécum"};
+const FX_RAW = {
+basica: [
+["F-16","Protocolo de atención prehospitalaria"],["F-05","Triage START y JumpSTART"],["F-02","Evaluación primaria XABC/ABCDE"],["F-17","Secuencias ABC · CABC · XABC"],["F-12","Control de hemorragias"],["F-06","Vía aérea básica y oxigenoterapia"],["F-13A","Trauma de tórax I"],["F-13B","Trauma de tórax II"],["F-15","Restricción del movimiento espinal"],["F-08A","RCP y DEA"],["F-08B","Obstrucción y opioides"],["F-09A","RCP pediátrico"],["F-09B","Obstrucción y neonatal"],["F-85","Test de Apgar"],["F-01","Evaluación secundaria SAMPLER/OPQRST"],["F-18","Exploración física DCAP-BLS y TIC"],["F-03","Signos vitales por edad"],["F-04","Glasgow, AVDI, dolor y pupilas"],["F-22","IAM/SCA"],["F-47","Insuficiencia cardíaca y EAP"],["F-48","Crisis hipertensiva"],["F-49","Disección aórtica"],["F-50","Embolia pulmonar"],["F-26","Anafilaxia y tipos de choque"],["F-87","Tipos de choque — mapa"],["F-90","Estadios del shock"],["F-23","EVC agudo"],["F-24","Crisis convulsiva"],["F-25","Emergencias diabéticas"],["F-40","Abdomen agudo"],["F-37","Colecistitis"],["F-38","Coledocolitiasis y colangitis"],["F-39","Apendicitis"],["F-42","Diverticulitis"],["F-43","Peritonitis"],["F-44","Pancreatitis aguda"],["F-45","Obstrucción intestinal"],["F-46","Hemorragia digestiva"],["F-41","Ascitis"],["F-20A","Hemorragia obstétrica — 4T"],["F-20B","Hemorragia obstétrica — TUM-A"],["F-21","Código Mater"],["F-27","Triángulo de Evaluación Pediátrica"],["F-36","Diamante GEMS"],["F-32","Fluidoterapia y fórmulas"],["F-86","Catéter IV — calibres y uso"],["F-33A","Esenciales TUM-B I"],["F-33B","Esenciales TUM-B II"],["F-91","Fuentes de la serie"]
+],
+avanzada: [
+["F-07","Vía aérea avanzada y SRI"],["F-31A","Ventilación — parámetros"],["F-31B","Ventilación — DOPE y alarmas"],["F-14A","TCE y choque — ATLS"],["F-14B","TCE — metas y herniación"],["F-30","eFAST"],["F-10A","ACLS paro — algoritmo"],["F-10B","Causas H/T y postparo"],["F-11","ACLS: bradicardia y taquicardia"],["F-28","ECG: ritmos de paro"],["F-19","PALS: paro pediátrico"],["F-88","Reanimación neonatal — RENEO"],["F-85","Test de Apgar"],["F-22","IAM/SCA"],["F-47","Insuficiencia cardíaca y EAP"],["F-48","Crisis hipertensiva"],["F-49","Disección aórtica"],["F-50","Embolia pulmonar"],["F-26","Anafilaxia y tipos de choque"],["F-87","Tipos de choque — mapa"],["F-90","Estadios del shock"],["F-29","Arritmias y bloqueos"],["F-23","EVC agudo"],["F-24","Crisis convulsiva"],["F-25","Emergencias diabéticas"],["F-40","Abdomen agudo"],["F-37","Colecistitis"],["F-38","Coledocolitiasis y colangitis"],["F-39","Apendicitis"],["F-42","Diverticulitis"],["F-43","Peritonitis"],["F-44","Pancreatitis aguda"],["F-45","Obstrucción intestinal"],["F-46","Hemorragia digestiva"],["F-41","Ascitis"],["F-20A","Hemorragia obstétrica — 4T"],["F-20B","Hemorragia obstétrica — TUM-A"],["F-21","Código Mater"],["F-32","Fluidoterapia y fórmulas"],["F-86","Catéter IV — calibres y uso"],["F-34A","Avanzada paro I"],["F-34B","Avanzada paro II"],["F-35A","Sedoanalgesia I"],["F-35B","Sedoanalgesia II"],["F-91","Fuentes de la serie"]
+],
+clinico: [
+["C-01","IAM"],["C-02","Angina"],["C-03","ICC / EAP"],["C-04","Taponamiento cardíaco"],["C-05","Aneurisma y disección aórtica"],["C-06","Embolia pulmonar"],["C-07","Crisis hipertensiva"],["C-08","Pericarditis"],["C-09","Choque cardiogénico"],["C-10","Asma"],["C-11","EPOC agudizado"],["C-12","Neumonía"],["C-13","Derrame pleural"],["C-14","Neumotórax espontáneo"],["C-15","EVC"],["C-16","Estado epiléptico"],["C-17","Meningitis"],["C-18","Síncope"],["C-19","Cefalea de alarma"],["C-20","Delirium"],["C-21","Abdomen agudo"],["C-22","Colecistitis"],["C-23","Coledocolitiasis y colangitis"],["C-24","Apendicitis"],["C-25","Diverticulitis"],["C-26","Peritonitis"],["C-27","Pancreatitis"],["C-28","Obstrucción intestinal"],["C-29","Hemorragia digestiva"],["C-30","Ascitis y PBE"],["C-31","Lesión renal aguda"],["C-32","Pielonefritis"],["C-33","Cólico renoureteral"],["C-34","Hipo e hiperkalemia"],["C-35","Hiponatremia"],["C-36","Emergencias diabéticas"],["C-37","Crisis tiroidea"],["C-38","Crisis suprarrenal"],["C-39","Sepsis"],["C-40","Intoxicación por opioides"],["C-41","Golpe de calor"],["C-42","Hipotermia"],["C-43","Ahogamiento"],["C-44","Fuentes del módulo"]
+],
+vademecum: [
+["F-51","Fórmulas — bolos y concentraciones"],["F-52","Fórmulas — infusiones y goteo"],["F-53","Fórmulas — cálculo inverso"],["F-54","Glosario de fórmulas"],["F-55","Índice del set"],["F-56","Paro cardíaco"],["F-57","Taquiarritmias (y torsades)"],["F-58","Bradiarritmias"],["F-59","SCA / IAM"],["F-60","ICC y edema pulmonar"],["F-61","Crisis hipertensiva"],["F-62","Choque — vasopresores e inotrópicos I"],["F-63","Choque — vasopresores II · Trauma: hemorragia"],["F-64","Asma y EPOC"],["F-65","Anafilaxia"],["F-66","Crup"],["F-67","Estado epiléptico"],["F-68","Hipoglucemia"],["F-69","Hiperkalemia"],["F-70","Crisis suprarrenal y tormenta tiroidea"],["F-71","Hemorragia posparto"],["F-72","Emergencia hipertensiva en el embarazo"],["F-73","Eclampsia"],["F-74","SRI — pretratamiento e inducción"],["F-75","SRI — parálisis"],["F-76","Sedación procedural y post-intubación"],["F-77","Analgesia"],["F-78","Antídotos (toxicología)"],["F-79","Digestivo y otros"],["F-80","Fuentes del set"],["F-82","PAM — presión arterial media"],["F-83","Índice de shock"],["F-84","Neurocrítico — PIC y metas"],["F-89","RENEO — dosis y diluciones"],["F-92","SRI perfil — inestable"],["F-93","SRI perfil — neurocrítico"],["F-94","SRI perfil — cardiópata"],["F-95","SRI perfil — broncoespasmo"]
+]};
+const FX_KW = {
+"F-32":"parkland quemados holliday segar líquidos liquidos fluidos quemaduras",
+"F-57":"amiodarona torsades magnesio",
+"F-56":"adrenalina epinefrina",
+"F-65":"adrenalina epinefrina",
+"F-08B":"naloxona opioides",
+"C-40":"naloxona opioides",
+"F-63":"tranexámico tranexamico ácido tranexámico",
+"F-31B":"dope",
+"F-14B":"herniación herniacion",
+"F-20A":"mater 4t obstétrica obstetrica hemorragia",
+"F-20B":"mater 4t obstétrica obstetrica hemorragia",
+"F-21":"mater 4t obstétrica obstetrica",
+"F-88":"reneo neonatal recién nacido recien nacido",
+"F-89":"reneo neonatal recién nacido recien nacido",
+"F-09B":"reneo neonatal recién nacido recien nacido",
+"F-82":"pam presión arterial media presion arterial media",
+"F-52":"goteo infusión infusion",
+"F-51":"bolo bolos",
+"C-39":"sepsis qsofa infección infeccion",
+"F-01":"sampler opqrst",
+"F-05":"start triage",
+"F-04":"glasgow",
+"F-85":"apgar",
+"F-30":"efast",
+"F-86":"catéter cateter calibre vía via calibres",
+"F-87":"shock choque",
+"F-26":"shock choque anafilaxia"
+};
+/* Manifiesto de imágenes: "serie:CODIGO" -> [base, núm. de imágenes].
+   La resolución es POR ENTRADA (serie + código): F-91 trae fuentes
+   distintas en Básica (f91) y en Avanzada (f91a). */
+const FX_MAN = {
+"basica:F-16":["f16",2],"basica:F-05":["f05",2],"basica:F-02":["f02",2],"basica:F-17":["f17",2],"basica:F-12":["f12",2],"basica:F-06":["f06",2],"basica:F-13A":["f13a",2],"basica:F-13B":["f13b",2],"basica:F-15":["f15",2],"basica:F-08A":["f08a",2],"basica:F-08B":["f08b",2],"basica:F-09A":["f09a",2],"basica:F-09B":["f09b",2],"basica:F-85":["f85",2],"basica:F-01":["f01",2],"basica:F-18":["f18",2],"basica:F-03":["f03",2],"basica:F-04":["f04",2],"basica:F-22":["f22",2],"basica:F-47":["f47",2],"basica:F-48":["f48",2],"basica:F-49":["f49",2],"basica:F-50":["f50",2],"basica:F-26":["f26",2],"basica:F-87":["f87",2],"basica:F-90":["f90",2],"basica:F-23":["f23",2],"basica:F-24":["f24",2],"basica:F-25":["f25",2],"basica:F-40":["f40",2],"basica:F-37":["f37",2],"basica:F-38":["f38",2],"basica:F-39":["f39",2],"basica:F-42":["f42",2],"basica:F-43":["f43",2],"basica:F-44":["f44",2],"basica:F-45":["f45",2],"basica:F-46":["f46",2],"basica:F-41":["f41",2],"basica:F-20A":["f20a",2],"basica:F-20B":["f20b",2],"basica:F-21":["f21",2],"basica:F-27":["f27",2],"basica:F-36":["f36",2],"basica:F-86":["f86",2],"basica:F-32":["f32",2],"basica:F-33A":["f33a",2],"basica:F-33B":["f33b",2],"basica:F-91":["f91",4],
+"avanzada:F-07":["f07",2],"avanzada:F-31A":["f31a",2],"avanzada:F-31B":["f31b",2],"avanzada:F-14A":["f14a",2],"avanzada:F-14B":["f14b",2],"avanzada:F-30":["f30",2],"avanzada:F-10A":["f10a",2],"avanzada:F-10B":["f10b",2],"avanzada:F-11":["f11",2],"avanzada:F-28":["f28",2],"avanzada:F-19":["f19",2],"avanzada:F-29":["f29",2],"avanzada:F-34A":["f34a",2],"avanzada:F-34B":["f34b",2],"avanzada:F-35A":["f35a",2],"avanzada:F-35B":["f35b",2],"avanzada:F-88":["f88",4],"avanzada:F-91":["f91a",6],"avanzada:F-85":["f85",2],"avanzada:F-22":["f22",2],"avanzada:F-47":["f47",2],"avanzada:F-48":["f48",2],"avanzada:F-49":["f49",2],"avanzada:F-50":["f50",2],"avanzada:F-26":["f26",2],"avanzada:F-87":["f87",2],"avanzada:F-90":["f90",2],"avanzada:F-23":["f23",2],"avanzada:F-24":["f24",2],"avanzada:F-25":["f25",2],"avanzada:F-40":["f40",2],"avanzada:F-37":["f37",2],"avanzada:F-38":["f38",2],"avanzada:F-39":["f39",2],"avanzada:F-42":["f42",2],"avanzada:F-43":["f43",2],"avanzada:F-44":["f44",2],"avanzada:F-45":["f45",2],"avanzada:F-46":["f46",2],"avanzada:F-41":["f41",2],"avanzada:F-20A":["f20a",2],"avanzada:F-20B":["f20b",2],"avanzada:F-21":["f21",2],"avanzada:F-86":["f86",2],"avanzada:F-32":["f32",2],
+"clinico:C-01":["c01",2],"clinico:C-02":["c02",2],"clinico:C-03":["c03",2],"clinico:C-04":["c04",2],"clinico:C-05":["c05",2],"clinico:C-06":["c06",2],"clinico:C-07":["c07",2],"clinico:C-08":["c08",2],"clinico:C-09":["c09",2],"clinico:C-10":["c10",2],"clinico:C-11":["c11",2],"clinico:C-12":["c12",2],"clinico:C-13":["c13",2],"clinico:C-14":["c14",2],"clinico:C-15":["c15",2],"clinico:C-16":["c16",2],"clinico:C-17":["c17",2],"clinico:C-18":["c18",2],"clinico:C-19":["c19",2],"clinico:C-20":["c20",2],"clinico:C-21":["c21",2],"clinico:C-22":["c22",2],"clinico:C-23":["c23",2],"clinico:C-24":["c24",2],"clinico:C-25":["c25",2],"clinico:C-26":["c26",2],"clinico:C-27":["c27",2],"clinico:C-28":["c28",2],"clinico:C-29":["c29",2],"clinico:C-30":["c30",2],"clinico:C-31":["c31",2],"clinico:C-32":["c32",2],"clinico:C-33":["c33",2],"clinico:C-34":["c34",2],"clinico:C-35":["c35",2],"clinico:C-36":["c36",2],"clinico:C-37":["c37",2],"clinico:C-38":["c38",2],"clinico:C-39":["c39",2],"clinico:C-40":["c40",2],"clinico:C-41":["c41",2],"clinico:C-42":["c42",2],"clinico:C-43":["c43",2],"clinico:C-44":["c44",6],
+"vademecum:F-52":["f52",2],"vademecum:F-53":["f53",2],"vademecum:F-54":["f54",2],"vademecum:F-55":["f55",2],"vademecum:F-56":["f56",2],"vademecum:F-57":["f57",2],"vademecum:F-58":["f58",2],"vademecum:F-59":["f59",2],"vademecum:F-60":["f60",2],"vademecum:F-61":["f61",2],"vademecum:F-62":["f62",2],"vademecum:F-63":["f63",2],"vademecum:F-64":["f64",2],"vademecum:F-65":["f65",2],"vademecum:F-66":["f66",2],"vademecum:F-67":["f67",2],"vademecum:F-68":["f68",2],"vademecum:F-69":["f69",2],"vademecum:F-70":["f70",2],"vademecum:F-71":["f71",2],"vademecum:F-72":["f72",2],"vademecum:F-73":["f73",2],"vademecum:F-74":["f74",2],"vademecum:F-75":["f75",2],"vademecum:F-76":["f76",2],"vademecum:F-77":["f77",2],"vademecum:F-78":["f78",2],"vademecum:F-79":["f79",2],"vademecum:F-89":["f89",2],"vademecum:F-92":["f92",2],"vademecum:F-93":["f93",2],"vademecum:F-94":["f94",2],"vademecum:F-95":["f95",2],"vademecum:F-80":["f80",2],"vademecum:F-51":["f51",4],"vademecum:F-82":["f82",2],"vademecum:F-83":["f83",2],"vademecum:F-84":["f84",2]
+};
+const FICHAS = [];
+Object.keys(FX_RAW).forEach(serie=>{
+  FX_RAW[serie].forEach((par,i)=>{
+    const man = FX_MAN[serie+":"+par[0]] || [null,0];
+    FICHAS.push({id:serie+"-"+par[0]+"-"+i, code:par[0], title:par[1], serie:serie, img:man[0], npag:man[1], kw:FX_KW[par[0]]||""});
+  });
+});
+function fxNorm(s){ return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+FICHAS.forEach(f=>{
+  f.hay = fxNorm(f.code+" "+f.code.replace(/-/g,"")+" "+f.title+" "+f.kw+" "+FX_SERIES[f.serie]);
+});
+let fxSerie = "todas";
+function renderFichas(){
+  const q = fxNorm(($("fxBuscar").value||"").trim());
+  const list = FICHAS.filter(f=>{
+    if(fxSerie!=="todas" && f.serie!==fxSerie) return false;
+    if(!q) return true;
+    return q.split(/\s+/).every(tok=> f.hay.indexOf(tok)>=0);
+  });
+  $("fxCount").textContent = list.length + (list.length===1? " ficha" : " fichas") + (fxSerie==="todas" && !q? " · índice completo" : "");
+  const L = $("fxList");
+  if(!list.length){
+    L.innerHTML = '<div class="vacio">Sin resultados para esa búsqueda. Prueba con el código (F-32), una palabra del título o una palabra clave como «parkland».</div>';
+    return;
+  }
+  L.innerHTML = list.map(f=>
+    '<button class="fx-card" data-fx="'+f.id+'">'
+    + '<span class="fx-code">'+f.code+'</span>'
+    + '<span class="fx-main"><span class="fx-title">'+f.title+'</span>'
+    + '<span class="fx-note has">Con imagen · toca para abrir</span>'
+    + '</span>'
+    + '<span class="fx-pill '+f.serie+'">'+FX_SERIES[f.serie]+'</span>'
+    + '</button>').join("");
+}
+$("fxBuscar").addEventListener("input", renderFichas);
+$("fxChips").addEventListener("click", e=>{
+  const b=e.target.closest("[data-serie]"); if(!b) return;
+  fxSerie=b.dataset.serie;
+  $("fxChips").querySelectorAll(".fx-chip").forEach(c=>c.classList.toggle("sel", c===b));
+  renderFichas();
+});
+/* ----- Visor ----- */
+let fxCur=null, fxCara=1, fxParte=0, fxCap=false;
+function fxWmBuild(){
+  const wm=$("fxvWm"); let html="";
+  const pos=[[4,6],[30,4],[56,8],[10,34],[38,32],[64,36],[4,62],[32,60],[60,64],[16,86],[46,86],[72,84]];
+  pos.forEach(p=>{ html+='<span style="left:'+p[1]+'%; top:'+p[0]+'%;">Vista personal · No compartir</span>'; });
+  wm.innerHTML=html;
+}
+function fxSetCara(n){
+  fxCara=n;
+  $("fxvAnv").classList.toggle("sel", n===1);
+  $("fxvRev").classList.toggle("sel", n===2);
+  if(fxCur && fxCur.img) $("fxvImg").src = "assets/fichas/"+fxCur.img+"-"+(fxParte*2+n)+".jpg";
+}
+/* Fichas multiparte: las imágenes van en pares anverso/reverso por
+   parte (Parte 1 = imágenes 1-2, Parte 2 = 3-4, Parte 3 = 5-6). */
+function fxBuildParts(){
+  const P=$("fxvParts");
+  const nPartes = fxCur? Math.ceil((fxCur.npag||2)/2) : 1;
+  if(nPartes>1){
+    let html="";
+    for(let p=0;p<nPartes;p++) html+='<button data-parte="'+p+'"'+(p===fxParte?' class="sel"':'')+'>Parte '+(p+1)+'</button>';
+    P.innerHTML=html;
+    P.hidden=false;
+  } else {
+    P.innerHTML="";
+    P.hidden=true;
+  }
+}
+function fxSetParte(p){
+  fxParte=p;
+  $("fxvParts").querySelectorAll("[data-parte]").forEach(b=>b.classList.toggle("sel", +b.dataset.parte===p));
+  fxSetCara(fxCara);
+  $("fxvStage").scrollTop=0;
+}
+function openFicha(id){
+  const f=FICHAS.find(x=>x.id===id); if(!f) return;
+  fxCur=f; fxCap=false; fxParte=0;
+  $("fxCapBtn").classList.remove("on"); $("fxCapBtn").setAttribute("aria-pressed","false");
+  $("fxCapBtn").textContent="Así se ve una captura";
+  $("fxvFrame").classList.remove("captured","away");
+  $("fxvCode").textContent=f.code;
+  $("fxvTit").textContent=f.title+" · "+FX_SERIES[f.serie];
+  $("fxvImg").alt = "Ficha "+f.code+" — "+f.title;
+  fxWmBuild();
+  fxBuildParts();
+  fxSetCara(1);
+  $("fxViewer").hidden=false;
+}
+function closeFicha(){
+  $("fxViewer").hidden=true;
+  $("fxvImg").removeAttribute("src");
+}
+$("fxList").addEventListener("click", e=>{
+  const b=e.target.closest("[data-fx]"); if(!b) return;
+  openFicha(b.dataset.fx);
+});
+$("fxvClose").addEventListener("click", closeFicha);
+$("fxvAnv").addEventListener("click", ()=>fxSetCara(1));
+$("fxvRev").addEventListener("click", ()=>fxSetCara(2));
+$("fxvParts").addEventListener("click", e=>{
+  const b=e.target.closest("[data-parte]"); if(!b) return;
+  fxSetParte(+b.dataset.parte);
+});
+$("fxCapBtn").addEventListener("click", ()=>{
+  fxCap=!fxCap;
+  $("fxvFrame").classList.toggle("captured", fxCap);
+  $("fxCapBtn").classList.toggle("on", fxCap);
+  $("fxCapBtn").setAttribute("aria-pressed", fxCap? "true":"false");
+  $("fxCapBtn").textContent = fxCap? "Volver a la vista normal" : "Así se ve una captura";
+});
+/* Sin menú de guardar ni arrastre en la imagen del visor */
+$("fxvImg").addEventListener("contextmenu", e=>e.preventDefault());
+$("fxViewer").addEventListener("contextmenu", e=>{ if(e.target.closest(".fxv-frame")) e.preventDefault(); });
+/* Al salir de la app o cambiar de pestaña, el visor se difumina;
+   al volver, se aclara solo. */
+function fxAway(on){ if(!$("fxViewer").hidden) $("fxvFrame").classList.toggle("away", on); }
+document.addEventListener("visibilitychange", ()=> fxAway(document.hidden));
+window.addEventListener("blur", ()=> fxAway(true));
+window.addEventListener("focus", ()=> fxAway(false));
+renderFichas();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
