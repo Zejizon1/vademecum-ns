@@ -1105,6 +1105,7 @@
         <button id="metroToggle" class="metro-tog on" aria-pressed="true">Sonido ON</button>
       </div>
     </div>
+    <audio id="metroFallback" preload="auto" style="display:none"></audio>
     <div class="acls-card">
       <div class="acls-card-t">Modo de RCP</div>
       <div class="seg" id="segModo">
@@ -3035,6 +3036,85 @@ function ensureAudio(){
     if(!A.ac) A.ac = new (window.AudioContext||window.webkitAudioContext)();
     if(A.ac.state==="suspended") A.ac.resume();
   }catch(e){}
+  prepareClicks();
+}
+/* ===== Motor de audio del metrónomo (corrección iPhone) =====
+   Los clics se renderizan UNA sola vez en AudioBuffer con
+   OfflineAudioContext (la misma receta del «toc» de madera) y cada
+   latido se reproduce con AudioBufferSourceNode, programado por un
+   scheduler con lookahead sobre el reloj del AudioContext — ya no
+   se dispara el sonido desde el tick de 100 ms. Si el contexto no
+   está «running» (iOS lo interrumpe con llamadas, Siri o el bloqueo
+   de pantalla), el scheduler intenta reanudarlo en cada pasada y,
+   mientras tanto, el latido sale por un elemento <audio> con el
+   mismo clic en WAV: un elemento de media NO se silencia con el
+   interruptor de silencio del iPhone; Web Audio sí. */
+const M = { bufN:null, bufA:null, ready:false, pending:false,
+            schedIv:null, nextAt:0, nextWall:0, uiTimers:[] };
+function renderClickBuffer(accent){
+  const sr=44100;
+  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1, Math.ceil(sr*0.09), sr);
+  const f = accent? 1400 : 1000;
+  const o=off.createOscillator(), g=off.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(f, 0);
+  g.gain.setValueAtTime(accent? .95 : .85, 0);
+  g.gain.exponentialRampToValueAtTime(.001, accent? .06 : .05);
+  o.connect(g); g.connect(off.destination);
+  o.start(0); o.stop(.07);
+  const o2=off.createOscillator(), g2=off.createGain();
+  o2.type="sine";
+  o2.frequency.setValueAtTime(f*2, 0);
+  g2.gain.setValueAtTime(.28, 0);
+  g2.gain.exponentialRampToValueAtTime(.001, .025);
+  o2.connect(g2); g2.connect(off.destination);
+  o2.start(0); o2.stop(.03);
+  const len=Math.max(1, Math.floor(sr*.015));
+  const nb=off.createBuffer(1, len, sr);
+  const d=nb.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=off.createBufferSource(); src.buffer=nb;
+  const bp=off.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=.8;
+  const ng=off.createGain(); ng.gain.value=.22;
+  src.connect(bp); bp.connect(ng); ng.connect(off.destination);
+  src.start(0);
+  return off.startRendering().then(buf=>{
+    /* Normalizar el pico a ≈0.92: la suma de la receta pasa de 1.0
+       en el ataque y recortaba un poco. */
+    const ch=buf.getChannelData(0);
+    let peak=0;
+    for(let i=0;i<ch.length;i++){ const a=Math.abs(ch[i]); if(a>peak) peak=a; }
+    if(peak>0){ const k=0.92/peak; for(let i=0;i<ch.length;i++) ch[i]*=k; }
+    return buf;
+  });
+}
+function bufferToWavURL(buf){
+  const n=buf.length, sr=buf.sampleRate, data=buf.getChannelData(0);
+  const ab=new ArrayBuffer(44+n*2), v=new DataView(ab);
+  const ws=(off,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(off+i, s.charCodeAt(i)); };
+  ws(0,"RIFF"); v.setUint32(4, 36+n*2, true); ws(8,"WAVE"); ws(12,"fmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  ws(36,"data"); v.setUint32(40, n*2, true);
+  for(let i=0;i<n;i++){
+    const s=Math.max(-1, Math.min(1, data[i]));
+    v.setInt16(44+i*2, s<0? s*0x8000 : s*0x7FFF, true);
+  }
+  return URL.createObjectURL(new Blob([ab], {type:"audio/wav"}));
+}
+function prepareClicks(){
+  if(M.ready || M.pending) return;
+  if(!(window.OfflineAudioContext||window.webkitOfflineAudioContext)) return;
+  M.pending=true;
+  Promise.all([renderClickBuffer(false), renderClickBuffer(true)])
+    .then(([bn, ba])=>{
+      M.bufN=bn; M.bufA=ba; M.ready=true; M.pending=false;
+      try{
+        const el=$("metroFallback");
+        if(el && !el.src) el.src=bufferToWavURL(bn);
+      }catch(e){}
+    })
+    .catch(()=>{ M.pending=false; });
 }
 /* Clic del metrónomo: el «toc» de un METRÓNOMO MECÁNICO de madera —
    golpe seco, cálido y bonito, pero FUERTE y claro. Tono resonante
@@ -3043,10 +3123,10 @@ function ensureAudio(){
    suave que le da cuerpo de madera y solo un toque de ruido en banda
    para el ataque del golpe. Directo a la salida, sin compresor:
    pico alto pero por debajo del tope, limpio y sin clipping. */
-function clickSnd(accent){
+function clickLive(accent, t){
   if(!A.ac) return;
   try{
-    const ctx=A.ac, t=ctx.currentTime;
+    const ctx=A.ac;
     const f = accent? 1400 : 1000;
     // Cuerpo resonante de madera: tono fijo con caída rápida
     const o=ctx.createOscillator(), g=ctx.createGain();
@@ -3078,6 +3158,118 @@ function clickSnd(accent){
     src.start(t);
   }catch(e){}
 }
+/* Reproduce un clic en el instante «when» del reloj del contexto:
+   buffer pre-renderizado; si aún no está listo, la misma receta en
+   vivo. Devuelve false si no hay contexto en «running». */
+function playClickAt(accent, when){
+  const ctx=A.ac;
+  if(!ctx || ctx.state!=="running") return false;
+  const buf=accent? M.bufA : M.bufN;
+  if(buf){
+    try{
+      const s=ctx.createBufferSource();
+      s.buffer=buf; s.connect(ctx.destination); s.start(when);
+      return true;
+    }catch(e){}
+  }
+  clickLive(accent, when);
+  return true;
+}
+/* Latido por el elemento <audio> de respaldo. Sirve también de
+   «cebo» dentro del gesto del usuario: reproducirlo una vez sube la
+   sesión de audio de iOS a categoría de reproducción. */
+function playFallbackEl(){
+  const el=$("metroFallback");
+  if(!el || !el.src) return;
+  try{
+    el.currentTime=0;
+    const p=el.play();
+    if(p && p.catch) p.catch(()=>{});
+  }catch(e){}
+}
+/* Doble clic de acento del cambio de compresor (cada 2 min), por la
+   misma vía programada que los latidos. */
+function accentPair(){
+  const ctx=A.ac;
+  if(ctx && ctx.state==="running"){
+    const t=ctx.currentTime+0.02;
+    playClickAt(true, t);
+    playClickAt(true, t+0.18);
+  } else {
+    playFallbackEl();
+    setTimeout(playFallbackEl, 180);
+  }
+}
+/* Lo que ocurre EN cada latido, en el instante programado: punto
+   visual, conteo de compresiones y pausa de ventilación 30:2/15:2.
+   onVent ajusta el siguiente latido +3 s en el reloj que se use. */
+function doBeat(onVent){
+  flashDot();
+  A.comp++;
+  if(A.mode==="sync" && A.comp>=A.ratio){
+    A.comp=0;
+    A.ventUntil=Date.now()+3000;
+    banner("PAUSA — ventila ×2", 3000);
+    vibra(80);
+    if(onVent) onVent();
+  }
+  updCompUI();
+}
+/* Scheduler con lookahead: cada 25 ms programa los latidos con
+   0.12 s de anticipación sobre ctx.currentTime. Si el contexto no
+   está «running» tras intentar reanudarlo, los latidos salen por el
+   elemento <audio> con reloj de pared, para que el metrónomo nunca
+   muera en silencio a mitad del evento. */
+function metroScheduler(){
+  if(!A.active || !A.compressing || A.paused){ stopScheduler(); return; }
+  recoverAudio();
+  const ctx=A.ac, interval=60/A.bpm;
+  if(ctx && ctx.state==="running"){
+    if(!M.nextAt || M.nextAt < ctx.currentTime-0.25) M.nextAt = ctx.currentTime+0.05;
+    while(M.nextAt < ctx.currentTime+0.12){
+      const bt=M.nextAt;
+      if(A.metro) playClickAt(A.comp===0, bt);
+      const delay=Math.max(0, (bt-ctx.currentTime)*1000);
+      const id=setTimeout(()=>{ doBeat(()=>{ M.nextAt=Math.max(M.nextAt, bt+3); }); }, delay);
+      M.uiTimers.push(id);
+      if(M.uiTimers.length>8) M.uiTimers.shift();
+      M.nextAt = bt + interval;
+    }
+  } else {
+    const now=Date.now();
+    if(!M.nextWall || M.nextWall < now-300) M.nextWall = now+40;
+    while(M.nextWall <= now+10){
+      const bw=M.nextWall;
+      if(A.metro) playFallbackEl();
+      let vent=false;
+      doBeat(()=>{ vent=true; });
+      M.nextWall = vent? bw+3000 : bw + interval*1000;
+    }
+  }
+}
+function startScheduler(delay){
+  stopScheduler();
+  const d=delay||0;
+  M.nextAt = (A.ac && A.ac.state==="running")? A.ac.currentTime+0.06+d : 0;
+  M.nextWall = Date.now()+d*1000+40;
+  M.schedIv=setInterval(metroScheduler, 25);
+  metroScheduler();
+}
+function stopScheduler(){
+  if(M.schedIv){ clearInterval(M.schedIv); M.schedIv=null; }
+  M.uiTimers.forEach(id=>clearTimeout(id));
+  M.uiTimers=[];
+}
+/* Recuperación: si iOS interrumpe el contexto a mitad del evento
+   (llamada, Siri, bloqueo de pantalla), se intenta reanudar desde el
+   propio scheduler y al volver la pestaña a visible. */
+function recoverAudio(){
+  if(!A.active || !A.ac) return;
+  if(A.ac.state==="suspended" || A.ac.state==="interrupted"){
+    try{ A.ac.resume(); }catch(e){}
+  }
+}
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) recoverAudio(); });
 let dotTimer=null;
 function flashDot(){
   const d=$("metroDot"); d.classList.add("on");
@@ -3124,7 +3316,7 @@ function aclsStart(){
   A.active=true; A.compressing=true; A.paused=false;
   A.t0=Date.now(); A.compMs=0; A.cycleMs=0; A.cycle=1; A.comp=0; A.lastVentMs=0; A.ventUntil=0;
   A.epiTs=0; A.epiN=0; A.amioN=0; A.log=[];
-  A.lastTick=Date.now(); A.nextBeat=Date.now();
+  A.lastTick=Date.now();
   $("amioSub").textContent="1ª dosis · 300 mg";
   $("epiSub").textContent="Registrar dosis";
   $("aclsEpiV").textContent="—";
@@ -3132,6 +3324,7 @@ function aclsStart(){
   $("aclsPauseBox").hidden=true;
   $("btnAclsPause").textContent="PAUSA";
   if(!A.iv) A.iv=setInterval(tick, 100);
+  startScheduler(0);
   aclsLog("Inicio de RCP", {f:"ACLS"});
   updAclsUI(); updCompUI();
   banner(CASE? "RCP iniciada · la bitácora se guarda en el caso activo" : "RCP iniciada · sin caso: la bitácora queda solo en esta ventana", 3500);
@@ -3145,22 +3338,8 @@ function tick(){
       A.cycleMs-=120000; A.cycle++; A.comp=0;
       banner("Ciclo completo — CAMBIO DE COMPRESOR · revisa el ritmo", 4500);
       vibra([120,60,120]);
-      clickSnd(true); setTimeout(()=>clickSnd(true), 180);
+      accentPair();
       aclsLog("Ciclo de 2 min — cambio de compresor · revisión de ritmo", {f:"ACLS"});
-    }
-    if(now>=A.ventUntil && now>=A.nextBeat){
-      A.nextBeat = now + 60000/A.bpm;
-      if(A.metro) clickSnd(A.comp===0);
-      flashDot();
-      A.comp++;
-      if(A.mode==="sync" && A.comp>=A.ratio){
-        A.comp=0;
-        A.ventUntil=now+3000;
-        A.nextBeat=A.ventUntil;
-        banner("PAUSA — ventila ×2", 3000);
-        vibra(80);
-      }
-      updCompUI();
     }
     if(A.mode==="async" && A.compMs-A.lastVentMs>=6000){
       A.lastVentMs=A.compMs;
@@ -3190,6 +3369,7 @@ function tick(){
 $("btnAclsStart").addEventListener("click", ()=>{
   ensureAudio();
   if(A.active) return;
+  playFallbackEl(); /* cebo del elemento <audio> dentro del gesto */
   if(CASE) aclsStart();
   else askCase(()=>aclsStart(), ()=>aclsStart());
 });
@@ -3198,6 +3378,7 @@ $("btnAclsPause").addEventListener("click", ()=>{
   if(!A.compressing && !A.paused) return;
   if(!A.paused){
     A.paused=true; A.pauseStart=Date.now(); A.pauseOver=false; A.pauseOverVib=0;
+    stopScheduler();
     const box=$("aclsPauseBox");
     box.hidden=false; box.classList.remove("over");
     $("aclsPauseV").textContent="0.0 s";
@@ -3208,7 +3389,7 @@ $("btnAclsPause").addEventListener("click", ()=>{
     A.paused=false;
     $("aclsPauseBox").hidden=true;
     $("btnAclsPause").textContent="PAUSA";
-    A.nextBeat=Date.now()+300;
+    startScheduler(0.3);
     aclsLog("Reanuda RCP — pausa de "+dur+" s", {f:"ACLS"});
   }
   updAclsUI();
@@ -3249,6 +3430,7 @@ $("btnAclsNota").addEventListener("click", ()=>{
 $("btnRosc").addEventListener("click", ()=>{
   if(!A.active) return;
   A.compressing=false; A.paused=false;
+  stopScheduler();
   $("aclsPauseBox").hidden=true;
   $("btnAclsPause").textContent="PAUSA";
   aclsLog("ROSC — retorno de la circulación espontánea", {f:"ACLS · ROSC"});
@@ -3261,6 +3443,7 @@ $("btnFin").addEventListener("click", ()=>{
   const total=fmtMS(Date.now()-A.t0);
   aclsLog("Fin del evento — duración total "+total, {f:"ACLS · Fin"});
   A.active=false; A.compressing=false; A.paused=false;
+  stopScheduler();
   $("aclsPauseBox").hidden=true;
   updAclsUI();
   toast("Evento ACLS terminado · duración "+total+".");
@@ -3272,7 +3455,7 @@ $("metroToggle").addEventListener("click", ()=>{
   $("metroToggle").textContent = A.metro? "Sonido ON" : "Sonido OFF";
   $("metroToggle").classList.toggle("on", A.metro);
   $("metroToggle").setAttribute("aria-pressed", A.metro? "true":"false");
-  if(A.metro) ensureAudio();
+  if(A.metro){ ensureAudio(); playFallbackEl(); }
 });
 $("segModo").addEventListener("click", e=>{
   const b=e.target.closest("[data-modo]"); if(!b) return;
@@ -3295,6 +3478,7 @@ $("segRatio").addEventListener("click", e=>{
     A.ratio=15;
     $("segRatio").querySelectorAll("button").forEach(x=>x.classList.toggle("sel", +x.dataset.ratio===15));
   }
+  prepareClicks();
   updCompUI(); updAclsUI(); renderAclsLog();
 })();
 
