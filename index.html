@@ -3784,6 +3784,11 @@ function lkLock(){
   const lk=$("lockscreen"); if(!lk) return;
   lkShowView("lkMain");
   $("lkCode").value="";
+  /* Invitación guardada (recuperación): el formulario de activación
+     amanece llenado con ella, listo para reintentar a un toque. */
+  const savedInv=store.get("invitation", null);
+  if(savedInv && savedInv.token && !$("lkToken").value) $("lkToken").value=savedInv.token;
+  if(savedInv && savedInv.code && !$("lkVdCode").value) $("lkVdCode").value=savedInv.code;
   lkLicStat();
   /* Licencia guardada pero ya vencida: se dice claro, con su fecha. */
   const L=lkLicense();
@@ -3796,7 +3801,7 @@ function lkLock(){
 }
 function lkCheck(){
   if(lkUnlocked()){ lkRefreshFoot(); lkRevalidate(); }
-  else lkLock();
+  else { lkLock(); lkTryRecover(); }
 }
 
 /* Freno a la adivinación: 5 fallos seguidos = 1 minuto de espera,
@@ -3878,6 +3883,11 @@ $("lkPin").addEventListener("keydown", e=>{ if(e.key==="Enter") lkTryPin(); });
      (fin de gracia); la revalidación en línea corre sola al
      abrir o volver a primer plano cuando ya pasaron los
      revalidateDays días desde la última validación.
+   - RECUPERACIÓN (8 Dic 2026): la invitación (token + código)
+     se guarda junto a la licencia; si la copia de la licencia
+     se pierde, al abrir se re-activa en silencio con el mismo
+     deviceId y el servidor re-emite la licencia con la misma
+     expiración (lkTryRecover). El PIN de dueño no se toca.
    ============================================================ */
 const NS_ACTIONS_URL = "https://nutrisong-plus.netlify.app/actions";
 function lkIsOwner(){ const a=lkAccess(); return !!(a && a.tipo==="dueno"); }
@@ -3983,6 +3993,11 @@ async function lkActivate(){
         revalidateDays:(typeof d.revalidateDays==="number" && d.revalidateDays>0)? d.revalidateDays : 7,
         lastValidatedAt:Date.now()
       });
+      /* Datos de recuperación del invitado: si la copia local de la
+         licencia se pierde, al abrir se re-activa en silencio con
+         esta misma invitación y el mismo deviceId (el servidor
+         re-emite la licencia con la misma expiración). */
+      store.set("invitation", {token:token, code:code});
       lkFailReset();
       lkGrantLicense(Date.parse(d.expiresAt)||0);
     } else {
@@ -4038,6 +4053,51 @@ async function lkRevalidate(){
        hasta su expiresAt (fin de gracia), sin bloquear. */
   }
   lkRevalidating=false;
+}
+
+/* ---------- Recuperación silenciosa de la licencia ----------
+   Si la copia local de la licencia se perdió pero la invitación
+   quedó guardada en este dispositivo, al abrir (o volver a primer
+   plano) se intenta re-activar EN SILENCIO con el mismo deviceId
+   estable: el servidor reconoce el dispositivo de la activación
+   original y re-emite la licencia con la MISMA expiración. Si
+   acepta, la app entra directo; si el servidor rechaza, el
+   candado queda con el formulario ya llenado con la invitación
+   (lkLock lo precarga) y su mensaje a la vista. Un rechazo del
+   servidor es definitivo por sesión (no se insiste); un fallo de
+   red permite reintentar al volver a primer plano tras 1 minuto.
+   Con copia de licencia presente no se intenta nada: manda el
+   flujo normal de vigencia y revalidación. */
+let lkRecoverBusy=false, lkRecoverStop=false, lkRecoverLastTry=0;
+async function lkTryRecover(){
+  if(lkRecoverBusy || lkRecoverStop || lkIsOwner()) return;
+  const L=lkLicense();
+  if(L && L.license) return;
+  const inv=store.get("invitation", null);
+  if(!inv || !inv.token || !inv.code) return;
+  if(!navigator.onLine) return;
+  if(Date.now()-lkRecoverLastTry < 60000) return;
+  lkRecoverBusy=true; lkRecoverLastTry=Date.now();
+  try{
+    const d=await nsAction("activateVademecumLicense", {token:inv.token, code:inv.code, deviceId:lkDeviceId()});
+    if(d && d.ok && d.license){
+      store.set("license", {
+        license:d.license,
+        expiresAt:d.expiresAt || null,
+        revalidateDays:(typeof d.revalidateDays==="number" && d.revalidateDays>0)? d.revalidateDays : 7,
+        lastValidatedAt:Date.now()
+      });
+      lkRecoverStop=true;
+      if(lkLicValid()) lkGrantLicense(Date.parse(d.expiresAt)||0);
+      else lkLock(); /* Re-emitida pero ya vencida: el candado lo dice con su fecha. */
+    } else {
+      lkRecoverStop=true;
+      if(d && d.error) lkErr("lkErrAct", d.error);
+    }
+  }catch(e){
+    /* Red caída a media petición: se reintenta en un próximo primer plano. */
+  }
+  lkRecoverBusy=false;
 }
 $("lkSmart").addEventListener("input", e=> lkFillFromText(e.target.value));
 $("lkSmartPaste").addEventListener("click", ()=> lkPasteInto("lkSmart"));
