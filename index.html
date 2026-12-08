@@ -34,6 +34,13 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
+  /* Sin zoom al doble toque en ningún control ni superficie de la app
+     (manipulation = desplazar sí, doble-toque-zoom no). */
+  html,body,button,input,select,textarea,a,[role="button"]{touch-action:manipulation;}
+  /* Red de seguridad iOS: ningún campo editable por debajo de 16px,
+     o Safari hace zoom automático al enfocarlo. Las reglas con clase
+     más específicas (campos grandes) siguen mandando sobre esta base. */
+  input,select,textarea{font-size:max(16px,1em);}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Avenir Next",sans-serif;
@@ -46,7 +53,9 @@
   header{
     background:linear-gradient(135deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro));
     color:#fff; display:flex; align-items:center; gap:.5rem;
-    padding:.28rem .6rem; flex:0 0 auto;
+    /* En standalone el status bar va translúcido SOBRE la app: la cabecera
+       se baja lo que mida la Dynamic Island / notch para no quedar tapada. */
+    padding:calc(.28rem + env(safe-area-inset-top)) .6rem .28rem; flex:0 0 auto;
   }
   header img{width:28px;height:28px;object-fit:contain;background:#000;border-radius:6px;padding:2px;}
   header .t1{font-weight:800; font-size:clamp(.9rem,2.5vw,1.05rem); letter-spacing:.02em; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -193,10 +202,10 @@
   .calcgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.5rem;}
   @media (max-width:560px){ .calcgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} }
   .presgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.45rem; margin-top:.45rem;}
-  #f_pres{font-size:.95rem;}
+  #f_pres{font-size:1rem;}
   .campo input.chico{font-size:1.2rem;}
   .campo select{
-    width:100%; font:inherit; font-weight:700; color:var(--ink); outline:none;
+    width:100%; font:inherit; font-size:1rem; font-weight:700; color:var(--ink); outline:none;
     background:var(--capbg); border:1.5px solid var(--capbd); border-radius:9px; padding:.3rem .45rem;
   }
   .campo:focus-within select{box-shadow:0 0 0 2px var(--capbd);}
@@ -360,7 +369,7 @@
   }
   /* ===== Celular estrecho: todo cabe, nada se sale ni se encima ===== */
   @media (max-width:560px){
-    header{gap:.45rem; padding:.25rem .55rem;}
+    header{gap:.45rem; padding:calc(.25rem + env(safe-area-inset-top)) .55rem .25rem;}
     main{padding:.45rem .5rem .55rem;}
     .ints{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
     .vitales{gap:.4rem;}
@@ -381,7 +390,8 @@
   #splash{
     position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.55rem;
     background:linear-gradient(150deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro)); color:#fff;
-    transition:opacity .45s ease; padding:1rem; text-align:center;
+    transition:opacity .45s ease; text-align:center;
+    padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
   }
   #splash.out{opacity:0; pointer-events:none;}
   #splash img{width:92px;height:92px;object-fit:contain;background:#000;border-radius:20px;padding:8px; box-shadow:0 10px 30px rgba(0,0,0,.35);}
@@ -436,7 +446,8 @@
   /* Confirmación extra — solo fármacos de alto riesgo */
   .hrmodal{
     position:fixed; inset:0; z-index:55; background:rgba(10,5,5,.62);
-    display:flex; align-items:center; justify-content:center; padding:1rem;
+    display:flex; align-items:center; justify-content:center;
+    padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
   }
   .hrmodal[hidden]{display:none;}
   .hrbox{
@@ -680,7 +691,7 @@
   .adrug.epi small{color:#f3cdd2;}
   .adrug.shock{border-color:var(--warn); color:var(--warn); text-align:center;}
   .acls-note-row{display:flex; gap:.45rem; margin-bottom:.5rem;}
-  .acls-note-row input{flex:1; min-width:0; font:inherit; font-size:.95rem; padding:.5rem .65rem; border-radius:11px; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink);}
+  .acls-note-row input{flex:1; min-width:0; font:inherit; font-size:1rem; padding:.5rem .65rem; border-radius:11px; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink);}
   .acls-note-row button{flex:0 0 auto; border:none; background:var(--vino); color:#fff; border-radius:11px; font-weight:800; padding:.5rem .8rem;}
   .acls-end-btns{display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:.6rem;}
   .aend{border-radius:13px; padding:.7rem .5rem; font-weight:900; font-size:1rem; border:2px solid; background:var(--panel);}
@@ -748,7 +759,7 @@
     position:fixed; inset:0; z-index:70; overflow-y:auto; overscroll-behavior:contain;
     background:linear-gradient(150deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro)); color:#fff;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    padding:1.2rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); text-align:center;
+    padding:calc(1.2rem + env(safe-area-inset-top)) 1rem calc(1.2rem + env(safe-area-inset-bottom)); text-align:center;
     transition:opacity .4s ease;
   }
   #lockscreen[hidden]{display:none;}
@@ -787,7 +798,7 @@
   /* Activación conectada (licencia del panel de NutriSong+) */
   .lk-sep{display:flex; align-items:center; gap:.6rem; width:100%; max-width:400px; margin-top:1rem; color:#f3cdd2; font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase;}
   .lk-sep::before,.lk-sep::after{content:""; flex:1; border-top:1px solid rgba(255,255,255,.35);}
-  .lk-in.raw{text-transform:none; letter-spacing:.02em; font-size:.95rem; font-weight:700;}
+  .lk-in.raw{text-transform:none; letter-spacing:.02em; font-size:1rem; font-weight:700;}
   .lk-row{display:flex; gap:.45rem;}
   .lk-row .lk-in{flex:1; min-width:0;}
   .lk-paste{flex:0 0 auto; border:2px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:11px; font-weight:800; font-size:.9rem; padding:0 .85rem; min-height:2.6rem;}
@@ -842,26 +853,21 @@
   /* Visor de ficha a pantalla completa */
   #fxViewer{position:fixed; inset:0; z-index:65; background:#171210; color:#fff; display:flex; flex-direction:column;}
   #fxViewer[hidden]{display:none;}
-  .fxv-head{flex:0 0 auto; display:flex; align-items:center; gap:.5rem; padding:.5rem .6rem calc(.5rem); background:linear-gradient(135deg,var(--vino-osc),var(--vino));}
+  .fxv-head{flex:0 0 auto; display:flex; align-items:center; gap:.5rem; padding:calc(.5rem + env(safe-area-inset-top)) .6rem .5rem; background:linear-gradient(135deg,var(--vino-osc),var(--vino));}
   .fxv-head .fxv-code{font-weight:900; font-size:1.05rem; white-space:nowrap;}
   .fxv-head .fxv-title{flex:1; min-width:0; font-weight:700; font-size:.85rem; line-height:1.2; overflow-wrap:break-word;}
   .fxv-close{flex:0 0 auto; border:1.5px solid rgba(255,255,255,.6); background:rgba(255,255,255,.12); color:#fff; border-radius:10px; font-weight:900; padding:.45rem .7rem;}
   .fxv-tools{flex:0 0 auto; display:flex; gap:.4rem; padding:.45rem .6rem; background:#241b17; flex-wrap:wrap;}
   .fxv-tools button{flex:1; min-width:7rem; border:2px solid #57493f; background:#2e241e; color:#fff; border-radius:10px; font-weight:800; font-size:.85rem; padding:.5rem .4rem;}
   .fxv-tools button.sel{border-color:#fff; background:#fff; color:#171210;}
-  .fxv-tools #fxCapBtn{flex:1 1 100%; border-color:var(--oro); color:#ffe9a8;}
-  .fxv-tools #fxCapBtn.on{background:var(--oro); color:#171210;}
-  .fxv-stage{flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:.6rem; -webkit-overflow-scrolling:touch;}
+  .fxv-stage{flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:.6rem .6rem calc(.6rem + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch;}
   .fxv-frame{position:relative; max-width:820px; width:100%; margin:auto;}
   .fxv-frame img{display:block; width:100%; height:auto; border-radius:6px; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; pointer-events:none;}
   .fxv-wm{position:absolute; inset:0; overflow:hidden; pointer-events:none; border-radius:6px;}
   .fxv-wm span{position:absolute; font-weight:900; font-size:clamp(.95rem,3.4vw,1.5rem); color:rgba(122,31,43,.20); transform:rotate(-28deg); white-space:nowrap; letter-spacing:.04em;}
-  .fxv-frame.captured img{filter:blur(13px) contrast(1.25) saturate(.55) brightness(.92);}
-  .fxv-frame.captured .fxv-wm span{color:rgba(122,31,43,.55);}
-  .fxv-frame.captured::after{content:""; position:absolute; inset:0; border-radius:6px; pointer-events:none; opacity:.5; background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 5px), repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 3px, transparent 3px 7px);}
   .fxv-frame.away img{filter:blur(16px);}
   .fxv-frame.away .fxv-wm span{color:rgba(122,31,43,.5);}
-  .fxv-parts{flex:0 0 auto; display:flex; gap:.4rem; padding:0 .6rem .45rem; background:#241b17; flex-wrap:wrap;}
+  .fxv-parts{flex:0 0 auto; display:flex; gap:.4rem; padding:0 .6rem calc(.45rem + env(safe-area-inset-bottom)); background:#241b17; flex-wrap:wrap;}
   .fxv-parts[hidden]{display:none;}
   .fxv-parts button{flex:1; min-width:6rem; border:2px solid #57493f; background:#2e241e; color:#fff; border-radius:10px; font-weight:800; font-size:.82rem; padding:.45rem .4rem;}
   .fxv-parts button.sel{border-color:var(--oro); color:#ffe9a8;}
@@ -1202,7 +1208,6 @@
   <div class="fxv-tools">
     <button id="fxvAnv" class="sel">Anverso</button>
     <button id="fxvRev">Reverso</button>
-    <button id="fxCapBtn" aria-pressed="false">Así se ve una captura</button>
   </div>
   <div class="fxv-parts" id="fxvParts" hidden role="group" aria-label="Parte de la ficha"></div>
   <div class="fxv-stage" id="fxvStage">
@@ -4306,7 +4311,7 @@ $("fxChips").addEventListener("click", e=>{
   renderFichas();
 });
 /* ----- Visor ----- */
-let fxCur=null, fxCara=1, fxParte=0, fxCap=false;
+let fxCur=null, fxCara=1, fxParte=0;
 function fxWmBuild(){
   const wm=$("fxvWm"); let html="";
   const pos=[[4,6],[30,4],[56,8],[10,34],[38,32],[64,36],[4,62],[32,60],[60,64],[16,86],[46,86],[72,84]];
@@ -4342,10 +4347,8 @@ function fxSetParte(p){
 }
 function openFicha(id){
   const f=FICHAS.find(x=>x.id===id); if(!f) return;
-  fxCur=f; fxCap=false; fxParte=0;
-  $("fxCapBtn").classList.remove("on"); $("fxCapBtn").setAttribute("aria-pressed","false");
-  $("fxCapBtn").textContent="Así se ve una captura";
-  $("fxvFrame").classList.remove("captured","away");
+  fxCur=f; fxParte=0;
+  $("fxvFrame").classList.remove("away");
   $("fxvCode").textContent=f.code;
   $("fxvTit").textContent=f.title+" · "+FX_SERIES[f.serie];
   $("fxvImg").alt = "Ficha "+f.code+" — "+f.title;
@@ -4368,13 +4371,6 @@ $("fxvRev").addEventListener("click", ()=>fxSetCara(2));
 $("fxvParts").addEventListener("click", e=>{
   const b=e.target.closest("[data-parte]"); if(!b) return;
   fxSetParte(+b.dataset.parte);
-});
-$("fxCapBtn").addEventListener("click", ()=>{
-  fxCap=!fxCap;
-  $("fxvFrame").classList.toggle("captured", fxCap);
-  $("fxCapBtn").classList.toggle("on", fxCap);
-  $("fxCapBtn").setAttribute("aria-pressed", fxCap? "true":"false");
-  $("fxCapBtn").textContent = fxCap? "Volver a la vista normal" : "Así se ve una captura";
 });
 /* Sin menú de guardar ni arrastre en la imagen del visor */
 $("fxvImg").addEventListener("contextmenu", e=>e.preventDefault());
