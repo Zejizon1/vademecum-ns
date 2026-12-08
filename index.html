@@ -3053,38 +3053,41 @@ const M = { bufN:null, bufA:null, ready:false, pending:false,
             schedIv:null, nextAt:0, nextWall:0, uiTimers:[] };
 function renderClickBuffer(accent){
   const sr=44100;
-  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1, Math.ceil(sr*0.09), sr);
-  const f = accent? 1400 : 1000;
-  const o=off.createOscillator(), g=off.createGain();
-  o.type="sine";
-  o.frequency.setValueAtTime(f, 0);
-  g.gain.setValueAtTime(accent? .95 : .85, 0);
-  g.gain.exponentialRampToValueAtTime(.001, accent? .06 : .05);
-  o.connect(g); g.connect(off.destination);
-  o.start(0); o.stop(.07);
-  const o2=off.createOscillator(), g2=off.createGain();
-  o2.type="sine";
-  o2.frequency.setValueAtTime(f*2, 0);
-  g2.gain.setValueAtTime(.28, 0);
-  g2.gain.exponentialRampToValueAtTime(.001, .025);
-  o2.connect(g2); g2.connect(off.destination);
-  o2.start(0); o2.stop(.03);
-  const len=Math.max(1, Math.floor(sr*.015));
+  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1, Math.ceil(sr*0.12), sr);
+  function tone(f, g0, dec, stop){
+    const o=off.createOscillator(), g=off.createGain();
+    o.type="sine";
+    o.frequency.setValueAtTime(f, 0);
+    g.gain.setValueAtTime(g0, 0);
+    g.gain.exponentialRampToValueAtTime(.001, dec);
+    o.connect(g); g.connect(off.destination);
+    o.start(0); o.stop(stop);
+  }
+  if(accent){
+    tone(3200, 1.05, .075, .09);
+    tone(4800, .25, .020, .035);
+    tone(1600, .45, .040, .055);
+  } else {
+    tone(2500, 1.00, .050, .065);
+    tone(3750, .35, .022, .037);
+    tone(1250, .40, .035, .050);
+  }
+  const len=Math.max(1, Math.floor(sr*(accent? .012 : .010)));
   const nb=off.createBuffer(1, len, sr);
   const d=nb.getChannelData(0);
   for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
   const src=off.createBufferSource(); src.buffer=nb;
-  const bp=off.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=.8;
-  const ng=off.createGain(); ng.gain.value=.22;
+  const bp=off.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=accent? 3600 : 3400; bp.Q.value=.7;
+  const ng=off.createGain(); ng.gain.value=accent? .65 : .55;
   src.connect(bp); bp.connect(ng); ng.connect(off.destination);
   src.start(0);
   return off.startRendering().then(buf=>{
-    /* Normalizar el pico a ≈0.92: la suma de la receta pasa de 1.0
+    /* Normalizar el pico a ≈0.97: la suma de la receta pasa de 1.0
        en el ataque y recortaba un poco. */
     const ch=buf.getChannelData(0);
     let peak=0;
     for(let i=0;i<ch.length;i++){ const a=Math.abs(ch[i]); if(a>peak) peak=a; }
-    if(peak>0){ const k=0.92/peak; for(let i=0;i<ch.length;i++) ch[i]*=k; }
+    if(peak>0){ const k=0.97/peak; for(let i=0;i<ch.length;i++) ch[i]*=k; }
     return buf;
   });
 }
@@ -3116,44 +3119,45 @@ function prepareClicks(){
     })
     .catch(()=>{ M.pending=false; });
 }
-/* Clic del metrónomo: el «toc» de un METRÓNOMO MECÁNICO de madera —
-   golpe seco, cálido y bonito, pero FUERTE y claro. Tono resonante
-   fijo (~1000 Hz; el acento un poco más alto, ~1400 Hz) SIN barrido
-   de pitch, con caída exponencial rápida (30–60 ms), un armónico
-   suave que le da cuerpo de madera y solo un toque de ruido en banda
-   para el ataque del golpe. Directo a la salida, sin compresor:
-   pico alto pero por debajo del tope, limpio y sin clipping. */
+/* Clic del metrónomo: clic tipo CLAVE / woodblock con la energía
+   concentrada en la banda de 2–4 kHz — donde el altavoz del teléfono
+   rinde mejor y el oído es más sensible — para la MÁXIMA sonoridad
+   percibida en el altavoz del teléfono. Tonos fijos SIN barrido de
+   pitch, con caída exponencial rápida (20–75 ms) y un ataque de
+   ruido brevísimo en banda alta que marca el golpe. El acento va
+   más alto y más largo que el latido normal. Directo a la salida,
+   sin compresor: pico normalizado a 0.97, limpio y sin clipping. */
 function clickLive(accent, t){
   if(!A.ac) return;
   try{
     const ctx=A.ac;
-    const f = accent? 1400 : 1000;
-    // Cuerpo resonante de madera: tono fijo con caída rápida
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    o.type="sine";
-    o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(accent? .95 : .85, t);
-    g.gain.exponentialRampToValueAtTime(.001, t+(accent? .06 : .05));
-    o.connect(g); g.connect(ctx.destination);
-    o.start(t); o.stop(t+.07);
-    // Armónico al doble de frecuencia, más tenue y más breve: el
-    // «golpe» seco de la madera sobre la caja
-    const o2=ctx.createOscillator(), g2=ctx.createGain();
-    o2.type="sine";
-    o2.frequency.setValueAtTime(f*2, t);
-    g2.gain.setValueAtTime(.28, t);
-    g2.gain.exponentialRampToValueAtTime(.001, t+.025);
-    o2.connect(g2); g2.connect(ctx.destination);
-    o2.start(t); o2.stop(t+.03);
-    // Ataque: toque brevísimo de ruido filtrado en banda (no agudo),
-    // solo para que el golpe se sienta físico
-    const len=Math.max(1, Math.floor(ctx.sampleRate*.015));
+    function tone(f, g0, dec, stop){
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type="sine";
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(g0, t);
+      g.gain.exponentialRampToValueAtTime(.001, t+dec);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t+stop);
+    }
+    if(accent){
+      tone(3200, 1.05, .075, .09);
+      tone(4800, .25, .020, .035);
+      tone(1600, .45, .040, .055);
+    } else {
+      tone(2500, 1.00, .050, .065);
+      tone(3750, .35, .022, .037);
+      tone(1250, .40, .035, .050);
+    }
+    // Ataque: toque brevísimo de ruido blanco filtrado en banda
+    // alta, solo para que el golpe se sienta físico y cortante
+    const len=Math.max(1, Math.floor(ctx.sampleRate*(accent? .012 : .010)));
     const buf=ctx.createBuffer(1, len, ctx.sampleRate);
     const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
     const src=ctx.createBufferSource(); src.buffer=buf;
-    const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=.8;
-    const ng=ctx.createGain(); ng.gain.value=.22;
+    const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=accent? 3600 : 3400; bp.Q.value=.7;
+    const ng=ctx.createGain(); ng.gain.value=accent? .65 : .55;
     src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
     src.start(t);
   }catch(e){}
