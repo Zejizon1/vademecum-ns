@@ -812,7 +812,9 @@
 .lk-legal { margin-top:.6rem; }
 .lk-legal summary { font-weight:800; font-size:.8rem; cursor:pointer; }
 #lockscreen .lk-legal summary { color:#f3cdd2; }
-.lk-legal pre { white-space:pre-wrap; font-family:inherit; font-size:.78rem; line-height:1.45; margin:.45rem 0 0; }
+.lk-legal pre { white-space:pre-wrap; font-family:inherit; font-size:.78rem; line-height:1.45; margin:.45rem 0 0;
+  max-height:min(38vh, 320px); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  scrollbar-width:thin; padding-right:.3rem; }
 .acc-memb { margin-top:.7rem; border-top:1.5px solid var(--chip); padding-top:.6rem; }
 .lk-confirm { margin-top:.6rem; border:1.5px solid var(--vino); border-radius:12px; padding:.65rem .6rem; background:var(--panel); }
 .lk-confirm p { margin:0 0 .5rem; font-size:.86rem; line-height:1.4; }
@@ -820,6 +822,158 @@
 .lk-no { background:transparent; border:2px solid var(--ink2); color:var(--ink); }
 .lk-yes { background:var(--vino); border:2px solid var(--vino); color:#fff; }
   @media (prefers-reduced-motion: reduce){ #lockscreen{transition:none;} }
+
+  /* ===== CANDADO PREMIUM (diseño aprobado en la vista previa) =====
+     Solo capa visual: vino profundo y dorado, tarjetas cálidas con
+     iconos, transiciones de empuje + desenfoque entre el menú y cada
+     formulario. Todo el movimiento usa transform/opacity/filter
+     (acelerado por hardware, sin repaints pesados) y la respuesta al
+     tacto es inmediata. Funciones, IDs y flujos: intactos. */
+  #lockscreen{
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(217,164,65,.22), transparent 55%),
+      radial-gradient(130% 70% at 85% 0%, rgba(184,58,78,.45), transparent 55%),
+      linear-gradient(168deg,#8c2436 0%,#7a1f2b 30%,#5c1220 58%,#420a16 82%,#2b060d 100%);
+    touch-action:manipulation;
+  }
+  #lockscreen::before{
+    content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px);
+    background-size:22px 22px; opacity:.25;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 45%);
+    mask-image:linear-gradient(180deg,#000 0%,transparent 45%);
+  }
+  #lockscreen > *{position:relative; z-index:1;}
+  #lockscreen img{
+    width:78px; height:78px; border-radius:22px; padding:7px; background:#000;
+    border:1px solid rgba(255,255,255,.35);
+    box-shadow:0 18px 34px -10px rgba(0,0,0,.5), 0 0 60px -18px rgba(217,164,65,.55);
+    animation:lkFloat 5s ease-in-out infinite;
+  }
+  @keyframes lkFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+  #lockscreen .lk-t{font-size:1.72rem; letter-spacing:-.02em; margin-top:.8rem; text-shadow:0 2px 14px rgba(0,0,0,.35);}
+  #lockscreen .lk-s{color:#f8d3d9; font-size:.92rem;}
+
+  /* Transiciones entre vistas: la que entra empuja con desenfoque;
+     el menú regresa desde la izquierda. Solo al mostrarse (hidden). */
+  .lk-view:not([hidden]){animation:lkPushIn .3s cubic-bezier(.25,.9,.25,1) both;}
+  #lkMain:not([hidden]){animation-name:lkPushBack;}
+  @keyframes lkPushIn{from{opacity:0; transform:translateX(38px) scale(.99); filter:blur(4px);} to{opacity:1; transform:translateX(0) scale(1); filter:blur(0);}}
+  @keyframes lkPushBack{from{opacity:0; transform:translateX(-26px) scale(.98); filter:blur(4px);} to{opacity:1; transform:translateX(0) scale(1); filter:blur(0);}}
+
+  /* Opciones del menú: tarjetas cálidas con placa de icono y chevron */
+  #lockscreen .lk-opt{
+    position:relative; overflow:hidden; margin-top:11px; min-height:70px;
+    padding:.9rem 2.6rem .9rem 4.5rem; border:1px solid rgba(255,255,255,.16); border-radius:20px;
+    background:linear-gradient(150deg, rgba(255,255,255,.97), rgba(255,244,245,.92));
+    color:#3d0d17; font-size:1.02rem;
+    box-shadow:0 14px 26px -12px rgba(0,0,0,.55);
+    transition:transform .12s ease, box-shadow .12s ease;
+    animation:lkRise .38s cubic-bezier(.3,.9,.3,1) both;
+  }
+  #lkMain .lk-opt:nth-of-type(1){animation-delay:0ms;}
+  #lkMain .lk-opt:nth-of-type(2){animation-delay:45ms;}
+  #lkMain .lk-opt:nth-of-type(3){animation-delay:90ms;}
+  #lkMain .lk-opt:nth-of-type(4){animation-delay:135ms;}
+  #lkMain .lk-opt:nth-of-type(5){animation-delay:180ms;}
+  #lkMain .lk-opt:nth-of-type(6){animation-delay:225ms;}
+  @keyframes lkRise{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+  #lockscreen .lk-opt:active{transform:scale(.965);}
+  #lockscreen .lk-opt.lk-pressed{transform:scale(.95);}
+  #lockscreen .lk-opt::before{
+    content:""; position:absolute; left:15px; top:50%; transform:translateY(-50%);
+    width:44px; height:44px; border-radius:13px;
+    background-repeat:no-repeat; background-position:center; background-size:22px 22px, cover;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 14px -6px rgba(92,18,32,.7);
+  }
+  #lkMenuLogin::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4.2'/%3E%3Cpath d='M11 12 20 3m-3.5 3.5L19 9m-5 1 2.5 2.5'/%3E%3C/svg%3E"), linear-gradient(145deg,#9b2c3d,#5c1220);}
+  #lkMenuRegister::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='8' r='3.6'/%3E%3Cpath d='M3.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M18.5 4.5v5m2.5-2.5h-5'/%3E%3C/svg%3E"), linear-gradient(145deg,#e7ba55,#b57f22);}
+  #lkMenuMemb::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='13' rx='2.5'/%3E%3Cpath d='M3 10.5h18M7 15h4'/%3E%3C/svg%3E"), linear-gradient(145deg,#9b2c3d,#5c1220);}
+  #lkMenuInvite::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='8' width='18' height='4' rx='1'/%3E%3Cpath d='M5 12v8h14v-8M12 8v12M12 8s-4.5.2-4.5-2.3C7.5 3.4 12 4 12 8Zm0 0s4.5.2 4.5-2.3C16.5 3.4 12 4 12 8Z'/%3E%3C/svg%3E"), linear-gradient(145deg,#9b2c3d,#5c1220);}
+  #lkMenuRecover::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 2.6-6.3M3 4v5h5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E"), linear-gradient(145deg,#9b2c3d,#5c1220);}
+  #lkMenuInstall::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v10m0 0 4-4m-4 4-4-4'/%3E%3Cpath d='M5 20h14'/%3E%3C/svg%3E"), linear-gradient(145deg,#e7ba55,#b57f22);}
+  #lockscreen .lk-opt::after{
+    content:""; position:absolute; right:15px; top:50%; width:20px; height:20px;
+    transform:translateY(-50%); transition:transform .18s ease;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23b08a91' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 5 7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  #lockscreen .lk-opt:active::after{transform:translateY(-50%) translateX(3px);}
+  #lockscreen .lk-opt .lk-opt-s{color:#8a5a63; font-size:.82rem;}
+  .lk-badge{
+    position:absolute; top:0; right:44px; z-index:2;
+    background:linear-gradient(90deg,#e7ba55,#c98f1f); color:#3a2703;
+    font-size:.64rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    padding:4px 9px; border-radius:0 0 9px 9px; box-shadow:0 6px 12px -4px rgba(0,0,0,.4);
+  }
+  .lk-ripple{position:absolute; border-radius:50%; background:rgba(155,44,61,.22); transform:scale(0); animation:lkRip .55s ease-out forwards; pointer-events:none;}
+  @keyframes lkRip{to{transform:scale(3.2); opacity:0;}}
+
+  /* Formularios: cristal oscuro sobre el vino, foco dorado */
+  #lockscreen .lk-card{
+    background:rgba(10,2,5,.42); border:1.5px solid rgba(255,255,255,.2); border-radius:20px;
+    box-shadow:0 24px 40px -18px rgba(0,0,0,.6);
+  }
+  #lockscreen .lk-card label{color:#f3b8c1;}
+  #lockscreen .lk-in, #lockscreen .lk-in.raw{
+    background:rgba(10,2,5,.42); border:1.5px solid rgba(255,255,255,.2); color:#fff;
+    border-radius:15px; font-size:16px; padding:.72rem .6rem;
+    transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  #lockscreen .lk-in::placeholder{color:rgba(248,211,217,.45);}
+  #lockscreen .lk-in:focus{border-color:#f0cd7e; box-shadow:0 0 0 4px rgba(217,164,65,.22); background:rgba(10,2,5,.6);}
+  #lockscreen .lk-paste{
+    border:1.5px solid rgba(255,255,255,.35); background:rgba(255,255,255,.1); border-radius:15px;
+    transition:transform .1s ease;
+  }
+  #lockscreen .lk-paste:active{transform:scale(.96);}
+  #lockscreen .lk-paste-hint{
+    border:1px dashed rgba(255,255,255,.28); background:rgba(255,255,255,.07); color:#f8d3d9; border-radius:13px;
+  }
+  #lockscreen .lk-go{
+    position:relative; overflow:hidden; border-radius:16px; padding:15px; font-size:1.02rem; color:#42060f;
+    background:linear-gradient(120deg,#f0cd7e,#d9a441 55%,#c98f1f);
+    box-shadow:0 16px 28px -10px rgba(217,164,65,.55), inset 0 1px 0 rgba(255,255,255,.6);
+    transition:transform .1s ease;
+  }
+  #lockscreen .lk-go:active{transform:scale(.97);}
+  #lockscreen .lk-go::after{
+    content:""; position:absolute; top:0; left:0; width:50%; height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+    transform:translateX(-220%) skewX(-20deg); animation:lkShine 3.4s ease-in-out infinite; pointer-events:none;
+  }
+  @keyframes lkShine{0%,55%{transform:translateX(-220%) skewX(-20deg);} 85%,100%{transform:translateX(320%) skewX(-20deg);}}
+  #lockscreen .lk-go:disabled::after{animation:none;}
+  #lockscreen .lk-hint{color:#e9cdd2;}
+  #lockscreen .lk-link{
+    border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.3); color:#fff;
+    border-radius:999px; padding:.55rem 1.15rem; text-decoration:none; opacity:1;
+    transition:transform .1s ease, background .1s ease;
+  }
+  #lockscreen .lk-link:active{transform:scale(.94); background:rgba(0,0,0,.5);}
+
+  /* Hoja de instalación (pasos según el navegador del dispositivo) */
+  #lockscreen .lk-sheet-wrap{position:absolute; inset:0; z-index:6;}
+  #lockscreen .lk-sheet-wrap[hidden]{display:none;}
+  .lk-sheet-back{position:absolute; inset:0; background:rgba(10,2,6,.55);}
+  .lk-sheet{
+    position:absolute; left:0; right:0; bottom:0; text-align:left;
+    background:linear-gradient(170deg,#5c1220,#2b060d);
+    border-top:1px solid rgba(240,205,126,.45); border-radius:24px 24px 0 0;
+    padding:1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
+    box-shadow:0 -18px 40px rgba(0,0,0,.5);
+    animation:lkSheetUp .32s cubic-bezier(.25,.9,.25,1) both;
+  }
+  @keyframes lkSheetUp{from{transform:translateY(46px); opacity:.4;} to{transform:translateY(0); opacity:1;}}
+  .lk-sheet-t{font-size:1.15rem; font-weight:900;}
+  .lk-sheet-s{font-size:.88rem; color:#f8d3d9; line-height:1.45; margin:.35rem 0 .8rem;}
+  .lk-sheet-s b, .lk-steps b{color:#f0cd7e;}
+  .lk-steps{list-style:none; margin:0 0 .9rem; padding:0; display:flex; flex-direction:column; gap:.55rem;}
+  .lk-steps li{display:flex; gap:.65rem; align-items:flex-start; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:.6rem .65rem; font-size:.9rem; line-height:1.4; text-align:left;}
+  .lk-step-ic{flex:0 0 34px; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:linear-gradient(145deg,#9b2c3d,#5c1220); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.35);}
+  @media (prefers-reduced-motion: reduce){
+    .lk-view:not([hidden]), #lkMain .lk-opt, #lockscreen img, #lockscreen .lk-go::after, .lk-sheet{animation:none;}
+    #lockscreen .lk-opt, #lockscreen .lk-go, #lockscreen .lk-link, #lockscreen .lk-in{transition:none;}
+  }
   /* Vigencia discreta al pie de la pantalla inicial */
   #accessFoot{flex:0 0 auto; text-align:center; font-size:.62rem; font-weight:700; color:var(--ink2); padding:.2rem .6rem 0; min-height:.9rem;}
   /* Panel de acceso (botón llave de la cabecera) */
@@ -927,10 +1081,21 @@
 
   <div class="lk-view" id="lkMain">
     <button class="lk-opt" id="lkMenuLogin">Iniciar sesión<span class="lk-opt-s">Ya tengo mi cuenta</span></button>
-    <button class="lk-opt" id="lkMenuRegister">Crear mi cuenta — 3 días de prueba gratis<span class="lk-opt-s">Soy nuevo: empiezo mi prueba hoy</span></button>
+    <button class="lk-opt" id="lkMenuRegister">Crear mi cuenta<span class="lk-badge">3 días gratis</span><span class="lk-opt-s">Soy nuevo: empiezo mi prueba hoy</span></button>
     <button class="lk-opt" id="lkMenuMemb" hidden>Mi membresía<span class="lk-opt-s">Suscribirme o renovar con Mercado Pago</span></button>
     <button class="lk-opt" id="lkMenuInvite">Tengo una invitación<span class="lk-opt-s">Me compartieron un link o un código VD</span></button>
     <button class="lk-opt" id="lkMenuRecover">Recuperar mi acceso<span class="lk-opt-s">Tengo un código de recuperación</span></button>
+    <button class="lk-opt" id="lkMenuInstall" hidden>Instalar app<span class="lk-opt-s">Acceso directo en tu pantalla de inicio</span></button>
+  </div>
+
+  <div class="lk-sheet-wrap" id="lkInstallSheet" hidden>
+    <div class="lk-sheet-back" id="lkInstallBack"></div>
+    <div class="lk-sheet" role="dialog" aria-labelledby="lkInstallTit">
+      <div class="lk-sheet-t" id="lkInstallTit">Instala VademeCum-NS</div>
+      <p class="lk-sheet-s" id="lkInstallLead"></p>
+      <ol class="lk-steps" id="lkInstallSteps"></ol>
+      <button class="lk-go" id="lkInstallClose">Entendido</button>
+    </div>
   </div>
 
   <div class="lk-view" id="lkViewAcc" hidden>
@@ -3795,6 +3960,124 @@ $("lkMenuInvite").addEventListener("click", ()=>{
   lkShowView("lkViewInvite"); const f=$("lkSmart"); if(f) f.focus();
 });
 $("lkMenuRecover").addEventListener("click", ()=>{ lkShowView("lkViewRecover"); const f=$("lkRecEmail"); if(f) f.focus(); });
+
+/* Micro-interacción al tacto en las opciones del menú (solo presentación,
+   como en la previa aprobada): onda desde el punto del toque y
+   hundimiento breve. No toca ningún flujo. */
+document.querySelectorAll(".lk-opt").forEach(card=>{
+  card.addEventListener("pointerdown", e=>{
+    card.classList.add("lk-pressed");
+    const r=card.getBoundingClientRect(), rip=document.createElement("span");
+    rip.className="lk-ripple";
+    const size=Math.max(r.width, r.height);
+    rip.style.width=rip.style.height=size+"px";
+    rip.style.left=(e.clientX-r.left-size/2)+"px";
+    rip.style.top=(e.clientY-r.top-size/2)+"px";
+    card.appendChild(rip);
+    setTimeout(()=>{ rip.remove(); }, 600);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=> card.addEventListener(ev, ()=> card.classList.remove("lk-pressed")));
+});
+
+/* ---------- Instalar app (PWA): botón en el menú del candado ----------
+   Lo más automático que cada plataforma permite:
+   · Android y escritorio (Chrome/Edge): si el navegador ofrece
+     beforeinstallprompt, un toque lo dispara y el usuario solo
+     confirma en el aviso del propio navegador — el icono se crea solo.
+   · iOS: Apple NO permite a ninguna página crear el icono (no hay API);
+     la hoja muestra los pasos exactos del navegador en uso, nombrándolo
+     (Safari, Chrome o Firefox en iOS tienen rutas distintas).
+   · Si la app ya corre instalada (standalone), el botón no aparece. */
+let lkBIP=null;
+function lkStandalone(){
+  try{ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
+  catch(e){ return false; }
+}
+function lkInstallRefresh(){
+  const b=$("lkMenuInstall"); if(!b) return;
+  b.hidden = lkStandalone();
+}
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); lkBIP=e; lkInstallRefresh(); });
+window.addEventListener("appinstalled", ()=>{ lkBIP=null; lkInstallRefresh(); });
+
+function lkInstallBrowser(){
+  const ua=navigator.userAgent||"";
+  const ios=/iphone|ipad|ipod/i.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  if(ios){
+    if(/CriOS\//.test(ua)) return "chrome-ios";
+    if(/FxiOS\//.test(ua)) return "firefox-ios";
+    if(/EdgiOS\//.test(ua)) return "edge-ios";
+    return "safari-ios";
+  }
+  if(/android/i.test(ua)) return "android";
+  return "desktop";
+}
+const LK_IC_SHARE="<svg width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 15V4m0 0L8 7.5M12 4l4 3.5'/><path d='M6 11H5a1.5 1.5 0 0 0-1.5 1.5V19A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-6.5A1.5 1.5 0 0 0 19 11h-1'/></svg>";
+const LK_IC_HOME="<svg width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><rect x='4' y='4' width='16' height='16' rx='3.5'/><path d='M12 8.5v7M8.5 12h7'/></svg>";
+const LK_IC_MENU="<svg width='19' height='19' viewBox='0 0 24 24' fill='currentColor'><circle cx='12' cy='5.5' r='1.9'/><circle cx='12' cy='12' r='1.9'/><circle cx='12' cy='18.5' r='1.9'/></svg>";
+const LK_IC_BARS="<svg width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'><path d='M4 7h16M4 12h16M4 17h16'/></svg>";
+const LK_IC_CHECK="<svg width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m4.5 12.5 5 5 10-11'/></svg>";
+const LK_IC_DL="<svg width='19' height='19' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4v10m0 0 4-4m-4 4-4-4'/><path d='M5 20h14'/></svg>";
+function lkInstallContent(){
+  const listo=[LK_IC_CHECK, "Toca <b>«Añadir»</b> — y listo: el icono de VademeCum-NS queda en tu pantalla de inicio."];
+  switch(lkInstallBrowser()){
+    case "safari-ios": return {
+      lead:"Estás en <b>Safari</b>. Apple no permite que una página cree el icono por ti: se hace en tres toques y queda como una app más.",
+      steps:[
+        [LK_IC_SHARE, "Toca <b>Compartir</b> en la barra de Safari: el cuadro con la flecha hacia arriba."],
+        [LK_IC_HOME, "Elige <b>«Añadir a pantalla de inicio»</b>."],
+        listo ]};
+    case "chrome-ios": return {
+      lead:"Estás en <b>Chrome</b>. Apple no permite que una página cree el icono por ti: se hace en tres toques y queda como una app más.",
+      steps:[
+        [LK_IC_SHARE, "Toca <b>Compartir</b>: el icono a la derecha de la barra de direcciones."],
+        [LK_IC_HOME, "Elige <b>«Añadir a pantalla de inicio»</b>."],
+        listo ]};
+    case "firefox-ios": return {
+      lead:"Estás en <b>Firefox</b>. Apple no permite que una página cree el icono por ti: se hace en tres toques y queda como una app más.",
+      steps:[
+        [LK_IC_BARS, "Toca el menú <b>☰</b> de Firefox, abajo a la derecha."],
+        [LK_IC_SHARE, "Toca <b>Compartir</b> y luego <b>«Añadir a pantalla de inicio»</b>."],
+        listo ]};
+    case "edge-ios": return {
+      lead:"Estás en <b>Edge</b>. Apple no permite que una página cree el icono por ti: se hace en tres toques y queda como una app más.",
+      steps:[
+        [LK_IC_BARS, "Toca el menú <b>☰</b> de Edge, abajo a la derecha."],
+        [LK_IC_HOME, "Elige <b>«Añadir a pantalla del teléfono»</b> (pantalla de inicio)."],
+        listo ]};
+    case "android": return {
+      lead:"En tu navegador de Android, la instalación sale del menú:",
+      steps:[
+        [LK_IC_MENU, "Toca el menú <b>⋮</b> del navegador."],
+        [LK_IC_HOME, "Elige <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b>."],
+        [LK_IC_CHECK, "Confirma <b>«Instalar»</b> — el icono se crea solo."] ]};
+    default: return {
+      lead:"En la computadora, la app se instala desde la barra de direcciones:",
+      steps:[
+        [LK_IC_DL, "Haz clic en el icono de <b>instalar</b> al final de la barra de direcciones."],
+        [LK_IC_MENU, "Si no lo ves: menú <b>⋮</b> del navegador → <b>«Instalar VademeCum-NS»</b>."],
+        [LK_IC_CHECK, "Confirma <b>«Instalar»</b> y la app queda en tu escritorio."] ]};
+  }
+}
+function lkOpenInstallSheet(){
+  const c=lkInstallContent(); if(!c) return;
+  $("lkInstallLead").innerHTML=c.lead;
+  $("lkInstallSteps").innerHTML=c.steps.map(s=>`<li><span class="lk-step-ic">${s[0]}</span><span>${s[1]}</span></li>`).join("");
+  $("lkInstallSheet").hidden=false;
+}
+function lkCloseInstallSheet(){ const s=$("lkInstallSheet"); if(s) s.hidden=true; }
+$("lkMenuInstall").addEventListener("click", async ()=>{
+  if(lkBIP){
+    const p=lkBIP; lkBIP=null;
+    try{ p.prompt(); await p.userChoice; }catch(e){}
+    lkInstallRefresh();
+    return;
+  }
+  lkOpenInstallSheet();
+});
+$("lkInstallClose").addEventListener("click", lkCloseInstallSheet);
+$("lkInstallBack").addEventListener("click", lkCloseInstallSheet);
+lkInstallRefresh();
 /* ============================================================
    ACTIVACIÓN CONECTADA — licencia del panel de NutriSong+
    Flujo del candado (cuentas e invitaciones del servidor):

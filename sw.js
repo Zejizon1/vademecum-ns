@@ -2,7 +2,7 @@
    Cache-first: todo el paquete se guarda en la primera visita y de ahí en
    adelante se sirve desde el dispositivo. Subir VERSION en cada despliegue
    con cambios para refrescar el caché de forma limpia. */
-const VERSION = "vademecum-ns-v20";
+const VERSION = "vademecum-ns-v21";
 const ASSETS = [
   "./",
   "./index.html",
