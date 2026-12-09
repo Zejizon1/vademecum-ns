@@ -1272,6 +1272,85 @@
     .sig,#tabbar button,.fx-chip,.sumchip,.eqgrid button,.gbtn,.seg button,.perfilgrid button,
     .acls-start,.acls-pause,.aend,header .solbtn{transition:none;}
   }
+
+  /* ===== MEDICAMENTOS (v23) · vademécum de la app ===== */
+  #tabbar button[data-tab="meds"]{font-size:.55rem; letter-spacing:-.03em; white-space:nowrap;}
+  #paso9{overflow:hidden;}
+  .md-bar{flex:0 0 auto; display:flex; gap:.45rem; align-items:stretch;}
+  .md-busca{flex:1 1 auto; display:flex; min-width:0;}
+  .md-busca input{flex:1; font:inherit; font-size:1rem; padding:.55rem .7rem; border-radius:12px; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); outline:none; min-width:0;}
+  .md-busca input:focus{border-color:var(--vino);}
+  .md-vista{flex:0 0 auto; display:inline-flex; align-items:center; gap:.35rem; border:1.5px solid var(--vino); background:var(--panel); color:var(--vino); border-radius:12px; padding:.5rem .6rem; font-weight:800; font-size:.78rem;}
+  .md-vista .ic{width:17px; height:17px;}
+  .md-vista:active{transform:scale(.96);}
+  .md-count{flex:0 0 auto; font-size:.8rem; font-weight:800; color:var(--ink2); margin:.3rem 0 .45rem;}
+  .md-scrollwrap{flex:1 1 auto; min-height:0; position:relative; display:flex;}
+  .md-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding-right:1.4rem;}
+  .md-list{display:flex; flex-direction:column; gap:.45rem; padding-bottom:.7rem;}
+  .md-letter{font-size:.78rem; font-weight:900; color:var(--vino); letter-spacing:.1em; margin:.4rem 0 -.05rem; scroll-margin-top:.2rem;}
+  .md-row{display:flex; align-items:stretch; gap:.45rem;}
+  .md-main{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:.1rem; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:14px; padding:.55rem .65rem; text-align:left; box-shadow:var(--sombra-p);}
+  .md-main:active{transform:scale(.985);}
+  .md-name{font-weight:800; font-size:.95rem; line-height:1.15;}
+  .md-sub{font-size:.74rem; color:var(--ink2); font-weight:600; line-height:1.25;}
+  .md-quick{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.12rem; border:1.5px solid var(--oro); background:linear-gradient(160deg, rgba(201,162,39,.18), rgba(201,162,39,.05)); color:var(--vino); border-radius:14px; padding:.4rem .5rem; font-weight:900; font-size:.64rem; min-width:3.3rem;}
+  .md-quick .ic{width:16px; height:16px;}
+  .md-quick:active{transform:scale(.94);}
+  .md-list.grid{display:grid; grid-template-columns:1fr 1fr; gap:.5rem; align-content:start;}
+  .md-card{display:flex; flex-direction:column; gap:.45rem; border:1.5px solid var(--linea); background:var(--panel); border-radius:14px; padding:.55rem .6rem; box-shadow:var(--sombra-p); min-width:0;}
+  .md-card .md-main{border:none; box-shadow:none; padding:0; background:transparent; border-radius:0;}
+  .md-card .md-quick{flex-direction:row; min-width:0; padding:.42rem .5rem;}
+  .md-rail{position:absolute; right:0; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:center; max-height:100%; overflow-y:auto; scrollbar-width:none; padding:.2rem 0;}
+  .md-rail::-webkit-scrollbar{display:none;}
+  .md-rail-b{border:none; background:transparent; color:var(--vino); font-weight:900; font-size:.6rem; line-height:1.05; padding:.13rem .16rem; min-width:1.1rem;}
+  .md-rail-b:active{transform:scale(1.25);}
+  /* Hoja de vista rápida */
+  #mdSheet{position:fixed; inset:0; z-index:70;}
+  #mdSheet[hidden]{display:none;}
+  .mds-back{position:absolute; inset:0; background:rgba(20,8,10,.55);}
+  .mds-box{position:absolute; left:0; right:0; bottom:0; max-height:86dvh; overflow-y:auto; overscroll-behavior:contain; background:var(--panel); color:var(--ink); border-radius:20px 20px 0 0; border-top:2.5px solid var(--oro); padding:.8rem .85rem calc(.95rem + env(safe-area-inset-bottom)); box-shadow:0 -12px 34px rgba(0,0,0,.35); animation:mdUp .28s cubic-bezier(.25,.9,.25,1) both;}
+  @keyframes mdUp{from{transform:translateY(26px); opacity:.4;} to{transform:none; opacity:1;}}
+  .mds-head{display:flex; align-items:flex-start; gap:.6rem; margin-bottom:.55rem;}
+  .mds-hmain{flex:1 1 auto; min-width:0;}
+  .mds-name{font-size:1.12rem; font-weight:900; line-height:1.15;}
+  .mds-pres{font-size:.76rem; color:var(--ink2); font-weight:700; margin-top:.12rem; line-height:1.3;}
+  .mds-close{flex:0 0 auto; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:99px; width:2.2rem; height:2.2rem; font-weight:900;}
+  .mds-close:active{transform:scale(.94);}
+  .mds-sec{border:1.5px solid var(--linea); border-radius:13px; padding:.55rem .65rem; margin-bottom:.5rem;}
+  .mds-sec.no{background:var(--errbg); border-color:var(--err);}
+  .mds-l{font-size:.68rem; font-weight:900; letter-spacing:.07em; text-transform:uppercase; color:var(--vino); margin-bottom:.2rem;}
+  .mds-sec.no .mds-l{color:var(--err);}
+  .mds-dose{font-size:1rem; font-weight:900; line-height:1.32;}
+  .mds-dn{font-size:.8rem; color:var(--ink2); font-weight:600; margin-top:.18rem; line-height:1.38;}
+  .mds-sec p{margin:0; font-size:.84rem; line-height:1.42;}
+  .mds-full{width:100%; border:none; border-radius:13px; padding:.78rem; font-weight:900; font-size:.95rem; color:#fff; background:linear-gradient(135deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro));}
+  .mds-full:active{transform:scale(.98);}
+  /* Ficha completa del medicamento */
+  #mdViewer{position:fixed; inset:0; z-index:66; background:var(--bg); color:var(--ink); display:flex; flex-direction:column;}
+  #mdViewer[hidden]{display:none;}
+  .mdv-head{flex:0 0 auto; display:flex; align-items:center; gap:.6rem; padding:calc(.55rem + env(safe-area-inset-top)) .7rem .55rem; background:linear-gradient(135deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro)); color:#fff;}
+  .mdv-back{border:1.5px solid rgba(255,255,255,.55); background:transparent; color:#fff; border-radius:99px; padding:.42rem .72rem; font-weight:800; font-size:.82rem; flex:0 0 auto;}
+  .mdv-back:active{transform:scale(.95);}
+  .mdv-title{font-weight:900; font-size:1.02rem; line-height:1.15;}
+  .mdv-body{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:.7rem .7rem calc(1.1rem + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:.55rem;}
+  .mdv-pres{font-weight:800; color:var(--vino); font-size:.88rem; line-height:1.35;}
+  .mdv-sec{border:1.5px solid var(--linea); background:var(--panel); border-radius:13px; padding:.55rem .65rem;}
+  .mdv-sec.ok{background:#eef6f0;} .mdv-sec.no{background:var(--errbg);} .mdv-sec.ef{background:var(--warnbg);}
+  .mdv-l{font-size:.68rem; font-weight:900; letter-spacing:.07em; text-transform:uppercase; color:var(--vino); margin-bottom:.22rem; display:flex; align-items:center; gap:.32rem;}
+  .mdv-sec.ok .mdv-l{color:var(--ok);} .mdv-sec.no .mdv-l{color:var(--err);} .mdv-sec.ef .mdv-l{color:var(--warn);}
+  .mdv-l .ic{width:14px; height:14px; flex:0 0 auto;}
+  .mdv-sec p{margin:0; font-size:.85rem; line-height:1.45;}
+  .mdv-dose{font-size:.98rem; font-weight:900; line-height:1.34;}
+  .mdv-dn{font-size:.8rem; color:var(--ink2); font-weight:600; margin-top:.16rem; line-height:1.38;}
+  .mdv-sub{font-size:.68rem; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--ink2); margin:.6rem 0 .1rem;}
+  .mdv-ind{border-top:1px dashed var(--linea); padding:.42rem 0 .12rem;}
+  .mdv-ind-t{font-weight:800; font-size:.84rem; line-height:1.3;}
+  .mdv-ind-r{font-weight:900; color:var(--vino); font-size:.87rem; margin-top:.1rem; line-height:1.3;}
+  .mdv-ind-n{font-size:.78rem; color:var(--ink2); line-height:1.38; margin-top:.14rem;}
+  .md-sindato{color:var(--ink2); font-style:italic;}
+  .mdv-gg{font-size:.74rem; color:var(--ink2); font-weight:700; display:flex; gap:.35rem; align-items:center; line-height:1.35;}
+  .mdv-gg .ic{width:14px; height:14px; flex:0 0 auto;}
+  .mdv-src{font-size:.7rem; color:var(--ink2); line-height:1.4;}
 </style>
 </head>
 <body>
@@ -1546,6 +1625,8 @@
       </div>
     </div>
     <audio id="metroFallback" preload="auto" style="display:none"></audio>
+        <audio id="metroLoopA" preload="auto" playsinline style="display:none"></audio>
+        <audio id="metroLoopB" preload="auto" playsinline style="display:none"></audio>
     <div class="acls-card">
       <div class="acls-card-t">Modo de RCP</div>
       <div class="seg" id="segModo">
@@ -1630,6 +1711,19 @@
     <div class="fx-list" id="fxList"></div>
   </section>
 
+  <section class="paso" id="paso9">
+    <h2 class="ptit">Medicamentos<small>El vademécum de la app: los 75 fármacos de tu tabla, en orden alfabético y con buscador. La «Vista rápida» resume lo de memoria — dosis y contraindicaciones — sin salir de la lista; el toque normal abre la ficha completa.</small></h2>
+    <div class="md-bar">
+      <div class="md-busca"><input id="mdBuscar" type="search" placeholder="Buscar medicamento… ej. fenta" autocomplete="off" /></div>
+      <button id="mdVistaBtn" class="md-vista" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Cuadrícula</span></button>
+    </div>
+    <div class="md-count" id="mdCount" aria-live="polite"></div>
+    <div class="md-scrollwrap">
+      <div class="md-scroll" id="mdScroll"><div class="md-list" id="mdList"></div></div>
+      <div class="md-rail" id="mdRail" aria-label="Saltar a una letra"></div>
+    </div>
+  </section>
+
 </main>
 
 <!-- VISOR DE FICHA · pantalla completa, con marca de agua -->
@@ -1654,6 +1748,34 @@
   <div id="fxvLoad" hidden role="status"><span class="fxv-spin" aria-hidden="true"></span><span>Cargando ficha…</span></div>
 </div>
 
+<div id="mdSheet" hidden role="dialog" aria-modal="true" aria-labelledby="mdsTit">
+  <div class="mds-back" id="mdsBack"></div>
+  <div class="mds-box">
+    <div class="mds-head">
+      <div class="mds-hmain"><div class="mds-name" id="mdsTit">—</div><div class="mds-pres" id="mdsPres"></div></div>
+      <button class="mds-close" id="mdsClose" aria-label="Cerrar vista rápida">✕</button>
+    </div>
+    <div class="mds-sec">
+      <div class="mds-l">Dosis · resumen de memoria</div>
+      <div class="mds-dose" id="mdsDose"></div>
+      <div class="mds-dn" id="mdsDn"></div>
+    </div>
+    <div class="mds-sec no">
+      <div class="mds-l">Contraindicaciones</div>
+      <p id="mdsCon"></p>
+    </div>
+    <button class="mds-full" id="mdsFull">Ver ficha completa</button>
+  </div>
+</div>
+
+<div id="mdViewer" hidden role="dialog" aria-modal="true" aria-labelledby="mdvTit">
+  <div class="mdv-head">
+    <button class="mdv-back" id="mdvClose">‹ Volver</button>
+    <span class="mdv-title" id="mdvTit">—</span>
+  </div>
+  <div class="mdv-body" id="mdvBody"></div>
+</div>
+
 <div class="hrmodal" id="confirmHR" hidden role="alertdialog" aria-modal="true" aria-labelledby="hrTit">
   <div class="hrbox">
     <div class="hr-t" id="hrTit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg> Fármaco de alto riesgo</div>
@@ -1671,6 +1793,7 @@
   <button data-tab="sri"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>SRI</button>
   <button data-tab="regs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Registros<span class="rcount" id="regCountTab" hidden>0</span></button>
   <button data-tab="fichas"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 14h6"/></svg>Fichas</button>
+  <button data-tab="meds"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Medicamentos</button>
 </nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -2398,14 +2521,14 @@ function bindPres(){
 /* ---------- Navegación ---------- */
 let lastCalcStep = 0;
 function gotoStep(n){
-  for(let i=0;i<=8;i++) $("paso"+i).classList.toggle("on", i===n);
+  for(let i=0;i<=9;i++) $("paso"+i).classList.toggle("on", i===n);
   document.querySelectorAll(".sumchip").forEach((c,i)=>c.classList.toggle("act", i===n));
   /* La barra de resumen pertenece a la calculadora: en ACLS, SRI y
      Registros cada ventana va limpia, sin los chips del cálculo. */
   $("resumen").style.display = n<=4? "" : "none";
   document.body.classList.toggle("fx-printing", n===8);
   if(n<=4) lastCalcStep = n;
-  const tab = n<=4? "calc" : n===5? "regs" : n===6? "acls" : n===8? "fichas" : "sri";
+  const tab = n<=4? "calc" : n===5? "regs" : n===6? "acls" : n===8? "fichas" : n===9? "meds" : "sri";
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("act", b.dataset.tab===tab));
   window.scrollTo(0,0);
 }
@@ -3446,6 +3569,7 @@ $("tabbar").addEventListener("click", e=>{
   else if(t==="sri"){ renderSRI(); gotoStep(7); }
   else if(t==="regs"){ renderRegs(); gotoStep(5); }
   else if(t==="fichas"){ renderFichas(); gotoStep(8); }
+  else if(t==="meds"){ renderMeds(); gotoStep(9); }
 });
 
 /* ============================================================
@@ -3479,30 +3603,80 @@ function ensureAudio(){
   }catch(e){}
   prepareClicks();
 }
-/* ===== Motor de audio del metrónomo (corrección iPhone) =====
-   Los clics se renderizan UNA sola vez en AudioBuffer con
-   OfflineAudioContext (la misma receta del «toc» de madera) y cada
-   latido se reproduce con AudioBufferSourceNode, programado por un
-   scheduler con lookahead sobre el reloj del AudioContext — ya no
-   se dispara el sonido desde el tick de 100 ms. Si el contexto no
-   está «running» (iOS lo interrumpe con llamadas, Siri o el bloqueo
-   de pantalla), el scheduler intenta reanudarlo en cada pasada y,
-   mientras tanto, el latido sale por un elemento <audio> con el
-   mismo clic en WAV: un elemento de media NO se silencia con el
-   interruptor de silencio del iPhone; Web Audio sí. */
-const M = { bufN:null, bufA:null, ready:false, pending:false,
-            schedIv:null, nextAt:0, nextWall:0, uiTimers:[] };
-function renderClickBuffer(accent){
-  const sr=44100;
-  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1, Math.ceil(sr*0.12), sr);
+/* ===== Clics del metrónomo (receta v8) =====
+   Los clics sueltos se renderizan UNA sola vez en AudioBuffer con
+   OfflineAudioContext (receta paintClick) y quedan para el doble
+   acento del cambio de compresor y para el elemento <audio> de
+   respaldo/cebado: un elemento de media NO se silencia con el
+   interruptor de silencio del iPhone; Web Audio sí. El RELOJ del
+   metrónomo es el bucle continuo de abajo (v23). */
+const M = { bufN:null, bufA:null, ready:false, pending:false };
+/* ===== RELOJ DEL METRÓNOMO COMO AUDIO CONTINUO (v23) =====
+   El metrónomo ya no depende de temporizadores para SONAR: al
+   iniciar se renderiza un BUCLE sin costuras (un número entero de
+   latidos con la receta v8; en modo sincrónico el bucle es UN
+   grupo completo: los latidos + el hueco de 3 s de ventilación) y
+   se reproduce en bucle con un elemento <audio>, que iOS trata
+   como reproducción de medios y NO congela al bloquear la
+   pantalla o cambiar de app — así el clic sigue en segundo plano.
+   El conteo en pantalla se deriva de la POSICIÓN del bucle; las
+   alertas de los 2 min y la ventilación asincrónica siguen en el
+   tick de primer plano, como siempre. Si el sonido está apagado,
+   el conteo corre con un reloj de pared incremental. */
+const LP = {
+  key:"", url:"", dur:0, beats:30, interval:60/110, gap:3,
+  cur:0, state:"idle", boundT0:0,
+  fired:0, wraps:0, lastCt:0, lastCtVal:-1, lastCtMove:0,
+  driverIv:null, startTimer:null, regenTimer:null, building:null,
+  nextWall:0, lastPlayTry:0
+};
+function metroPattern(){
+  const interval=60/A.bpm;
+  if(A.mode==="sync") return { beats:A.ratio, interval:interval, gap:3 };
+  return { beats:40, interval:interval, gap:0 };
+}
+function metroKey(){ return A.bpm+"|"+A.mode+"|"+A.ratio; }
+function metroEls(){ return [$("metroLoopA"), $("metroLoopB")]; }
+function metroActiveEl(){ return metroEls()[LP.cur]; }
+function renderMetroLoop(){
+  const pat=metroPattern(), sr=44100;
+  const dur=pat.beats*pat.interval + pat.gap;
+  const frames=Math.max(1, Math.round(dur*sr));
+  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1, frames, sr);
+  for(let i=0;i<pat.beats;i++) paintClick(off, i===0, i*pat.interval);
+  return off.startRendering().then(buf=>{
+    const ch=buf.getChannelData(0);
+    let peak=0;
+    for(let i=0;i<ch.length;i++){ const a=Math.abs(ch[i]); if(a>peak) peak=a; }
+    if(peak>0){ const k=0.97/peak; for(let i=0;i<ch.length;i++) ch[i]*=k; }
+    return { buf:buf, dur:frames/sr, beats:pat.beats, interval:pat.interval, gap:pat.gap, key:metroKey() };
+  });
+}
+function buildMetroLoop(){
+  if(LP.building && LP.building.key===metroKey()) return LP.building.p;
+  const p=renderMetroLoop().then(r=>({ url:bufferToWavURL(r.buf), dur:r.dur, beats:r.beats, interval:r.interval, gap:r.gap, key:r.key }));
+  LP.building={ key:metroKey(), p:p };
+  const done=()=>{ if(LP.building && LP.building.p===p) LP.building=null; };
+  p.then(done, done);
+  return p;
+}
+function metroStoreBuilt(b){
+  const oldUrl=LP.url;
+  LP.url=b.url; LP.dur=b.dur; LP.beats=b.beats; LP.interval=b.interval; LP.gap=b.gap; LP.key=b.key;
+  if(oldUrl && oldUrl!==b.url){ try{ URL.revokeObjectURL(oldUrl); }catch(e){} }
+}
+/* Receta del clic v8 (clave/woodblock, banda 2–4 kHz) pintada sobre
+   cualquier contexto — en vivo, offline de un clic o el bucle
+   continuo — para que TODAS las vías suenen idénticas. */
+function paintClick(ctx, accent, t){
   function tone(f, g0, dec, stop){
-    const o=off.createOscillator(), g=off.createGain();
+    const o=ctx.createOscillator(), g=ctx.createGain();
     o.type="sine";
-    o.frequency.setValueAtTime(f, 0);
-    g.gain.setValueAtTime(g0, 0);
-    g.gain.exponentialRampToValueAtTime(.001, dec);
-    o.connect(g); g.connect(off.destination);
-    o.start(0); o.stop(stop);
+    o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(g0, t);
+    g.gain.exponentialRampToValueAtTime(.001, t+dec);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t+stop);
   }
   if(accent){
     tone(3200, 1.05, .075, .09);
@@ -3513,15 +3687,20 @@ function renderClickBuffer(accent){
     tone(3750, .35, .022, .037);
     tone(1250, .40, .035, .050);
   }
-  const len=Math.max(1, Math.floor(sr*(accent? .012 : .010)));
-  const nb=off.createBuffer(1, len, sr);
+  const len=Math.max(1, Math.floor(ctx.sampleRate*(accent? .012 : .010)));
+  const nb=ctx.createBuffer(1, len, ctx.sampleRate);
   const d=nb.getChannelData(0);
   for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
-  const src=off.createBufferSource(); src.buffer=nb;
-  const bp=off.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=accent? 3600 : 3400; bp.Q.value=.7;
-  const ng=off.createGain(); ng.gain.value=accent? .65 : .55;
-  src.connect(bp); bp.connect(ng); ng.connect(off.destination);
-  src.start(0);
+  const src=ctx.createBufferSource(); src.buffer=nb;
+  const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=accent? 3600 : 3400; bp.Q.value=.7;
+  const ng=ctx.createGain(); ng.gain.value=accent? .65 : .55;
+  src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+  src.start(t);
+}
+function renderClickBuffer(accent){
+  const sr=44100;
+  const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1, Math.ceil(sr*0.12), sr);
+  paintClick(off, accent, 0);
   return off.startRendering().then(buf=>{
     /* Normalizar el pico a ≈0.97: la suma de la receta pasa de 1.0
        en el ataque y recortaba un poco. */
@@ -3557,6 +3736,9 @@ function prepareClicks(){
         const el=$("metroFallback");
         if(el && !el.src) el.src=bufferToWavURL(bn);
       }catch(e){}
+      if(!LP.url && !LP.building){
+        buildMetroLoop().then(b=>{ if(!LP.url) metroStoreBuilt(b); else { try{ URL.revokeObjectURL(b.url); }catch(e){} } }).catch(()=>{});
+      }
     })
     .catch(()=>{ M.pending=false; });
 }
@@ -3631,6 +3813,28 @@ function playFallbackEl(){
     const p=el.play();
     if(p && p.catch) p.catch(()=>{});
   }catch(e){}
+  primeMetroLoop();
+}
+/* Ceba los elementos del bucle DENTRO del gesto del usuario
+   (reproducir en silencio y pausar): así iOS los trata como
+   medios ya autorizados y el play() programático posterior no
+   se bloquea. */
+function primeMetroLoop(){
+  try{
+    const fb=$("metroFallback");
+    metroEls().forEach(el=>{
+      if(!el) return;
+      if(!el.getAttribute("src")){
+        if(LP.url) el.src=LP.url;
+        else if(fb && fb.src) el.src=fb.src;
+      }
+      if(el.getAttribute("src") && el.paused){
+        el.volume=0;
+        const p=el.play();
+        if(p && p.then) p.then(()=>{ try{ el.pause(); el.currentTime=0; }catch(e){} el.volume=1; }).catch(()=>{ el.volume=1; });
+      }
+    });
+  }catch(e){}
 }
 /* Doble clic de acento del cambio de compresor (cada 2 min), por la
    misma vía programada que los latidos. */
@@ -3645,10 +3849,12 @@ function accentPair(){
     setTimeout(playFallbackEl, 180);
   }
 }
-/* Lo que ocurre EN cada latido, en el instante programado: punto
-   visual, conteo de compresiones y pausa de ventilación 30:2/15:2.
-   onVent ajusta el siguiente latido +3 s en el reloj que se use. */
-function doBeat(onVent){
+/* Lo que ocurre EN cada latido: punto visual, conteo de
+   compresiones y aviso de la pausa de ventilación 30:2/15:2. La
+   pausa de 3 s ya no se programa aquí: va DENTRO de la línea de
+   tiempo del reloj (el hueco del bucle o el avance del reloj de
+   pared), así el patrón es el mismo en primer y segundo plano. */
+function doBeat(){
   flashDot();
   A.comp++;
   if(A.mode==="sync" && A.comp>=A.ratio){
@@ -3656,54 +3862,194 @@ function doBeat(onVent){
     A.ventUntil=Date.now()+3000;
     banner("PAUSA — ventila ×2", 3000);
     vibra(80);
-    if(onVent) onVent();
   }
   updCompUI();
 }
-/* Scheduler con lookahead: cada 25 ms programa los latidos con
-   0.12 s de anticipación sobre ctx.currentTime. Si el contexto no
-   está «running» tras intentar reanudarlo, los latidos salen por el
-   elemento <audio> con reloj de pared, para que el metrónomo nunca
-   muera en silencio a mitad del evento. */
-function metroScheduler(){
-  if(!A.active || !A.compressing || A.paused){ stopScheduler(); return; }
-  recoverAudio();
-  const ctx=A.ac, interval=60/A.bpm;
-  if(ctx && ctx.state==="running"){
-    if(!M.nextAt || M.nextAt < ctx.currentTime-0.25) M.nextAt = ctx.currentTime+0.05;
-    while(M.nextAt < ctx.currentTime+0.12){
-      const bt=M.nextAt;
-      if(A.metro) playClickAt(A.comp===0, bt);
-      const delay=Math.max(0, (bt-ctx.currentTime)*1000);
-      const id=setTimeout(()=>{ doBeat(()=>{ M.nextAt=Math.max(M.nextAt, bt+3); }); }, delay);
-      M.uiTimers.push(id);
-      if(M.uiTimers.length>8) M.uiTimers.shift();
-      M.nextAt = bt + interval;
+/* Latidos ya sonados dentro del bucle en la posición ct: el latido
+   i suena en i*interval y tras el último hay «gap» segundos de
+   silencio (la ventilación) hasta que el bucle se repite. */
+function beatsInLoop(ct){
+  if(ct>=LP.beats*LP.interval) return LP.beats;
+  const n=Math.floor(ct/LP.interval)+1;
+  return Math.min(LP.beats, Math.max(1, n));
+}
+function metroPlayLoop(fresh){
+  const begin=b=>{
+    if(!A.active || !A.compressing || A.paused || !A.metro) return;
+    if(b) metroStoreBuilt(b);
+    if(!LP.url) return;
+    const el=metroActiveEl(); if(!el) return;
+    if(el.getAttribute("src")!==LP.url) el.src=LP.url;
+    el.loop=true;
+    if(fresh){ try{ el.currentTime=0; }catch(e){} LP.wraps=0; LP.lastCt=0; LP.lastCtVal=-1; }
+    LP.state="playing"; LP.lastCtMove=Date.now();
+    const p=el.play(); if(p&&p.catch) p.catch(()=>{});
+    if(LP.key!==metroKey()) refreshMetro();
+  };
+  if(LP.url && LP.key===metroKey()) begin(null);
+  else { LP.state="building"; buildMetroLoop().then(begin).catch(()=>begin(null)); }
+}
+function metroStopDriver(){
+  if(LP.startTimer){ clearTimeout(LP.startTimer); LP.startTimer=null; }
+  if(LP.driverIv){ clearInterval(LP.driverIv); LP.driverIv=null; }
+  metroEls().forEach(el=>{ if(el){ try{ el.pause(); }catch(e){} } });
+  if(LP.state==="playing") LP.state="paused";
+}
+/* Conductor del conteo: en primer plano deriva los latidos de la
+   POSICIÓN del bucle (nunca del reloj de pared, así no hay deriva
+   frente a lo que suena); si el bucle se detuviera, tras 1.5 s el
+   conteo pasa al reloj de pared para no quedarse mudo en pantalla. */
+function metroDriverTick(){
+  if(!A.active || !A.compressing || A.paused) return;
+  const now=Date.now();
+  if(A.metro && LP.state==="building") return;
+  if(A.metro && LP.state==="playing"){
+    const el=metroActiveEl(); if(!el) return;
+    const ct=el.currentTime||0;
+    if(ct<LP.lastCt-0.5) LP.wraps++;
+    LP.lastCt=ct;
+    if(ct!==LP.lastCtVal){ LP.lastCtVal=ct; LP.lastCtMove=now; }
+    if(el.paused && now-LP.lastPlayTry>1000){
+      LP.lastPlayTry=now;
+      const p=el.play(); if(p&&p.catch) p.catch(()=>{});
     }
+    if(now-LP.lastCtMove>1500){ LP.state="stalled"; LP.nextWall=now+40; }
+    else {
+      const due=LP.wraps*LP.beats + beatsInLoop(ct);
+      let guard=0;
+      while(LP.fired<due && guard<16){ LP.fired++; guard++; doBeat(); }
+      if(LP.fired<due) metroHardResync(due);
+    }
+    return;
+  }
+  /* Reloj de pared (sonido apagado o bucle detenido): conteo por
+     incrementos, con el hueco de ventilación tras cada grupo
+     completo en modo sincrónico. */
+  if(!LP.nextWall) LP.nextWall=now+40;
+  let guard=0;
+  while(now>=LP.nextWall && guard<16){
+    LP.fired++; doBeat();
+    const iv=(60/A.bpm)*1000;
+    LP.nextWall += (A.mode==="sync" && A.comp===0)? iv + LP.gap*1000 : iv;
+    guard++;
+  }
+  if(now-LP.nextWall>2000) LP.nextWall=now+40;
+}
+/* Salto grande de latidos (p. ej. al volver de segundo plano): se
+   adopta la posición sin disparar avisos viejos en ráfaga. */
+function metroHardResync(due){
+  const delta=due-LP.fired;
+  LP.fired=due;
+  if(A.mode==="sync") A.comp = LP.beats? (due % LP.beats) : 0;
+  else A.comp += delta;
+  updCompUI();
+}
+/* Al volver la app a primer plano, el conteo se re-sincroniza con
+   la posición REAL del bucle: los latidos sonaron aunque la
+   pantalla estuviera apagada, y la cuenta retoma desde ahí. */
+function metroResync(){
+  if(!A.active || !A.compressing || A.paused) return;
+  if(A.metro && LP.state==="playing"){
+    const el=metroActiveEl(); if(!el) return;
+    const ct=el.currentTime||0;
+    LP.wraps=0; LP.lastCt=ct; LP.lastCtVal=ct; LP.lastCtMove=Date.now();
+    const inLoop=beatsInLoop(ct);
+    LP.fired=inLoop;
+    if(A.mode==="sync") A.comp = inLoop>=LP.beats? 0 : inLoop;
+    updCompUI();
+  } else if(!A.metro){
+    LP.nextWall=Date.now()+40;
+  }
+}
+/* Cada ciclo de 2 min el conteo se reinicia (lo hace tick): la
+   fase del bucle se reinicia con él, para que el acento y la
+   cuenta nunca se desfasen. */
+function metroCycleReset(){
+  if(!A.active || !A.compressing || A.paused) return;
+  if(A.metro && LP.state==="playing"){
+    const el=metroActiveEl();
+    if(el){ try{ el.currentTime=0; }catch(e){} }
+    LP.wraps=0; LP.lastCt=0; LP.lastCtVal=-1; LP.lastCtMove=Date.now(); LP.fired=0;
   } else {
-    const now=Date.now();
-    if(!M.nextWall || M.nextWall < now-300) M.nextWall = now+40;
-    while(M.nextWall <= now+10){
-      const bw=M.nextWall;
-      if(A.metro) playFallbackEl();
-      let vent=false;
-      doBeat(()=>{ vent=true; });
-      M.nextWall = vent? bw+3000 : bw + interval*1000;
-    }
+    LP.fired=0; LP.nextWall=Date.now()+40;
+  }
+}
+/* Cambio de BPM, modo o relación a mitad del evento: el bucle se
+   regenera con el patrón nuevo y el intercambio es por doble
+   elemento (ping-pong) — el bucle nuevo arranca en su latido 1 en
+   el instante en que el viejo se pausa: el pulso no se corta,
+   solo cambia de velocidad. Con el sonido apagado basta adoptar
+   el patrón en el reloj de pared. */
+function refreshMetro(){
+  if(LP.key===metroKey()) return;
+  if(!A.active || !A.compressing || A.paused){ LP.key=""; LP.url=""; return; }
+  if(!A.metro){
+    const pat=metroPattern();
+    LP.beats=pat.beats; LP.interval=pat.interval; LP.gap=pat.gap; LP.key=metroKey();
+    return;
+  }
+  if(LP.regenTimer) clearTimeout(LP.regenTimer);
+  LP.regenTimer=setTimeout(()=>{
+    LP.regenTimer=null;
+    if(!A.active || !A.compressing || A.paused || !A.metro) return;
+    buildMetroLoop().then(b=>{
+      if(!A.active || !A.compressing || A.paused || !A.metro || LP.key===b.key){ try{ URL.revokeObjectURL(b.url); }catch(e){} return; }
+      const standby=metroEls()[1-LP.cur], old=metroActiveEl();
+      const oldUrl=LP.url;
+      LP.url=b.url; LP.dur=b.dur; LP.beats=b.beats; LP.interval=b.interval; LP.gap=b.gap; LP.key=b.key;
+      LP.cur=1-LP.cur;
+      standby.src=b.url; standby.loop=true;
+      try{ standby.currentTime=0; }catch(e){}
+      LP.wraps=0; LP.lastCt=0; LP.lastCtVal=-1; LP.lastCtMove=Date.now();
+      LP.fired=0; A.comp=0; updCompUI();
+      LP.state="playing";
+      const p=standby.play(); if(p&&p.catch) p.catch(()=>{});
+      if(old){ try{ old.pause(); }catch(e){} }
+      if(oldUrl && oldUrl!==b.url){ try{ URL.revokeObjectURL(oldUrl); }catch(e){} }
+    }).catch(()=>{});
+  }, 180);
+}
+/* Encender/apagar el sonido a mitad del evento: al encender, el
+   bucle arranca en el latido 1 del grupo; al apagar, el bucle se
+   pausa y el conteo sigue por el reloj de pared. */
+function metroToggleEngine(){
+  if(!A.active || !A.compressing || A.paused) return;
+  if(LP.driverIv){ clearInterval(LP.driverIv); LP.driverIv=null; }
+  if(A.metro){
+    LP.fired=0; LP.wraps=0; LP.lastCt=0; LP.lastCtVal=-1;
+    A.comp=0; updCompUI();
+    LP.driverIv=setInterval(metroDriverTick, 50);
+    metroPlayLoop(true);
+  } else {
+    metroEls().forEach(el=>{ if(el){ try{ el.pause(); }catch(e){} } });
+    if(LP.state==="playing") LP.state="paused";
+    const pat=metroPattern();
+    LP.beats=pat.beats; LP.interval=pat.interval; LP.gap=pat.gap;
+    LP.nextWall=Date.now()+40;
+    LP.driverIv=setInterval(metroDriverTick, 50);
   }
 }
 function startScheduler(delay){
-  stopScheduler();
+  metroStopDriver();
   const d=delay||0;
-  M.nextAt = (A.ac && A.ac.state==="running")? A.ac.currentTime+0.06+d : 0;
-  M.nextWall = Date.now()+d*1000+40;
-  M.schedIv=setInterval(metroScheduler, 25);
-  metroScheduler();
+  const fresh = (LP.boundT0!==A.t0) || (LP.key!==metroKey());
+  if(fresh){ LP.fired=0; LP.wraps=0; LP.lastCt=0; LP.lastCtVal=-1; }
+  LP.boundT0=A.t0;
+  const begin=()=>{
+    LP.startTimer=null;
+    if(!A.active || !A.compressing || A.paused) return;
+    const pat=metroPattern();
+    LP.beats=pat.beats; LP.interval=pat.interval; LP.gap=pat.gap;
+    LP.nextWall=Date.now()+40;
+    LP.driverIv=setInterval(metroDriverTick, 50);
+    if(A.metro) metroPlayLoop(fresh);
+    else metroDriverTick();
+  };
+  if(d>0) LP.startTimer=setTimeout(begin, d*1000); else begin();
 }
 function stopScheduler(){
-  if(M.schedIv){ clearInterval(M.schedIv); M.schedIv=null; }
-  M.uiTimers.forEach(id=>clearTimeout(id));
-  M.uiTimers=[];
+  if(LP.regenTimer){ clearTimeout(LP.regenTimer); LP.regenTimer=null; }
+  metroStopDriver();
 }
 /* Recuperación: si iOS interrumpe el contexto a mitad del evento
    (llamada, Siri, bloqueo de pantalla), se intenta reanudar desde el
@@ -3714,7 +4060,7 @@ function recoverAudio(){
     try{ A.ac.resume(); }catch(e){}
   }
 }
-document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) recoverAudio(); });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ recoverAudio(); metroResync(); } });
 let dotTimer=null;
 function flashDot(){
   const d=$("metroDot"); d.classList.add("on");
@@ -3781,6 +4127,7 @@ function tick(){
     A.compMs+=dt; A.cycleMs+=dt;
     if(A.cycleMs>=120000){
       A.cycleMs-=120000; A.cycle++; A.comp=0;
+      metroCycleReset();
       banner("Ciclo completo — CAMBIO DE COMPRESOR · revisa el ritmo", 4500);
       vibra([120,60,120]);
       accentPair();
@@ -3893,14 +4240,15 @@ $("btnFin").addEventListener("click", ()=>{
   updAclsUI();
   toast("Evento ACLS terminado · duración "+total+".");
 });
-$("bpmDown").addEventListener("click", ()=>{ A.bpm=Math.max(100, A.bpm-1); $("bpmV").textContent=A.bpm; });
-$("bpmUp").addEventListener("click", ()=>{ A.bpm=Math.min(120, A.bpm+1); $("bpmV").textContent=A.bpm; });
+$("bpmDown").addEventListener("click", ()=>{ A.bpm=Math.max(100, A.bpm-1); $("bpmV").textContent=A.bpm; refreshMetro(); });
+$("bpmUp").addEventListener("click", ()=>{ A.bpm=Math.min(120, A.bpm+1); $("bpmV").textContent=A.bpm; refreshMetro(); });
 $("metroToggle").addEventListener("click", ()=>{
   A.metro=!A.metro;
   $("metroToggle").textContent = A.metro? "Sonido ON" : "Sonido OFF";
   $("metroToggle").classList.toggle("on", A.metro);
   $("metroToggle").setAttribute("aria-pressed", A.metro? "true":"false");
   if(A.metro){ ensureAudio(); playFallbackEl(); }
+  metroToggleEngine();
 });
 $("segModo").addEventListener("click", e=>{
   const b=e.target.closest("[data-modo]"); if(!b) return;
@@ -3909,12 +4257,14 @@ $("segModo").addEventListener("click", e=>{
   $("segRatio").style.display = A.mode==="sync"? "" : "none";
   A.comp=0; A.lastVentMs=A.compMs;
   updCompUI();
+  refreshMetro();
 });
 $("segRatio").addEventListener("click", e=>{
   const b=e.target.closest("[data-ratio]"); if(!b) return;
   A.ratio=+b.dataset.ratio;
   $("segRatio").querySelectorAll("button").forEach(x=>x.classList.toggle("sel", x===b));
   A.comp=0; updCompUI();
+  refreshMetro();
 });
 /* Relación por defecto según el paciente: pediátrico/neonato → 15:2. */
 (function(){
@@ -5180,6 +5530,141 @@ function fxAway(on){ if(!$("fxViewer").hidden) $("fxvFrame").classList.toggle("a
 document.addEventListener("visibilitychange", ()=> fxAway(document.hidden));
 window.addEventListener("blur", ()=> fxAway(true));
 window.addEventListener("focus", ()=> fxAway(false));
+/* ============================================================
+   MEDICAMENTOS (v23) — el vademécum de la app: lista alfabética
+   de los 75 fármacos con buscador, riel de letras, vista de lista
+   o cuadrícula, VISTA RÁPIDA (dosis y contraindicaciones, el
+   resumen de memoria) y FICHA COMPLETA. Fuente ÚNICA: la base ya
+   existente de la app (DRUGS + monografías REF + USO). Los campos
+   que la base no trae — inicio de acción, vía, vida media,
+   duración del efecto y mecanismo de acción — se muestran como
+   «Sin dato»: jamás se inventan ni se completan de memoria.
+   ============================================================ */
+const MD_REFX = {};
+Object.keys(REF).forEach(k=>{ MD_REFX[normTxt(k)] = REF[k]; });
+const MEDS = DRUGS.map(d=>({ d:d, r:MD_REFX[normTxt(d.n)]||null, uso:(typeof USO!=="undefined" && USO[d.n])||"" }))
+  .sort((a,b)=> a.d.n.localeCompare(b.d.n, "es"));
+let mdVista = store.get("mdVista", "lista");
+let mdCur = null;
+function mdLetter(n){ return normTxt(n).charAt(0).toUpperCase(); }
+function mdFind(name){ return MEDS.find(m=>m.d.n===name) || null; }
+function mdMainHTML(m){
+  return '<button class="md-main" data-mdopen="'+esc(m.d.n)+'">'
+    + '<span class="md-name">'+esc(m.d.n)+'</span>'
+    + '<span class="md-sub">'+esc(m.uso||m.d.pres)+'</span></button>';
+}
+function mdQuickBtnHTML(m){
+  return '<button class="md-quick" data-mdquick="'+esc(m.d.n)+'" aria-label="Vista rápida de '+esc(m.d.n)+'">'+ic("zap")+'<span>Rápida</span></button>';
+}
+function renderMeds(){
+  const q = normTxt(($("mdBuscar").value||"").trim());
+  const list = MEDS.filter(m=> !q || normTxt(m.d.n).indexOf(q)>=0 || normTxt(m.uso).indexOf(q)>=0);
+  $("mdCount").textContent = list.length + (list.length===1? " medicamento" : " medicamentos") + (!q? " · orden alfabético" : "");
+  const rail = $("mdRail");
+  if(q){ rail.innerHTML=""; }
+  else {
+    const letters = [...new Set(MEDS.map(m=>mdLetter(m.d.n)))].sort();
+    rail.innerHTML = letters.map(Lt=>'<button class="md-rail-b" data-letter="'+Lt+'">'+Lt+'</button>').join("");
+  }
+  const btn = $("mdVistaBtn");
+  btn.setAttribute("aria-pressed", mdVista==="grid"? "true" : "false");
+  btn.querySelector("span").textContent = mdVista==="grid"? "Lista" : "Cuadrícula";
+  const L = $("mdList");
+  if(!list.length){
+    L.className = "md-list";
+    L.innerHTML = '<div class="vacio">Sin resultados para esa búsqueda. Prueba con el nombre del medicamento, ej. «fenta».</div>';
+    return;
+  }
+  if(mdVista==="grid"){
+    L.className = "md-list grid";
+    L.innerHTML = list.map(m=> '<div class="md-card">'+mdMainHTML(m)+mdQuickBtnHTML(m)+'</div>').join("");
+  } else {
+    L.className = "md-list";
+    let html = "", last = "";
+    list.forEach(m=>{
+      const Lt = mdLetter(m.d.n);
+      if(Lt!==last){ last = Lt; html += '<div class="md-letter" id="mdL-'+Lt+'">'+Lt+'</div>'; }
+      html += '<div class="md-row">'+mdMainHTML(m)+mdQuickBtnHTML(m)+'</div>';
+    });
+    L.innerHTML = html;
+  }
+}
+$("mdBuscar").addEventListener("input", renderMeds);
+$("mdVistaBtn").addEventListener("click", ()=>{
+  mdVista = mdVista==="grid"? "lista" : "grid";
+  store.set("mdVista", mdVista);
+  renderMeds();
+});
+$("mdList").addEventListener("click", e=>{
+  const qb = e.target.closest("[data-mdquick]");
+  if(qb){ mdOpenQuick(qb.dataset.mdquick); return; }
+  const ob = e.target.closest("[data-mdopen]");
+  if(ob) mdOpenFull(ob.dataset.mdopen);
+});
+$("mdRail").addEventListener("click", e=>{
+  const b = e.target.closest("[data-letter]"); if(!b) return;
+  const t = $("mdL-"+b.dataset.letter);
+  if(t) t.scrollIntoView({block:"start"});
+});
+/* ----- Vista rápida: el resumen de memoria sin salir de la lista ----- */
+function mdOpenQuick(name){
+  const m = mdFind(name); if(!m) return;
+  mdCur = m;
+  const r = m.r;
+  $("mdsTit").textContent = m.d.n;
+  $("mdsPres").textContent = m.d.pres + (m.uso? " · "+m.uso : "");
+  $("mdsDose").innerHTML = r? r.d : "Sin dato";
+  const dn = $("mdsDn");
+  dn.innerHTML = (r && r.dn)? r.dn : "";
+  dn.style.display = (r && r.dn)? "" : "none";
+  $("mdsCon").innerHTML = r? r.con : "Sin dato";
+  $("mdSheet").hidden = false;
+}
+function mdCloseQuick(){ $("mdSheet").hidden = true; }
+$("mdsClose").addEventListener("click", mdCloseQuick);
+$("mdsBack").addEventListener("click", mdCloseQuick);
+$("mdsFull").addEventListener("click", ()=>{ if(mdCur){ const n = mdCur.d.n; mdCloseQuick(); mdOpenFull(n); } });
+/* ----- Ficha completa ----- */
+function mdSec(tit, icon, bodyHTML, cls){
+  return '<div class="mdv-sec '+(cls||"")+'"><div class="mdv-l">'+ic(icon)+' '+tit+'</div>'+bodyHTML+'</div>';
+}
+function mdSinDato(){ return '<p class="md-sindato">Sin dato</p>'; }
+function mdOpenFull(name){
+  const m = mdFind(name); if(!m) return;
+  mdCur = m;
+  const d = m.d, r = m.r;
+  $("mdvTit").textContent = d.n;
+  let h = '<div class="mdv-pres">'+esc(d.pres)+(m.uso? " · "+esc(m.uso) : "")+'</div>';
+  h += mdSec("Indicaciones", "check", r? '<p>'+r.ind+'</p>' : mdSinDato(), "ok");
+  h += mdSec("Contraindicaciones", "ban", r? '<p>'+r.con+'</p>' : mdSinDato(), "no");
+  h += mdSec("Efectos adversos y secundarios", "zap", r? '<p>'+r.efx+'</p>' : mdSinDato(), "ef");
+  let dosis = "";
+  if(r){
+    dosis += '<div class="mdv-dose">'+r.d+'</div>';
+    if(r.dn) dosis += '<div class="mdv-dn">'+r.dn+'</div>';
+  } else dosis += mdSinDato();
+  dosis += '<div class="mdv-sub">Dosis por indicación · el efecto esperado va en la nota de cada una</div>';
+  dosis += d.inds.map(i=>
+    '<div class="mdv-ind"><div class="mdv-ind-t">'+esc(i.t)+'</div>'
+    + '<div class="mdv-ind-r">'+esc(i.rng||"Sin dato")+'</div>'
+    + (i.nota? '<div class="mdv-ind-n">'+esc(i.nota)+'</div>' : "")
+    + '</div>').join("");
+  h += mdSec("Dosis", "syringe", dosis, "dose");
+  h += mdSec("Inicio de acción", "clock", mdSinDato());
+  h += mdSec("Vía de administración", "droplet", mdSinDato());
+  h += mdSec("Vida media", "timer", mdSinDato());
+  h += mdSec("Duración del efecto", "timer", mdSinDato());
+  h += mdSec("Mecanismo de acción", "target", mdSinDato());
+  if(r && r.gg) h += '<div class="mdv-gg">'+ic("book")+'<span>Monografía enriquecida desde Goodman &amp; Gilman, 13ª ed. · '+( /^cap\./i.test(r.gg)? esc(r.gg) : (/^sin cobertura/i.test(r.gg)? "sin cobertura de este fármaco" : "Cap. "+esc(r.gg)) )+'</span></div>';
+  h += '<div class="mdv-src">Fuentes: Tabla de Fármacos 2026 (base de la app) · monografías Goodman &amp; Gilman. Los campos que la base no trae se muestran como «Sin dato».</div>';
+  $("mdvBody").innerHTML = h;
+  $("mdViewer").hidden = false;
+  $("mdvBody").scrollTop = 0;
+}
+function mdCloseFull(){ $("mdViewer").hidden = true; }
+$("mdvClose").addEventListener("click", mdCloseFull);
+renderMeds();
+
 renderFichas();
 </script>
 <script>
