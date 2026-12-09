@@ -879,7 +879,13 @@
   .fxv-tools #fxCapBtn.on{background:var(--oro); color:#171210;}
   .fxv-stage{flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:.6rem; -webkit-overflow-scrolling:touch;}
   .fxv-frame{position:relative; max-width:820px; width:100%; margin:auto;}
-  .fxv-frame img{display:block; width:100%; height:auto; border-radius:6px; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; pointer-events:none;}
+  .fxv-frame img{display:block; width:100%; height:auto; border-radius:6px; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; pointer-events:none; transition:opacity .18s ease;}
+  /* Carga de la ficha: la imagen no se pinta hasta estar completa */
+  #fxvImg.fxv-wait{opacity:0;}
+  #fxvLoad{position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.7rem; color:#e9dfd6; font-weight:800; font-size:.95rem; letter-spacing:.02em; pointer-events:none;}
+  #fxvLoad[hidden]{display:none;}
+  .fxv-spin{width:36px; height:36px; border-radius:50%; border:3.5px solid rgba(255,255,255,.16); border-top-color:var(--oro); animation:fxspin .8s linear infinite;}
+  @keyframes fxspin{to{transform:rotate(360deg);}}
   .fxv-wm{position:absolute; inset:0; overflow:hidden; pointer-events:none; border-radius:6px;}
   .fxv-wm span{position:absolute; font-weight:900; font-size:clamp(.95rem,3.4vw,1.5rem); color:rgba(122,31,43,.20); transform:rotate(-28deg); white-space:nowrap; letter-spacing:.04em;}
   .fxv-frame.captured img{filter:blur(13px) contrast(1.25) saturate(.55) brightness(.92);}
@@ -1306,6 +1312,7 @@
       <div class="fxv-wm" id="fxvWm" aria-hidden="true"></div>
     </div>
   </div>
+  <div id="fxvLoad" hidden role="status"><span class="fxv-spin" aria-hidden="true"></span><span>Cargando ficha…</span></div>
 </div>
 
 <div class="hrmodal" id="confirmHR" hidden role="alertdialog" aria-modal="true" aria-labelledby="hrTit">
@@ -4794,11 +4801,39 @@ function fxWmBuild(){
   pos.forEach(p=>{ html+='<span style="left:'+p[1]+'%; top:'+p[0]+'%;">Vista personal · No compartir</span>'; });
   wm.innerHTML=html;
 }
+/* La imagen NO se pinta hasta estar completa en el teléfono: mientras
+   descarga, el visor muestra su fondo con el indicador «Cargando ficha…»
+   (nunca más una ficha a medias, pintada por franjas). */
+let fxLoadSeq=0;
+function fxLoadImg(url){
+  const img=$("fxvImg"), seq=++fxLoadSeq;
+  if(img.src && img.src.endsWith(url) && img.complete && img.naturalWidth>0){
+    img.classList.remove("fxv-wait"); $("fxvLoad").hidden=true; return;
+  }
+  $("fxvLoad").hidden=false;
+  img.classList.add("fxv-wait");
+  img.onload=()=>{ if(seq!==fxLoadSeq) return; img.classList.remove("fxv-wait"); $("fxvLoad").hidden=true; };
+  img.onerror=()=>{ if(seq!==fxLoadSeq) return; img.classList.remove("fxv-wait"); $("fxvLoad").hidden=true; };
+  img.src=url;
+}
+/* Precarga silenciosa: al abrir una ficha se descargan TODAS sus páginas
+   (anverso, reverso y demás partes) y el anverso de la ficha siguiente y
+   la anterior de la misma serie, para que el paso entre fichas y caras
+   sea inmediato. */
+const fxPreCache={};
+function fxPreload(url){ if(!url || fxPreCache[url]) return; fxPreCache[url]=1; const im=new Image(); im.src=url; }
+function fxPreloadVecinas(){
+  if(!fxCur || !fxCur.img) return;
+  for(let n=1;n<=(fxCur.npag||2);n++) fxPreload("assets/fichas/"+fxCur.img+"-"+n+".jpg");
+  const misma=FICHAS.filter(x=>x.serie===fxCur.serie);
+  const i=misma.indexOf(fxCur);
+  [misma[i-1], misma[i+1]].forEach(f=>{ if(f && f.img) fxPreload("assets/fichas/"+f.img+"-1.jpg"); });
+}
 function fxSetCara(n){
   fxCara=n;
   $("fxvAnv").classList.toggle("sel", n===1);
   $("fxvRev").classList.toggle("sel", n===2);
-  if(fxCur && fxCur.img) $("fxvImg").src = "assets/fichas/"+fxCur.img+"-"+(fxParte*2+n)+".jpg";
+  if(fxCur && fxCur.img) fxLoadImg("assets/fichas/"+fxCur.img+"-"+(fxParte*2+n)+".jpg");
 }
 /* Fichas multiparte: las imágenes van en pares anverso/reverso por
    parte (Parte 1 = imágenes 1-2, Parte 2 = 3-4, Parte 3 = 5-6). */
@@ -4833,10 +4868,14 @@ function openFicha(id){
   fxWmBuild();
   fxBuildParts();
   fxSetCara(1);
+  fxPreloadVecinas();
   $("fxViewer").hidden=false;
 }
 function closeFicha(){
   $("fxViewer").hidden=true;
+  fxLoadSeq++;
+  $("fxvLoad").hidden=true;
+  $("fxvImg").classList.remove("fxv-wait");
   $("fxvImg").removeAttribute("src");
 }
 $("fxList").addEventListener("click", e=>{
