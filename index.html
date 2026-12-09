@@ -5530,15 +5530,431 @@ function fxAway(on){ if(!$("fxViewer").hidden) $("fxvFrame").classList.toggle("a
 document.addEventListener("visibilitychange", ()=> fxAway(document.hidden));
 window.addEventListener("blur", ()=> fxAway(true));
 window.addEventListener("focus", ()=> fxAway(false));
+/* Farmacología G&G (v24): inicio de acción, vía, vida media,
+   duración del efecto y mecanismo de acción, cargados LITERALMENTE
+   desde Goodman & Gilman, 13ª ed. en español, solo donde el libro
+   los trae; el campo que la fuente no trae queda «Sin dato». */
+const GG5 = {
+ "Succinilcolina": {
+  "ini": "0.8–1.4 min",
+  "via": "Parenteral, casi siempre intravenosa",
+  "dur": "6–11 min",
+  "mec": "Agonista despolarizante: despolariza la placa motora como la acetilcolina y persiste por su resistencia a la acetilcolinesterasa (bloqueo de fase I)"
+ },
+ "Rocuronio": {
+  "ini": "0.5–2 min",
+  "via": "Parenteral, casi siempre intravenosa",
+  "dur": "36–73 min",
+  "mec": "Antagonista competitivo del receptor nicotínico Nm de la placa motora (bloqueador no despolarizante)"
+ },
+ "Vecuronio": {
+  "ini": "2–3 min",
+  "via": "Parenteral, casi siempre intravenosa",
+  "dur": "25–40 min",
+  "mec": "Antagonista competitivo del receptor nicotínico Nm de la placa motora (bloqueador no despolarizante)"
+ },
+ "Flumazenil": {
+  "via": "Intravenosa (única presentación disponible)",
+  "vm": "≈1 h",
+  "dur": "30–60 min (efectos clínicos)",
+  "mec": "Imidazobenzodiacepina: antagonista competitivo en el sitio de las benzodiacepinas del receptor GABA-A"
+ },
+ "Adenosina": {
+  "via": "Intravenosa en bolo rápido (preferiblemente por una línea central grande)",
+  "vm": "Segundos (tabla 30-5: <10 s)",
+  "dur": "Muy breve (la asistolia transitoria dura por lo general <5 s)",
+  "mec": "Agonista de los receptores de adenosina acoplados a proteína G: activa la corriente de K+ sensible a la acetilcolina, reduce la corriente de Ca2+ y aumenta la refractariedad del nodo AV"
+ },
+ "Amiodarona": {
+  "ini": "Lento: los aumentos de la refractariedad requieren varias semanas",
+  "via": "Oral e intravenosa",
+  "vm": "De semanas a meses (tras el uso prolongado)",
+  "dur": "Muy prolongada (su eliminación es extremadamente lenta)",
+  "mec": "Bloquea los canales de Na+ inactivados, disminuye las corrientes de Ca2+ y de K+ y prolonga el potencial de acción; también ejerce bloqueo adrenérgico no competitivo"
+ },
+ "Lidocaína": {
+  "via": "Intravenosa (la oral es inapropiada por el extenso primer paso hepático)",
+  "vm": "Eliminación terminal ≈2 h (la fase de distribución es de ≈8 min)",
+  "dur": "El bolo único se disipa rápido por redistribución; el efecto se mantiene con infusión",
+  "mec": "Bloquea los canales cardiacos de Na+ abiertos e inactivados (antiarrítmico clase IB), con mayor efecto en el tejido despolarizado o isquémico"
+ },
+ "Procainamida": {
+  "via": "Intravenosa y oral",
+  "vm": "3–4 h (su metabolito activo, N-acetilprocainamida, 6–10 h)",
+  "mec": "Bloqueador de los canales abiertos de Na+ con recuperación intermedia (clase IA); también bloquea las corrientes de salida de K+"
+ },
+ "Sotalol": {
+  "via": "Oral",
+  "vm": "8 h (tabla AII-1: 7.18 ± 1.30 h)",
+  "mec": "Antagonista β no selectivo y bloqueador de los canales de K+ (inhibe el rectificador tardío): prolonga el potencial de acción y el intervalo QT"
+ },
+ "Esmolol": {
+  "ini": "Rápido: los efectos hemodinámicos máximos se alcanzan poco después de la dosis de carga",
+  "via": "Intravenosa",
+  "vm": "≈8 min",
+  "dur": "Muy breve: el bloqueo β disminuye sustancialmente dentro de los 20 min de detener la infusión",
+  "mec": "Antagonista selectivo de los receptores adrenérgicos β1"
+ },
+ "Dobutamina": {
+  "ini": "Rápido: el estado estable se alcanza en ~10 min de infusión",
+  "via": "Intravenosa (infusión)",
+  "vm": "≈2 min",
+  "mec": "Agonista adrenérgico directo α y β: ambos isómeros son agonistas β completos y el isómero (–) es un agonista α1 potente; no libera noradrenalina ni actúa en receptores dopaminérgicos"
+ },
+ "Epinefrina": {
+  "via": "Intravenosa y subcutánea; también por inhalación (broncodilatador). Por vía oral es ineficaz (se inactiva en la mucosa intestinal y el hígado)",
+  "dur": "Breve (las catecolaminas tienen un periodo de acción breve: se inactivan por la COMT y la MAO)",
+  "mec": "Agonista adrenérgico directo no selectivo de los receptores α1, α2, β1, β2 y β3"
+ },
+ "Norepinefrina": {
+  "via": "Intravenosa (infusión); no es eficaz por vía oral y se absorbe poco por vía subcutánea",
+  "dur": "Breve (se inactiva rápidamente por la COMT y la MAO)",
+  "mec": "Agonista adrenérgico directo α1, α2 y β1 (mucho menor efecto β2)"
+ },
+ "Dopamina": {
+  "via": "Intravenosa (infusión); no es eficaz por vía oral (es sustrato de la MAO y la COMT)",
+  "mec": "Dependiente de la dosis: a dosis bajas estimula los receptores D1 (vasodilatación renal, mesentérica y coronaria); a dosis mayores, los β1 (inotropismo) y libera noradrenalina; a dosis altas, los α1 (vasoconstricción)"
+ },
+ "Milrinona": {
+  "via": "Intravenosa (formulación parenteral)",
+  "vm": "0.5–1 h en individuos normales (puede aumentar en la insuficiencia cardiaca grave)",
+  "mec": "Inhibe las fosfodiesterasas 3 y 4 cardiacas y aumenta el AMPc (inodilatador)"
+ },
+ "Vasopresina": {
+  "via": "Intravenosa, subcutánea, intramuscular, intranasal, intraósea (sin etiqueta), intraarterial o endotraqueal (sin etiqueta, no fiable). Por vía oral la tripsina la inactiva rápidamente",
+  "vm": "17–35 min",
+  "dur": "Tras la inyección intramuscular o subcutánea, los efectos antidiuréticos duran 2–8 h",
+  "mec": "Agonista de los receptores V1 (Gq-PLC-IP3: vasoconstricción) y V2 (Gs-adenilil ciclasa: antidiuresis)"
+ },
+ "Furosemida": {
+  "via": "Oral e intravenosa",
+  "vm": "≈1.5 h (tabla AII-1: 1.3 ± 0.8 h)",
+  "mec": "Inhibe el simportador Na+-K+-2Cl– (NKCC2) de la rama gruesa ascendente del asa de Henle"
+ },
+ "Midazolam": {
+  "via": "Oral, intravenosa e intramuscular",
+  "vm": "1.9 ± 0.6 h",
+  "dur": "Acción corta (t1/2 < 6 h)",
+  "mec": "Modulador alostérico positivo del receptor GABA-A: se une al sitio de las benzodiacepinas, aumenta la afinidad del receptor por el GABA y la frecuencia de apertura del canal de Cl–"
+ },
+ "Diazepam": {
+  "via": "Oral, intramuscular, intravenosa y rectal",
+  "vm": "43 ± 13 h (su metabolito activo, N-desmetildiazepam, ≈60 h)",
+  "dur": "Acción prolongada (t1/2 > 24 h)",
+  "mec": "Modulador alostérico positivo del receptor GABA-A: se une al sitio de las benzodiacepinas, aumenta la afinidad del receptor por el GABA y la frecuencia de apertura del canal de Cl–"
+ },
+ "Lorazepam": {
+  "via": "Oral, intramuscular e intravenosa",
+  "vm": "14 ± 5 h",
+  "dur": "Su duración la determina su biotransformación inicial (se metaboliza sólo por conjugación, sin metabolitos activos)",
+  "mec": "Modulador alostérico positivo del receptor GABA-A: se une al sitio de las benzodiacepinas, aumenta la afinidad del receptor por el GABA y la frecuencia de apertura del canal de Cl–"
+ },
+ "Propofol": {
+  "ini": "Muy rápido: como los demás anestésicos parenterales, produce anestesia dentro de un único tiempo de circulación",
+  "via": "Intravenosa (emulsión al 1%)",
+  "vm": "t1/2β ≈1.8 h",
+  "dur": "4–8 min (dosis de inducción)",
+  "mec": "Potencia el receptor GABA-A (aumenta la sensibilidad al GABA, en la subunidad β: ↑ conducción de Cl– e hiperpolarización)"
+ },
+ "Etomidato": {
+  "ini": "Rápido (la redistribución limita la duración)",
+  "via": "Intravenosa",
+  "vm": "t1/2β ≈2.9 h",
+  "dur": "4–8 min (inducción)",
+  "mec": "Potencia el receptor GABA-A (subunidad β); produce hipnosis sin analgesia"
+ },
+ "Ketamina": {
+  "ini": "Rápido (produce rápidamente el estado hipnótico disociativo)",
+  "via": "Intravenosa (también eficaz intramuscular, oral y rectal)",
+  "vm": "t1/2β ≈2.5 h",
+  "dur": "5–10 min (inducción)",
+  "mec": "Antagonista del receptor NMDA: inhibe el canal de cationes activado por glutamato"
+ },
+ "Dexmedetomidina": {
+  "via": "Intravenosa (infusión)",
+  "mec": "Agonista selectivo del receptor adrenérgico α2: la activación α2A produce sedación y analgesia, con depresión respiratoria mínima"
+ },
+ "Morfina": {
+  "ini": "Por vía intravenosa actúa con rapidez; el efecto analgésico máximo se alcanza en ~15 min",
+  "via": "Oral (biodisponibilidad ≈25% por el primer paso hepático), parenteral, rectal e intrarraquídea/epidural",
+  "vm": "1.9 ± 0.5 h (su metabolito activo, morfina-6-glucurónido, 4.0 ± 1.5 h)",
+  "mec": "Agonista del receptor opioide μ (MOR); su metabolito morfina-6-glucurónido también es activo (aproximadamente el doble de potente)"
+ },
+ "Fentanilo": {
+  "ini": "Rápido: el efecto analgésico máximo tras la administración intravenosa se alcanza en ~5 min",
+  "via": "Intravenosa y epidural (en dolor crónico también transdérmica y bucal); se absorbe poco en el tracto gastrointestinal",
+  "vm": "t1/2 de eliminación de 3–4 h",
+  "dur": "Muy corta tras una dosis parenteral pequeña (por redistribución); con dosis altas o infusiones prolongadas el efecto se prolonga y el fármaco se acumula",
+  "mec": "Agonista del receptor opioide μ (MOR), aproximadamente 100 veces más potente que la morfina; no libera histamina"
+ },
+ "Tramadol": {
+  "ini": "Por vía oral, la analgesia comienza en 1 h y alcanza su máximo en 2–3 h",
+  "via": "Oral (biodisponibilidad de 68% tras una dosis única) y parenteral",
+  "vm": "6 h (su metabolito activo, O-desmetiltramadol, 7.5 h)",
+  "dur": "Aproximadamente 6 h (la analgesia)",
+  "mec": "Agonista débil del receptor opioide μ (su afinidad es 1/6 000 de la de la morfina) e inhibidor de la recaptación de serotonina y noradrenalina; su metabolito O-desmetiltramadol es de 2 a 4 veces más potente que el fármaco original"
+ },
+ "Buprenorfina": {
+  "ini": "La concentración máxima en sangre se alcanza en 5 min tras la inyección intramuscular y en 1–2 h por vía oral o sublingual",
+  "via": "Bien absorbida por la mayoría de las vías: parenteral, sublingual/bucal, oral y transdérmica",
+  "vm": "Plasmática ≈3 h (pero su disociación del receptor es lenta, t1/2 de 166 min, y los efectos no siguen a los niveles plasmáticos)",
+  "mec": "Agonista parcial del receptor opioide μ (MOR), 25–50 veces más potente que la morfina, con actividad intrínseca limitada (efecto techo); puede antagonizar a los agonistas completos"
+ },
+ "Naloxona": {
+  "ini": "Rápido: en la depresión respiratoria, el aumento de la frecuencia respiratoria se observa en 1–2 min",
+  "via": "Parenteral (intravenosa, intramuscular o subcutánea); por vía oral se metaboliza casi por completo en el hígado antes de llegar a la circulación sistémica",
+  "vm": "Aproximadamente 1 h",
+  "dur": "Los efectos antagónicos duran por lo general 1–4 h según la dosis (la duración clínicamente efectiva puede ser incluso menor)",
+  "mec": "Antagonista competitivo de los receptores opioides (μ, κ y δ), sin actividad agonista: previene o revierte con rapidez los efectos de los agonistas opioides"
+ },
+ "Nalbufina": {
+  "ini": "Similar al de la morfina (10 mg IM de nalbufina son equianalgésicos a 10 mg de morfina)",
+  "via": "Intramuscular e intravenosa; por vía oral es sólo 20–25% tan potente como por vía intramuscular",
+  "vm": "Plasmática de 2–3 h",
+  "dur": "Duración de los efectos analgésicos similar a la de la morfina",
+  "mec": "Agonista del receptor opioide κ (KOR) y antagonista del receptor μ (MOR), con efecto techo: más de 30 mg no aumentan la analgesia ni la depresión respiratoria"
+ },
+ "Nitroglicerina": {
+  "ini": "Dentro de 1–2 min por vía sublingual (más rápido con el aerosol); una dosis de 0.3 mg a menudo alivia el dolor en 3 min",
+  "via": "Sublingual (tableta o aerosol), intravenosa, oral y transdérmica",
+  "vm": "1–3 min (sus metabolitos dinitrato, de ≈1/10 de potencia, ≈40 min)",
+  "dur": "Acción corta: los efectos son indetectables 1 h después de la administración sublingual",
+  "mec": "Nitrovasodilatador: su bioactivación (por la ALDH2) libera óxido nítrico, que activa la guanililciclasa soluble y aumenta el GMPc en el músculo liso vascular; predomina la venodilatación, que reduce la precarga y la demanda cardiaca de O2"
+ },
+ "Nifedipino": {
+  "ini": "Absorción oral rápida en su forma de liberación inmediata, con una elevación breve del nivel del fármaco en sangre",
+  "via": "Oral (liberación inmediata o prolongada)",
+  "vm": "≈1.8 h (liberación inmediata)",
+  "mec": "Bloqueador dihidropiridínico de los canales de Ca2+ tipo L: reduce la corriente interna lenta de Ca2+ de forma dependiente de la dosis, con predominio en el músculo liso vascular (vasodilatación arteriolar)"
+ },
+ "Hidralazina": {
+  "ini": "La concentración máxima en plasma y el efecto hipotensor máximo se producen dentro de 30–120 min de la ingestión",
+  "via": "Oral (bien absorbida; biodisponibilidad baja por la N-acetilación de primer paso: 16% en acetiladores rápidos y 35% en lentos) e intravenosa",
+  "vm": "Plasmática de aproximadamente 1 h",
+  "dur": "El efecto hipotensor puede durar hasta 12 h (mucho más que su t1/2 plasmática)",
+  "mec": "Relaja directamente el músculo liso arteriolar, con poco efecto venoso; el mecanismo molecular preciso no está claro, pero en última instancia reduce el Ca2+ intracelular (inhibición de la liberación de Ca2+ inducida por IP3 y apertura de canales de K+ activados por Ca2+)"
+ },
+ "Nitroprusiato": {
+  "ini": "Dentro de 30 s; el efecto hipotensor máximo se produce en 2 min",
+  "via": "Infusión intravenosa continua (molécula inestable: proteger de la luz y usar soluciones frescas)",
+  "vm": "El fármaco desaparece en minutos; su metabolito tiocianato tiene una t1/2 media de 3 días",
+  "dur": "Al detener la infusión, el efecto desaparece en 3 min",
+  "mec": "Nitrovasodilatador que libera óxido nítrico: activa la vía guanililciclasa–GMPc–proteína cinasa G y dilata arteriolas y vénulas (reduce precarga y poscarga)"
+ },
+ "Propranolol": {
+  "via": "Oral (absorción casi completa, pero sólo ≈25% llega a la circulación sistémica por el primer paso hepático) e intravenosa",
+  "vm": "≈4 h",
+  "dur": "A pesar de su t1/2 corto, la administración dos veces al día basta en algunos pacientes; la presentación de liberación sostenida mantiene concentraciones terapéuticas durante 24 h",
+  "mec": "Antagonista competitivo no selectivo de los receptores β1 y β2, sin actividad simpaticomimética intrínseca y sin bloqueo de receptores α"
+ },
+ "Labetalol": {
+  "ini": "La acción hipotensora comienza dentro de 2–5 min tras la administración intravenosa y alcanza su máximo a los 5–15 min",
+  "via": "Oral (biodisponibilidad de 20–40% por el extenso primer paso hepático) e intravenosa (emergencias hipertensivas)",
+  "vm": "De eliminación ≈8 h",
+  "dur": "La acción hipotensora intravenosa dura alrededor de 2–4 h",
+  "mec": "Antagonista competitivo mixto de los receptores α1 y β1/β2 (su potencia de bloqueo β es 5–10 veces la del bloqueo α1), con actividad agonista parcial β2 e inhibición de la captación neuronal de noradrenalina"
+ },
+ "Fenitoína": {
+  "via": "Oral (liberación rápida o prolongada) y parenteral — la parenteral sólo cuando la administración oral no es posible",
+  "vm": "Plasmática de 6–24 h con concentraciones por debajo de 10 μg/mL; su eliminación es saturable (cinética no lineal: al saturarse, la concentración sube desproporcionadamente)",
+  "mec": "Bloquea los canales de Na+ activados por voltaje: desacelera su recuperación tras la inactivación (efecto dependiente del voltaje y del uso) y limita el disparo repetitivo de potenciales de acción"
+ },
+ "Ácido valproico": {
+  "ini": "Absorción oral rápida y completa: el pico plasmático ocurre en 1–4 h (puede retrasarse varias horas con tabletas de cubierta entérica o con alimentos)",
+  "via": "Oral e intravenosa",
+  "vm": "Aproximadamente 15 h (se reduce en pacientes que toman otros anticonvulsivos; tabla AII-1: 14 ± 3 h en dosificación múltiple)",
+  "mec": "Prolonga la recuperación de los canales de Na+ activados por voltaje tras la inactivación (limita el disparo repetitivo sostenido), reduce las corrientes de Ca2+ de tipo T y puede aumentar el contenido cerebral de GABA; también es un potente inhibidor de la histona deacetilasa"
+ },
+ "Clopidogrel": {
+  "ini": "Comienzo lento (es un profármaco que requiere activación metabólica en el hígado): la inhibición de la activación plaquetaria se observa 2 h después de la ingestión de una dosis de carga",
+  "via": "Oral",
+  "dur": "Irreversible: las plaquetas quedan afectadas durante el resto de su vida (7–10 días)",
+  "mec": "Profármaco de tienopiridina: su metabolito activo inhibe de forma irreversible el receptor plaquetario P2Y12 del ADP (acoplado a Gi), bloqueando la activación y la agregación plaquetarias"
+ },
+ "Aspirina": {
+  "ini": "Absorción oral muy rápida (la presencia de alimentos la retrasa)",
+  "via": "Oral",
+  "vm": "Ácido acetilsalicílico ≈20 min; el salicilato, 2–3 h en dosis antiplaquetarias y hasta 12 h en dosis antiinflamatorias (15–30 h en dosis altas, por eliminación saturable)",
+  "dur": "El efecto antiplaquetario dura toda la vida de la plaqueta (7–10 días)",
+  "mec": "Acetila irreversiblemente un residuo de serina junto al sitio activo de la COX-1 plaquetaria y bloquea la producción de tromboxano A2 (inductor de la agregación y vasoconstrictor)"
+ },
+ "Paracetamol": {
+  "ini": "Las concentraciones plasmáticas máximas ocurren en 30–60 min por vía oral",
+  "via": "Oral (excelente biodisponibilidad); existe también una preparación inyectable",
+  "vm": "Plasmática de casi 2 h (tabla AII-1: 2.7 ± 0.6 h)",
+  "mec": "Inhibidor no selectivo de la COX que actúa en el sitio de peróxido de la enzima; eleva el umbral al dolor y es antipirético, con efectos antiinflamatorios débiles (los peróxidos de los sitios de inflamación reducen su actividad)"
+ },
+ "Ácido tranexámico": {
+  "via": "Intravenosa (reanimación de traumatismos, hemorragia masiva y reducción del sangrado quirúrgico) y oral (hemorragia menstrual abundante)",
+  "mec": "Análogo de la lisina: compite por los sitios de unión a la lisina del plasminógeno y la plasmina, bloquea su interacción con la fibrina e inhibe la fibrinólisis"
+ },
+ "Atorvastatina": {
+  "ini": "Las concentraciones plasmáticas máximas se alcanzan en 1–4 h",
+  "via": "Oral",
+  "vm": "Aproximadamente 20 h",
+  "mec": "Inhibidor competitivo de la HMG-CoA reductasa, el paso temprano y limitante de la biosíntesis del colesterol; al reducir la síntesis hepática de colesterol aumenta la expresión del gen del receptor de LDL"
+ },
+ "Atropina": {
+  "via": "Parenteral (intravenosa/intramuscular), oral y oftálmica; los alcaloides de belladona se absorben rápidamente del tracto gastrointestinal y entran en la circulación desde las superficies mucosas",
+  "vm": "Aproximadamente 4 h",
+  "mec": "Antagonista competitivo de los receptores muscarínicos de la acetilcolina: bloquea los efectos parasimpáticos mediados por esos receptores"
+ },
+ "Bromuro de ipratropio": {
+  "ini": "Inicio relativamente lento: la broncodilatación alcanza su máximo en 30–60 min después de la inhalación",
+  "via": "Inhalada (inhalador presurizado de dosis medida o preparación nebulizada); compuesto cuaternario tópicamente activo, con absorción sistémica insignificante",
+  "dur": "La broncodilatación puede persistir durante 6–8 h (antagonista muscarínico de acción corta, SAMA)",
+  "mec": "Antagonista competitivo de la acetilcolina en los receptores muscarínicos del músculo liso bronquial (vía M3-Gq-PLC-IP3-Ca2+): produce broncodilatación y reduce la secreción de moco traqueobronquial"
+ },
+ "Salbutamol": {
+  "ini": "De inicio rápido por vía inhalada (inhalador presurizado o de polvo seco)",
+  "via": "Inhalada (preferible a la oral, porque los efectos secundarios sistémicos son menores) y oral",
+  "dur": "≈3–4 h (menos en el asma grave); es un broncodilatador de acción corta (SABA)",
+  "mec": "Agonista de los receptores adrenérgicos β2: relaja el músculo liso bronquial y produce broncodilatación"
+ },
+ "L-Epinefrina nebulizada": {
+  "via": "Nebulizada/inhalada (la epinefrina también se administra por inhalación como broncodilatador); por vía oral se inactiva en la mucosa intestinal y el hígado",
+  "dur": "Breve (las catecolaminas tienen un periodo de acción breve: se inactivan por recaptación neuronal y por la COMT y la MAO)",
+  "mec": "Agonista adrenérgico directo no selectivo de los receptores α1, α2, β1, β2 y β3; en la vía aérea, el efecto β2 relaja el músculo liso bronquial y el α1 reduce el edema de la mucosa"
+ },
+ "Pralidoxima": {
+  "via": "Intravenosa (infusión lenta); el tratamiento precoz es importante para que la oxima alcance la acetilcolinesterasa fosforilada mientras aún puede reactivarse",
+  "mec": "Oxima (2-PAM), reactivador nucleofílico de la acetilcolinesterasa inhibida por organofosforados: su nitrógeno cuaternario la posiciona junto al fósforo y el grupo oxima lo ataca, regenerando la enzima; revierte el compromiso neuromuscular periférico que la atropina no revierte"
+ },
+ "Hidrocortisona": {
+  "via": "Oral; los ésteres solubles en agua se administran por vía intravenosa para alcanzar concentraciones altas rápidamente, y las suspensiones por vía intramuscular dan efectos más prolongados",
+  "vm": "t1/2 biológica corta: 8–12 h (tabla 46-3)",
+  "dur": "Acción corta (t1/2 biológica de 8–12 h)",
+  "mec": "Glucocorticoide (es el cortisol usado como fármaco): se une al receptor intracelular de glucocorticoides y regula la transcripción génica; inhibe la COX-2 y la fosfolipasa A2 y bloquea la producción de citocinas (IL-1, IL-6, TNF-α). Tiene también actividad mineralocorticoide significativa"
+ },
+ "Metilprednisolona": {
+  "via": "Oral; los ésteres solubles en agua se administran por vía intravenosa para alcanzar concentraciones altas rápidamente, y las suspensiones por vía intramuscular dan efectos más prolongados",
+  "vm": "t1/2 biológica intermedia: 12–36 h (tabla 46-3)",
+  "dur": "Acción intermedia (t1/2 biológica de 12–36 h)",
+  "mec": "Glucocorticoide sintético (potencia antiinflamatoria 5, actividad mineralocorticoide 0.5): se une al receptor intracelular de glucocorticoides y regula la transcripción génica; inhibe la COX-2 y la fosfolipasa A2 y bloquea la producción de citocinas"
+ },
+ "Dexametasona": {
+  "via": "Oral y parenteral; los ésteres solubles en agua (fosfato sódico) se administran por vía intravenosa para alcanzar concentraciones altas rápidamente",
+  "vm": "t1/2 biológica larga: 36–72 h (tabla 46-3)",
+  "dur": "Acción larga (t1/2 biológica de 36–72 h); mayor potencia y mayor duración que la hidrocortisona",
+  "mec": "Glucocorticoide sintético (potencia antiinflamatoria 25, sin actividad mineralocorticoide): se une al receptor intracelular de glucocorticoides y regula la transcripción génica; inhibe la COX-2 y la fosfolipasa A2 y bloquea la producción de citocinas"
+ },
+ "Glucagón": {
+  "via": "Inyectable (parenteral), para la hipoglucemia grave cuando no es posible la glucosa intravenosa; se entrena a familiares para inyectarlo en caso de emergencia",
+  "mec": "Interactúa con el receptor de glucagón (GPCR) de la membrana de las células blanco, sobre todo los hepatocitos, activando la vía Gs-AMPc-PKA: estimula la glucogenólisis y la gluconeogénesis hepáticas"
+ },
+ "Glucosa": {
+  "via": "Oral e intravenosa (tratamiento de la hipoglucemia)",
+  "mec": "Carbohidrato de utilización directa: eleva la glucosa plasmática y corrige la hipoglucemia"
+ },
+ "Gluconato de calcio": {
+  "via": "Intravenosa (solución al 10%, en bolo lento o en infusión); la vía intramuscular no se puede utilizar por la formación de abscesos en el sitio de inyección",
+  "mec": "Sal de calcio que aporta Ca2+ iónico: es el tratamiento de elección de la tetania hipocalcémica grave, y el Ca2+ intravenoso también puede salvar vidas en la hipercaliemia extrema y en la toxicidad por magnesio"
+ },
+ "Omeprazol": {
+  "via": "Oral (cápsulas/tabletas de liberación retardada; debe administrarse antes de la primera comida del día)",
+  "vm": "Plasmática de aproximadamente 0.5–3 h (la de los inhibidores de la bomba de protones)",
+  "dur": "Supresión prolongada de la secreción ácida, hasta 24–48 h, porque la bomba se inactiva irreversiblemente y la secreción se reanuda sólo cuando se sintetizan nuevas bombas",
+  "mec": "Inhibidor de la bomba de protones: profármaco que se activa en el canalículo ácido de la célula parietal (sulfenamida tetracíclica) y se une covalentemente a la H+,K+-ATPasa, inactivándola irreversiblemente; bloquea el paso final de la producción de ácido (reduce la producción diaria de ácido 80–95%)"
+ },
+ "Pantoprazol": {
+  "via": "Oral (tabletas con recubrimiento entérico o paquetes de suspensión oral de liberación retardada; debe administrarse antes de la primera comida del día)",
+  "vm": "Plasmática de aproximadamente 0.5–3 h (la de los inhibidores de la bomba de protones)",
+  "dur": "Supresión prolongada de la secreción ácida, hasta 24–48 h, porque la bomba se inactiva irreversiblemente y la secreción se reanuda sólo cuando se sintetizan nuevas bombas",
+  "mec": "Inhibidor de la bomba de protones: profármaco que se activa en el canalículo ácido de la célula parietal (sulfenamida tetracíclica) y se une covalentemente a la H+,K+-ATPasa, inactivándola irreversiblemente; bloquea el paso final de la producción de ácido. Todos los PPI tienen eficacia equivalente a dosis comparables"
+ },
+ "Ondansetrón": {
+  "ini": "Inicio de acción rápido (se absorbe bien del tracto gastrointestinal)",
+  "via": "Oral (tabletas y solución oral), intravenosa e intramuscular",
+  "vm": "3–6 h",
+  "mec": "Antagonista del receptor 5-HT3 de la serotonina (es el fármaco prototípico de su clase): bloquea los receptores 5-HT3 de las aferencias vagales y de la zona gatillo quimiorreceptora"
+ },
+ "Metoclopramida": {
+  "ini": "Por vía oral, al cabo de 30–60 min; intramuscular, 10–15 min; intravenosa, 1–3 min",
+  "via": "Oral (tabletas y solución) y parenteral (intravenosa o intramuscular)",
+  "vm": "4–6 h",
+  "dur": "1–2 h",
+  "mec": "Mecanismo complejo: agonismo del receptor 5-HT4, antagonismo vagal y central de la 5-HT3, posible sensibilización de los receptores muscarínicos del músculo liso y antagonismo del receptor de la dopamina; produce contracciones coordinadas que mejoran el tránsito del tracto digestivo superior"
+ },
+ "Loperamida": {
+  "ini": "Actúa rápidamente después de una dosis oral (niveles plasmáticos máximos en 3–5 h)",
+  "via": "Oral (cápsulas, solución y tabletas masticables)",
+  "vm": "Aproximadamente 11 h",
+  "mec": "Agonista de los receptores opioides μ (MOR) periféricos: aumenta los tiempos de tránsito del intestino delgado y de la boca al ciego y el tono del esfínter anal, con actividad antisecretora; penetra poco en el SNC y es 40–50 veces más potente que la morfina como antidiarreico"
+ },
+ "Ibuprofeno": {
+  "ini": "Concentración máxima en 2 h (tabletas), 1 h (masticables) o 0.75 h (líquido)",
+  "via": "Oral e intravenosa",
+  "vm": "2–4 h en adultos (tabla 38-3)",
+  "mec": "Antiinflamatorio no esteroideo: inhibe la ciclooxigenasa (COX-1 y COX-2) y reduce la síntesis de prostaglandinas (derivado del ácido propiónico)"
+ },
+ "Indometacina": {
+  "ini": "Concentración máxima en 1–2 h",
+  "via": "Oral",
+  "vm": "2 h (tabla 38-2)",
+  "mec": "Antiinflamatorio no esteroideo: inhibe la ciclooxigenasa (COX-1 y COX-2) y reduce la síntesis de prostaglandinas (derivado del ácido acético; 10–40 veces más potente que el ácido acetilsalicílico)"
+ },
+ "Ketorolaco": {
+  "ini": "Concentración máxima en 30–60 min",
+  "via": "Parenteral (intramuscular o intravenosa) y oral; también preparación ocular",
+  "vm": "4–6 h (tabla 38-2)",
+  "mec": "Antiinflamatorio no esteroideo: inhibe la ciclooxigenasa (COX-1 y COX-2) y reduce la síntesis de prostaglandinas; es un potente analgésico y un pobre antiinflamatorio"
+ },
+ "Difenhidramina": {
+  "ini": "Las concentraciones máximas en plasma se alcanzan en 1–3 h tras la administración oral (antagonistas H1)",
+  "via": "Oral (bien absorbida en el tracto gastrointestinal) y parenteral",
+  "dur": "Los efectos duran por lo general 4–6 h (antagonistas H1 de primera generación)",
+  "mec": "Antagonista del receptor H1 de la histamina de primera generación (etanolamina): se distribuye ampliamente, incluido el SNC, por lo que es sedante, y tiene actividad anticolinérgica"
+ },
+ "Misoprostol": {
+  "ini": "Una sola dosis inhibe la producción de ácido en 30 min; el efecto terapéutico máximo se alcanza a los 60–90 min",
+  "via": "Oral (los alimentos y los antiácidos disminuyen su tasa de absorción); en obstetricia también vaginal, para la maduración cervical",
+  "vm": "20–40 min (eliminación del ácido de misoprostol, su principal metabolito activo)",
+  "dur": "El efecto antisecretor dura hasta 3 h",
+  "mec": "Análogo sintético de la PGE1: se une al receptor EP3 de la célula parietal (vía Gi, ↓AMPc) y reduce la secreción de ácido; también es citoprotector (estimula la secreción de mucina y bicarbonato y aumenta el flujo sanguíneo de la mucosa) y estimula las contracciones uterinas"
+ },
+ "Oxitocina": {
+  "via": "Infusión intravenosa con bomba de infusión (inducción y aumento del trabajo de parto; profilaxis y tratamiento de la hemorragia posparto)",
+  "vm": "Intravenosa relativamente corta: 12–15 min",
+  "dur": "Al interrumpir la infusión, sus efectos se disipan bastante rápido (t1/2 de 12–15 min)",
+  "mec": "Agonista del receptor de oxitocina (OXT, acoplado a Gq-PLC) del miometrio: aumenta la frecuencia y la fuerza de las contracciones uterinas; por su similitud estructural con la vasopresina, a dosis altas activa el receptor V2 y tiene efectos antidiuréticos"
+ },
+ "Ergonovina": {
+  "dur": "Al aumentar la dosis aumentan la duración y la fuerza de la contracción uterina (las dosis altas pueden dar lugar a contractura sostenida)",
+  "mec": "Alcaloide del cornezuelo (derivado del ácido lisérgico): aumenta notablemente la actividad motora del útero — al aumentar la dosis, las contracciones se vuelven más intensas y prolongadas, el tono de reposo aumenta y puede producirse una contractura sostenida. Sus efectos derivan de su acción como agonista o antagonista parcial en receptores serotonérgicos, dopaminérgicos y adrenérgicos"
+ },
+ "Metilergonovina": {
+  "dur": "Al aumentar la dosis aumentan la duración y la fuerza de la contracción uterina (las dosis altas pueden dar lugar a contractura sostenida)",
+  "mec": "Derivado semisintético de la ergonovina. Alcaloide del cornezuelo (derivado del ácido lisérgico): aumenta notablemente la actividad motora del útero — al aumentar la dosis, las contracciones se vuelven más intensas y prolongadas, el tono de reposo aumenta y puede producirse una contractura sostenida. Sus efectos derivan de su acción como agonista o antagonista parcial en receptores serotonérgicos, dopaminérgicos y adrenérgicos"
+ },
+ "Octreotida": {
+  "ini": "Los efectos máximos se observan en 30 min tras la administración subcutánea",
+  "via": "Subcutánea (es 100% bioactivo); su forma de acción prolongada (LAR) se administra por vía intramuscular una vez cada 4 semanas",
+  "vm": "Aproximadamente 90 min",
+  "dur": "Aproximadamente 12 h (la forma subcutánea)",
+  "mec": "Análogo sintético de la somatostatina: se une preferentemente a los receptores SST2 y SST5 y ejerce acciones farmacológicas similares a las de la somatostatina (inhibe la secreción de la hormona del crecimiento y de múltiples hormonas gastrointestinales)"
+ },
+ "Subsalicilato de bismuto": {
+  "via": "Oral (preparación de venta libre)",
+  "mec": "Su mecanismo de acción sigue siendo poco entendido: en el pH bajo del estómago reacciona con el ácido clorhídrico para formar oxicloruro de bismuto y ácido salicílico; se considera que el bismuto tiene efectos antisecretores, antiinflamatorios y antimicrobianos, y alivia las náuseas y los cólicos abdominales"
+ },
+ "Sulfato de magnesio": {
+  "via": "Intravenosa",
+  "mec": "El Mg2+ es un antagonista fisiológico del Ca2+: suprime las posdespolarizaciones tempranas y se ha reportado efectivo para prevenir los episodios recurrentes de torsades de pointes incluso con Mg2+ sérico normal; en el miometrio actúa en el canal de Ca2+ (efecto tocolítico)"
+ },
+ "Bicarbonato de sodio": {
+  "mec": "Alcalinizante: neutraliza de forma eficaz el ácido y se absorbe rápido; al elevar el pH de la orina promueve la excreción urinaria de los ácidos débiles, y se usa para combatir la acidosis (p. ej., en el envenenamiento por metanol). El libro no trae una monografía de urgencias de este fármaco"
+ }
+};
 /* ============================================================
-   MEDICAMENTOS (v23) — el vademécum de la app: lista alfabética
+   MEDICAMENTOS (v24) — el vademécum de la app: lista alfabética
    de los 75 fármacos con buscador, riel de letras, vista de lista
    o cuadrícula, VISTA RÁPIDA (dosis y contraindicaciones, el
-   resumen de memoria) y FICHA COMPLETA. Fuente ÚNICA: la base ya
-   existente de la app (DRUGS + monografías REF + USO). Los campos
-   que la base no trae — inicio de acción, vía, vida media,
-   duración del efecto y mecanismo de acción — se muestran como
-   «Sin dato»: jamás se inventan ni se completan de memoria.
+   resumen de memoria) y FICHA COMPLETA. Fuentes: la base de la
+   app (DRUGS + monografías REF + USO) y, desde la v24, los cinco
+   campos farmacológicos (GG5) cargados literalmente desde
+   Goodman & Gilman, 13ª ed. El campo que la fuente no trae se
+   muestra como «Sin dato»: jamás se inventa ni se completa de
+   memoria.
    ============================================================ */
 const MD_REFX = {};
 Object.keys(REF).forEach(k=>{ MD_REFX[normTxt(k)] = REF[k]; });
@@ -5633,6 +6049,7 @@ function mdOpenFull(name){
   const m = mdFind(name); if(!m) return;
   mdCur = m;
   const d = m.d, r = m.r;
+  const pk = (typeof GG5!=="undefined" && GG5[d.n]) || null;
   $("mdvTit").textContent = d.n;
   let h = '<div class="mdv-pres">'+esc(d.pres)+(m.uso? " · "+esc(m.uso) : "")+'</div>';
   h += mdSec("Indicaciones", "check", r? '<p>'+r.ind+'</p>' : mdSinDato(), "ok");
@@ -5650,13 +6067,14 @@ function mdOpenFull(name){
     + (i.nota? '<div class="mdv-ind-n">'+esc(i.nota)+'</div>' : "")
     + '</div>').join("");
   h += mdSec("Dosis", "syringe", dosis, "dose");
-  h += mdSec("Inicio de acción", "clock", mdSinDato());
-  h += mdSec("Vía de administración", "droplet", mdSinDato());
-  h += mdSec("Vida media", "timer", mdSinDato());
-  h += mdSec("Duración del efecto", "timer", mdSinDato());
-  h += mdSec("Mecanismo de acción", "target", mdSinDato());
+  const mdPk = k => (pk && pk[k])? '<p>'+esc(pk[k])+'</p>' : mdSinDato();
+  h += mdSec("Inicio de acción", "clock", mdPk("ini"));
+  h += mdSec("Vía de administración", "droplet", mdPk("via"));
+  h += mdSec("Vida media", "timer", mdPk("vm"));
+  h += mdSec("Duración del efecto", "timer", mdPk("dur"));
+  h += mdSec("Mecanismo de acción", "target", mdPk("mec"));
   if(r && r.gg) h += '<div class="mdv-gg">'+ic("book")+'<span>Monografía enriquecida desde Goodman &amp; Gilman, 13ª ed. · '+( /^cap\./i.test(r.gg)? esc(r.gg) : (/^sin cobertura/i.test(r.gg)? "sin cobertura de este fármaco" : "Cap. "+esc(r.gg)) )+'</span></div>';
-  h += '<div class="mdv-src">Fuentes: Tabla de Fármacos 2026 (base de la app) · monografías Goodman &amp; Gilman. Los campos que la base no trae se muestran como «Sin dato».</div>';
+  h += '<div class="mdv-src">Fuentes: Tabla de Fármacos 2026 (base de la app) · Goodman &amp; Gilman, 13ª ed. (monografías e inicio de acción, vía, vida media, duración y mecanismo, solo donde el libro los trae). Lo que la fuente no trae se muestra como «Sin dato».</div>';
   $("mdvBody").innerHTML = h;
   $("mdViewer").hidden = false;
   $("mdvBody").scrollTop = 0;
