@@ -34,13 +34,6 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
-  /* Sin zoom al doble toque en ningún control ni superficie de la app
-     (manipulation = desplazar sí, doble-toque-zoom no). */
-  html,body,button,input,select,textarea,a,[role="button"]{touch-action:manipulation;}
-  /* Red de seguridad iOS: ningún campo editable por debajo de 16px,
-     o Safari hace zoom automático al enfocarlo. Las reglas con clase
-     más específicas (campos grandes) siguen mandando sobre esta base. */
-  input,select,textarea{font-size:max(16px,1em);}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Avenir Next",sans-serif;
@@ -53,9 +46,7 @@
   header{
     background:linear-gradient(135deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro));
     color:#fff; display:flex; align-items:center; gap:.5rem;
-    /* En standalone el status bar va translúcido SOBRE la app: la cabecera
-       se baja lo que mida la Dynamic Island / notch para no quedar tapada. */
-    padding:calc(.28rem + env(safe-area-inset-top)) .6rem .28rem; flex:0 0 auto;
+    padding:.28rem .6rem; flex:0 0 auto;
   }
   header img{width:28px;height:28px;object-fit:contain;background:#000;border-radius:6px;padding:2px;}
   header .t1{font-weight:800; font-size:clamp(.9rem,2.5vw,1.05rem); letter-spacing:.02em; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -202,10 +193,10 @@
   .calcgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.5rem;}
   @media (max-width:560px){ .calcgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} }
   .presgrid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.45rem; margin-top:.45rem;}
-  #f_pres{font-size:1rem;}
+  #f_pres{font-size:.95rem;}
   .campo input.chico{font-size:1.2rem;}
   .campo select{
-    width:100%; font:inherit; font-size:1rem; font-weight:700; color:var(--ink); outline:none;
+    width:100%; font:inherit; font-weight:700; color:var(--ink); outline:none;
     background:var(--capbg); border:1.5px solid var(--capbd); border-radius:9px; padding:.3rem .45rem;
   }
   .campo:focus-within select{box-shadow:0 0 0 2px var(--capbd);}
@@ -369,7 +360,7 @@
   }
   /* ===== Celular estrecho: todo cabe, nada se sale ni se encima ===== */
   @media (max-width:560px){
-    header{gap:.45rem; padding:calc(.25rem + env(safe-area-inset-top)) .55rem .25rem;}
+    header{gap:.45rem; padding:.25rem .55rem;}
     main{padding:.45rem .5rem .55rem;}
     .ints{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
     .vitales{gap:.4rem;}
@@ -390,8 +381,7 @@
   #splash{
     position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.55rem;
     background:linear-gradient(150deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro)); color:#fff;
-    transition:opacity .45s ease; text-align:center;
-    padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
+    transition:opacity .45s ease; padding:1rem; text-align:center;
   }
   #splash.out{opacity:0; pointer-events:none;}
   #splash img{width:92px;height:92px;object-fit:contain;background:#000;border-radius:20px;padding:8px; box-shadow:0 10px 30px rgba(0,0,0,.35);}
@@ -446,8 +436,7 @@
   /* Confirmación extra — solo fármacos de alto riesgo */
   .hrmodal{
     position:fixed; inset:0; z-index:55; background:rgba(10,5,5,.62);
-    display:flex; align-items:center; justify-content:center;
-    padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
+    display:flex; align-items:center; justify-content:center; padding:1rem;
   }
   .hrmodal[hidden]{display:none;}
   .hrbox{
@@ -691,7 +680,7 @@
   .adrug.epi small{color:#f3cdd2;}
   .adrug.shock{border-color:var(--warn); color:var(--warn); text-align:center;}
   .acls-note-row{display:flex; gap:.45rem; margin-bottom:.5rem;}
-  .acls-note-row input{flex:1; min-width:0; font:inherit; font-size:1rem; padding:.5rem .65rem; border-radius:11px; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink);}
+  .acls-note-row input{flex:1; min-width:0; font:inherit; font-size:.95rem; padding:.5rem .65rem; border-radius:11px; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink);}
   .acls-note-row button{flex:0 0 auto; border:none; background:var(--vino); color:#fff; border-radius:11px; font-weight:800; padding:.5rem .8rem;}
   .acls-end-btns{display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:.6rem;}
   .aend{border-radius:13px; padding:.7rem .5rem; font-weight:900; font-size:1rem; border:2px solid; background:var(--panel);}
@@ -759,7 +748,7 @@
     position:fixed; inset:0; z-index:70; overflow-y:auto; overscroll-behavior:contain;
     background:linear-gradient(150deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro)); color:#fff;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    padding:calc(1.2rem + env(safe-area-inset-top)) 1rem calc(1.2rem + env(safe-area-inset-bottom)); text-align:center;
+    padding:1.2rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); text-align:center;
     transition:opacity .4s ease;
   }
   #lockscreen[hidden]{display:none;}
@@ -798,7 +787,7 @@
   /* Activación conectada (licencia del panel de NutriSong+) */
   .lk-sep{display:flex; align-items:center; gap:.6rem; width:100%; max-width:400px; margin-top:1rem; color:#f3cdd2; font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase;}
   .lk-sep::before,.lk-sep::after{content:""; flex:1; border-top:1px solid rgba(255,255,255,.35);}
-  .lk-in.raw{text-transform:none; letter-spacing:.02em; font-size:1rem; font-weight:700;}
+  .lk-in.raw{text-transform:none; letter-spacing:.02em; font-size:.95rem; font-weight:700;}
   .lk-row{display:flex; gap:.45rem;}
   .lk-row .lk-in{flex:1; min-width:0;}
   .lk-paste{flex:0 0 auto; border:2px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; border-radius:11px; font-weight:800; font-size:.9rem; padding:0 .85rem; min-height:2.6rem;}
@@ -853,21 +842,26 @@
   /* Visor de ficha a pantalla completa */
   #fxViewer{position:fixed; inset:0; z-index:65; background:#171210; color:#fff; display:flex; flex-direction:column;}
   #fxViewer[hidden]{display:none;}
-  .fxv-head{flex:0 0 auto; display:flex; align-items:center; gap:.5rem; padding:calc(.5rem + env(safe-area-inset-top)) .6rem .5rem; background:linear-gradient(135deg,var(--vino-osc),var(--vino));}
+  .fxv-head{flex:0 0 auto; display:flex; align-items:center; gap:.5rem; padding:.5rem .6rem calc(.5rem); background:linear-gradient(135deg,var(--vino-osc),var(--vino));}
   .fxv-head .fxv-code{font-weight:900; font-size:1.05rem; white-space:nowrap;}
   .fxv-head .fxv-title{flex:1; min-width:0; font-weight:700; font-size:.85rem; line-height:1.2; overflow-wrap:break-word;}
   .fxv-close{flex:0 0 auto; border:1.5px solid rgba(255,255,255,.6); background:rgba(255,255,255,.12); color:#fff; border-radius:10px; font-weight:900; padding:.45rem .7rem;}
   .fxv-tools{flex:0 0 auto; display:flex; gap:.4rem; padding:.45rem .6rem; background:#241b17; flex-wrap:wrap;}
   .fxv-tools button{flex:1; min-width:7rem; border:2px solid #57493f; background:#2e241e; color:#fff; border-radius:10px; font-weight:800; font-size:.85rem; padding:.5rem .4rem;}
   .fxv-tools button.sel{border-color:#fff; background:#fff; color:#171210;}
-  .fxv-stage{flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:.6rem .6rem calc(.6rem + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch;}
+  .fxv-tools #fxCapBtn{flex:1 1 100%; border-color:var(--oro); color:#ffe9a8;}
+  .fxv-tools #fxCapBtn.on{background:var(--oro); color:#171210;}
+  .fxv-stage{flex:1; min-height:0; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:.6rem; -webkit-overflow-scrolling:touch;}
   .fxv-frame{position:relative; max-width:820px; width:100%; margin:auto;}
   .fxv-frame img{display:block; width:100%; height:auto; border-radius:6px; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; pointer-events:none;}
   .fxv-wm{position:absolute; inset:0; overflow:hidden; pointer-events:none; border-radius:6px;}
   .fxv-wm span{position:absolute; font-weight:900; font-size:clamp(.95rem,3.4vw,1.5rem); color:rgba(122,31,43,.20); transform:rotate(-28deg); white-space:nowrap; letter-spacing:.04em;}
+  .fxv-frame.captured img{filter:blur(13px) contrast(1.25) saturate(.55) brightness(.92);}
+  .fxv-frame.captured .fxv-wm span{color:rgba(122,31,43,.55);}
+  .fxv-frame.captured::after{content:""; position:absolute; inset:0; border-radius:6px; pointer-events:none; opacity:.5; background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 5px), repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 3px, transparent 3px 7px);}
   .fxv-frame.away img{filter:blur(16px);}
   .fxv-frame.away .fxv-wm span{color:rgba(122,31,43,.5);}
-  .fxv-parts{flex:0 0 auto; display:flex; gap:.4rem; padding:0 .6rem calc(.45rem + env(safe-area-inset-bottom)); background:#241b17; flex-wrap:wrap;}
+  .fxv-parts{flex:0 0 auto; display:flex; gap:.4rem; padding:0 .6rem .45rem; background:#241b17; flex-wrap:wrap;}
   .fxv-parts[hidden]{display:none;}
   .fxv-parts button{flex:1; min-width:6rem; border:2px solid #57493f; background:#2e241e; color:#fff; border-radius:10px; font-weight:800; font-size:.82rem; padding:.45rem .4rem;}
   .fxv-parts button.sel{border-color:var(--oro); color:#ffe9a8;}
@@ -1182,7 +1176,7 @@
 
   <!-- PASO 8 · FICHAS -->
   <section class="paso" id="paso8">
-    <h2 class="ptit">Fichas<small>Todas tus fichas de paramédico, ya dentro de la app: busca por código, título o palabra clave y abre la que necesites. Están cargadas las 176 fichas con su imagen, anverso y reverso.</small></h2>
+    <h2 class="ptit">Fichas<small>Todas tus fichas de paramédico, ya dentro de la app: busca por código, título o palabra clave y abre la que necesites. Están cargadas las 180 fichas de los paquetes finales — Básica 108 pp · Avanzada 102 pp · Clínico 94 pp · Vademécum 72 pp — con su imagen, anverso y reverso.</small></h2>
     <div class="fx-honesta">En la versión web las capturas se ensucian con marca y borroso; el bloqueo total de capturas llega con la app nativa.</div>
     <div class="fx-busca"><input id="fxBuscar" type="search" placeholder="Buscar ficha… ej. parkland, amiodarona, shock" autocomplete="off" /></div>
     <div class="fx-chips" id="fxChips" role="group" aria-label="Filtrar por serie">
@@ -1208,6 +1202,7 @@
   <div class="fxv-tools">
     <button id="fxvAnv" class="sel">Anverso</button>
     <button id="fxvRev">Reverso</button>
+    <button id="fxCapBtn" aria-pressed="false">Así se ve una captura</button>
   </div>
   <div class="fxv-parts" id="fxvParts" hidden role="group" aria-label="Parte de la ficha"></div>
   <div class="fxv-stage" id="fxvStage">
@@ -3789,11 +3784,6 @@ function lkLock(){
   const lk=$("lockscreen"); if(!lk) return;
   lkShowView("lkMain");
   $("lkCode").value="";
-  /* Invitación guardada (recuperación): el formulario de activación
-     amanece llenado con ella, listo para reintentar a un toque. */
-  const savedInv=store.get("invitation", null);
-  if(savedInv && savedInv.token && !$("lkToken").value) $("lkToken").value=savedInv.token;
-  if(savedInv && savedInv.code && !$("lkVdCode").value) $("lkVdCode").value=savedInv.code;
   lkLicStat();
   /* Licencia guardada pero ya vencida: se dice claro, con su fecha. */
   const L=lkLicense();
@@ -3806,7 +3796,7 @@ function lkLock(){
 }
 function lkCheck(){
   if(lkUnlocked()){ lkRefreshFoot(); lkRevalidate(); }
-  else { lkLock(); lkTryRecover(); }
+  else lkLock();
 }
 
 /* Freno a la adivinación: 5 fallos seguidos = 1 minuto de espera,
@@ -3888,11 +3878,6 @@ $("lkPin").addEventListener("keydown", e=>{ if(e.key==="Enter") lkTryPin(); });
      (fin de gracia); la revalidación en línea corre sola al
      abrir o volver a primer plano cuando ya pasaron los
      revalidateDays días desde la última validación.
-   - RECUPERACIÓN (8 Dic 2026): la invitación (token + código)
-     se guarda junto a la licencia; si la copia de la licencia
-     se pierde, al abrir se re-activa en silencio con el mismo
-     deviceId y el servidor re-emite la licencia con la misma
-     expiración (lkTryRecover). El PIN de dueño no se toca.
    ============================================================ */
 const NS_ACTIONS_URL = "https://nutrisong-plus.netlify.app/actions";
 function lkIsOwner(){ const a=lkAccess(); return !!(a && a.tipo==="dueno"); }
@@ -3998,11 +3983,6 @@ async function lkActivate(){
         revalidateDays:(typeof d.revalidateDays==="number" && d.revalidateDays>0)? d.revalidateDays : 7,
         lastValidatedAt:Date.now()
       });
-      /* Datos de recuperación del invitado: si la copia local de la
-         licencia se pierde, al abrir se re-activa en silencio con
-         esta misma invitación y el mismo deviceId (el servidor
-         re-emite la licencia con la misma expiración). */
-      store.set("invitation", {token:token, code:code});
       lkFailReset();
       lkGrantLicense(Date.parse(d.expiresAt)||0);
     } else {
@@ -4058,51 +4038,6 @@ async function lkRevalidate(){
        hasta su expiresAt (fin de gracia), sin bloquear. */
   }
   lkRevalidating=false;
-}
-
-/* ---------- Recuperación silenciosa de la licencia ----------
-   Si la copia local de la licencia se perdió pero la invitación
-   quedó guardada en este dispositivo, al abrir (o volver a primer
-   plano) se intenta re-activar EN SILENCIO con el mismo deviceId
-   estable: el servidor reconoce el dispositivo de la activación
-   original y re-emite la licencia con la MISMA expiración. Si
-   acepta, la app entra directo; si el servidor rechaza, el
-   candado queda con el formulario ya llenado con la invitación
-   (lkLock lo precarga) y su mensaje a la vista. Un rechazo del
-   servidor es definitivo por sesión (no se insiste); un fallo de
-   red permite reintentar al volver a primer plano tras 1 minuto.
-   Con copia de licencia presente no se intenta nada: manda el
-   flujo normal de vigencia y revalidación. */
-let lkRecoverBusy=false, lkRecoverStop=false, lkRecoverLastTry=0;
-async function lkTryRecover(){
-  if(lkRecoverBusy || lkRecoverStop || lkIsOwner()) return;
-  const L=lkLicense();
-  if(L && L.license) return;
-  const inv=store.get("invitation", null);
-  if(!inv || !inv.token || !inv.code) return;
-  if(!navigator.onLine) return;
-  if(Date.now()-lkRecoverLastTry < 60000) return;
-  lkRecoverBusy=true; lkRecoverLastTry=Date.now();
-  try{
-    const d=await nsAction("activateVademecumLicense", {token:inv.token, code:inv.code, deviceId:lkDeviceId()});
-    if(d && d.ok && d.license){
-      store.set("license", {
-        license:d.license,
-        expiresAt:d.expiresAt || null,
-        revalidateDays:(typeof d.revalidateDays==="number" && d.revalidateDays>0)? d.revalidateDays : 7,
-        lastValidatedAt:Date.now()
-      });
-      lkRecoverStop=true;
-      if(lkLicValid()) lkGrantLicense(Date.parse(d.expiresAt)||0);
-      else lkLock(); /* Re-emitida pero ya vencida: el candado lo dice con su fecha. */
-    } else {
-      lkRecoverStop=true;
-      if(d && d.error) lkErr("lkErrAct", d.error);
-    }
-  }catch(e){
-    /* Red caída a media petición: se reintenta en un próximo primer plano. */
-  }
-  lkRecoverBusy=false;
 }
 $("lkSmart").addEventListener("input", e=> lkFillFromText(e.target.value));
 $("lkSmartPaste").addEventListener("click", ()=> lkPasteInto("lkSmart"));
@@ -4214,22 +4149,22 @@ if(lkUrlToken && lkUrlCode && !lkIsOwner() && !lkLicValid() && !lkUnlocked()){
 }
 
 /* ============================================================
-   FICHAS — índice real de los 4 paquetes (176 fichas, TODAS
-   con imagen), buscador en vivo y visor protegido.
+   FICHAS — índice real de los 4 paquetes finales (180 fichas ·
+   376 páginas, TODAS con imagen), buscador en vivo y visor protegido.
    ============================================================ */
 const FX_SERIES = {basica:"Básica", avanzada:"Avanzada", clinico:"Clínico", vademecum:"Vademécum"};
 const FX_RAW = {
 basica: [
-["F-16","Protocolo de atención prehospitalaria"],["F-05","Triage START y JumpSTART"],["F-02","Evaluación primaria XABC/ABCDE"],["F-17","Secuencias ABC · CABC · XABC"],["F-12","Control de hemorragias"],["F-06","Vía aérea básica y oxigenoterapia"],["F-13A","Trauma de tórax I"],["F-13B","Trauma de tórax II"],["F-15","Restricción del movimiento espinal"],["F-08A","RCP y DEA"],["F-08B","Obstrucción y opioides"],["F-09A","RCP pediátrico"],["F-09B","Obstrucción y neonatal"],["F-85","Test de Apgar"],["F-01","Evaluación secundaria SAMPLER/OPQRST"],["F-18","Exploración física DCAP-BLS y TIC"],["F-03","Signos vitales por edad"],["F-04","Glasgow, AVDI, dolor y pupilas"],["F-22","IAM/SCA"],["F-47","Insuficiencia cardíaca y EAP"],["F-48","Crisis hipertensiva"],["F-49","Disección aórtica"],["F-50","Embolia pulmonar"],["F-26","Anafilaxia y tipos de choque"],["F-87","Tipos de choque — mapa"],["F-90","Estadios del shock"],["F-23","EVC agudo"],["F-24","Crisis convulsiva"],["F-25","Emergencias diabéticas"],["F-40","Abdomen agudo"],["F-37","Colecistitis"],["F-38","Coledocolitiasis y colangitis"],["F-39","Apendicitis"],["F-42","Diverticulitis"],["F-43","Peritonitis"],["F-44","Pancreatitis aguda"],["F-45","Obstrucción intestinal"],["F-46","Hemorragia digestiva"],["F-41","Ascitis"],["F-20A","Hemorragia obstétrica — 4T"],["F-20B","Hemorragia obstétrica — TUM-A"],["F-21","Código Mater"],["F-27","Triángulo de Evaluación Pediátrica"],["F-36","Diamante GEMS"],["F-32","Fluidoterapia y fórmulas"],["F-86","Catéter IV — calibres y uso"],["F-33A","Esenciales TUM-B I"],["F-33B","Esenciales TUM-B II"],["F-91","Fuentes de la serie"]
+["F-00","Índice de la serie — código de colores"],["F-16","Protocolo de atención prehospitalaria"],["F-05","Triage START y JumpSTART"],["F-02","Evaluación primaria XABC/ABCDE"],["F-17","Secuencias ABC · CABC · XABC"],["F-12","Control de hemorragias"],["F-06","Vía aérea básica y oxigenoterapia"],["F-96","Predictores I — intubación difícil"],["F-97","Predictores II — ventilación y rescate"],["F-13A","Trauma de tórax I"],["F-13B","Trauma de tórax II"],["F-15","Restricción del movimiento espinal"],["F-08A","RCP y DEA"],["F-08B","Obstrucción y opioides"],["F-09A","RCP pediátrico"],["F-09B","Obstrucción y neonatal"],["F-85","Test de Apgar"],["F-01","Evaluación secundaria SAMPLER/OPQRST"],["F-18","Exploración física DCAP-BLS y TIC"],["F-03","Signos vitales por edad"],["F-04","Glasgow, AVDI, dolor y pupilas"],["F-22","IAM/SCA"],["F-47","Insuficiencia cardíaca y EAP"],["F-48","Crisis hipertensiva"],["F-49","Disección aórtica"],["F-50","Embolia pulmonar"],["F-26","Anafilaxia y tipos de choque"],["F-87","Tipos de choque — mapa"],["F-90","Estadios del shock"],["F-23","EVC agudo"],["F-24","Crisis convulsiva"],["F-25","Emergencias diabéticas"],["F-40","Abdomen agudo"],["F-37","Colecistitis"],["F-38","Coledocolitiasis y colangitis"],["F-39","Apendicitis"],["F-42","Diverticulitis"],["F-43","Peritonitis"],["F-44","Pancreatitis aguda"],["F-45","Obstrucción intestinal"],["F-46","Hemorragia digestiva"],["F-41","Ascitis"],["F-20A","Hemorragia obstétrica — 4T"],["F-20B","Hemorragia obstétrica — TUM-A"],["F-21","Código Mater"],["F-27","Triángulo de Evaluación Pediátrica"],["F-36","Diamante GEMS"],["F-86","Catéter IV — calibres y uso"],["F-32","Fluidoterapia y fórmulas"],["F-33A","Esenciales TUM-B I"],["F-33B","Esenciales TUM-B II"],["F-91","Fuentes de la serie"]
 ],
 avanzada: [
-["F-07","Vía aérea avanzada y SRI"],["F-31A","Ventilación — parámetros"],["F-31B","Ventilación — DOPE y alarmas"],["F-14A","TCE y choque — ATLS"],["F-14B","TCE — metas y herniación"],["F-30","eFAST"],["F-10A","ACLS paro — algoritmo"],["F-10B","Causas H/T y postparo"],["F-11","ACLS: bradicardia y taquicardia"],["F-28","ECG: ritmos de paro"],["F-19","PALS: paro pediátrico"],["F-88","Reanimación neonatal — RENEO"],["F-85","Test de Apgar"],["F-22","IAM/SCA"],["F-47","Insuficiencia cardíaca y EAP"],["F-48","Crisis hipertensiva"],["F-49","Disección aórtica"],["F-50","Embolia pulmonar"],["F-26","Anafilaxia y tipos de choque"],["F-87","Tipos de choque — mapa"],["F-90","Estadios del shock"],["F-29","Arritmias y bloqueos"],["F-23","EVC agudo"],["F-24","Crisis convulsiva"],["F-25","Emergencias diabéticas"],["F-40","Abdomen agudo"],["F-37","Colecistitis"],["F-38","Coledocolitiasis y colangitis"],["F-39","Apendicitis"],["F-42","Diverticulitis"],["F-43","Peritonitis"],["F-44","Pancreatitis aguda"],["F-45","Obstrucción intestinal"],["F-46","Hemorragia digestiva"],["F-41","Ascitis"],["F-20A","Hemorragia obstétrica — 4T"],["F-20B","Hemorragia obstétrica — TUM-A"],["F-21","Código Mater"],["F-32","Fluidoterapia y fórmulas"],["F-86","Catéter IV — calibres y uso"],["F-34A","Avanzada paro I"],["F-34B","Avanzada paro II"],["F-35A","Sedoanalgesia I"],["F-35B","Sedoanalgesia II"],["F-91","Fuentes de la serie"]
+["F-00","Índice de la serie — código de colores"],["F-07","Vía aérea avanzada y SRI"],["F-96","Predictores I — intubación difícil"],["F-97","Predictores II — ventilación y rescate"],["F-31A","Ventilación — parámetros"],["F-31B","Ventilación — DOPE y alarmas"],["F-14A","TCE y choque — ATLS"],["F-14B","TCE — metas y herniación"],["F-30","eFAST"],["F-10A","ACLS paro — algoritmo"],["F-10B","Causas H/T y postparo"],["F-11","ACLS: bradicardia y taquicardia"],["F-28","ECG: ritmos de paro"],["F-19","PALS: paro pediátrico"],["F-88","Reanimación neonatal — RENEO"],["F-85","Test de Apgar"],["F-22","IAM/SCA"],["F-47","Insuficiencia cardíaca y EAP"],["F-48","Crisis hipertensiva"],["F-49","Disección aórtica"],["F-50","Embolia pulmonar"],["F-26","Anafilaxia y tipos de choque"],["F-87","Tipos de choque — mapa"],["F-90","Estadios del shock"],["F-29","Arritmias y bloqueos"],["F-23","EVC agudo"],["F-24","Crisis convulsiva"],["F-25","Emergencias diabéticas"],["F-40","Abdomen agudo"],["F-37","Colecistitis"],["F-38","Coledocolitiasis y colangitis"],["F-39","Apendicitis"],["F-42","Diverticulitis"],["F-43","Peritonitis"],["F-44","Pancreatitis aguda"],["F-45","Obstrucción intestinal"],["F-46","Hemorragia digestiva"],["F-41","Ascitis"],["F-20A","Hemorragia obstétrica — 4T"],["F-20B","Hemorragia obstétrica — TUM-A"],["F-21","Código Mater"],["F-86","Catéter IV — calibres y uso"],["F-32","Fluidoterapia y fórmulas"],["F-34A","Avanzada paro I"],["F-34B","Avanzada paro II"],["F-35A","Sedoanalgesia I"],["F-35B","Sedoanalgesia II"],["F-91","Fuentes de la serie"]
 ],
 clinico: [
-["C-01","IAM"],["C-02","Angina"],["C-03","ICC / EAP"],["C-04","Taponamiento cardíaco"],["C-05","Aneurisma y disección aórtica"],["C-06","Embolia pulmonar"],["C-07","Crisis hipertensiva"],["C-08","Pericarditis"],["C-09","Choque cardiogénico"],["C-10","Asma"],["C-11","EPOC agudizado"],["C-12","Neumonía"],["C-13","Derrame pleural"],["C-14","Neumotórax espontáneo"],["C-15","EVC"],["C-16","Estado epiléptico"],["C-17","Meningitis"],["C-18","Síncope"],["C-19","Cefalea de alarma"],["C-20","Delirium"],["C-21","Abdomen agudo"],["C-22","Colecistitis"],["C-23","Coledocolitiasis y colangitis"],["C-24","Apendicitis"],["C-25","Diverticulitis"],["C-26","Peritonitis"],["C-27","Pancreatitis"],["C-28","Obstrucción intestinal"],["C-29","Hemorragia digestiva"],["C-30","Ascitis y PBE"],["C-31","Lesión renal aguda"],["C-32","Pielonefritis"],["C-33","Cólico renoureteral"],["C-34","Hipo e hiperkalemia"],["C-35","Hiponatremia"],["C-36","Emergencias diabéticas"],["C-37","Crisis tiroidea"],["C-38","Crisis suprarrenal"],["C-39","Sepsis"],["C-40","Intoxicación por opioides"],["C-41","Golpe de calor"],["C-42","Hipotermia"],["C-43","Ahogamiento"],["C-44","Fuentes del módulo"]
+["C-00","Índice del módulo"],["C-01","IAM"],["C-02","Angina"],["C-03","ICC / EAP"],["C-04","Taponamiento cardíaco"],["C-05","Aneurisma y disección aórtica"],["C-06","Embolia pulmonar"],["C-07","Crisis hipertensiva"],["C-08","Pericarditis"],["C-09","Choque cardiogénico"],["C-10","Asma"],["C-11","EPOC agudizado"],["C-12","Neumonía"],["C-13","Derrame pleural"],["C-14","Neumotórax espontáneo"],["C-15","EVC"],["C-16","Estado epiléptico"],["C-17","Meningitis"],["C-18","Síncope"],["C-19","Cefalea de alarma"],["C-20","Delirium"],["C-21","Abdomen agudo"],["C-22","Colecistitis"],["C-23","Coledocolitiasis y colangitis"],["C-24","Apendicitis"],["C-25","Diverticulitis"],["C-26","Peritonitis"],["C-27","Pancreatitis"],["C-28","Obstrucción intestinal"],["C-29","Hemorragia digestiva"],["C-30","Ascitis y PBE"],["C-31","Lesión renal aguda"],["C-32","Pielonefritis"],["C-33","Cólico renoureteral"],["C-34","Hipo e hiperkalemia"],["C-35","Hiponatremia"],["C-36","Emergencias diabéticas"],["C-37","Crisis tiroidea"],["C-38","Crisis suprarrenal"],["C-39","Sepsis"],["C-40","Intoxicación por opioides"],["C-41","Golpe de calor"],["C-42","Hipotermia"],["C-43","Ahogamiento"],["C-44","Fuentes del módulo"]
 ],
 vademecum: [
-["F-51","Fórmulas — bolos y concentraciones"],["F-52","Fórmulas — infusiones y goteo"],["F-53","Fórmulas — cálculo inverso"],["F-54","Glosario de fórmulas"],["F-55","Índice del set"],["F-56","Paro cardíaco"],["F-57","Taquiarritmias (y torsades)"],["F-58","Bradiarritmias"],["F-59","SCA / IAM"],["F-60","ICC y edema pulmonar"],["F-61","Crisis hipertensiva"],["F-62","Choque — vasopresores e inotrópicos I"],["F-63","Choque — vasopresores II · Trauma: hemorragia"],["F-64","Asma y EPOC"],["F-65","Anafilaxia"],["F-66","Crup"],["F-67","Estado epiléptico"],["F-68","Hipoglucemia"],["F-69","Hiperkalemia"],["F-70","Crisis suprarrenal y tormenta tiroidea"],["F-71","Hemorragia posparto"],["F-72","Emergencia hipertensiva en el embarazo"],["F-73","Eclampsia"],["F-74","SRI — pretratamiento e inducción"],["F-75","SRI — parálisis"],["F-76","Sedación procedural y post-intubación"],["F-77","Analgesia"],["F-78","Antídotos (toxicología)"],["F-79","Digestivo y otros"],["F-80","Fuentes del set"],["F-82","PAM — presión arterial media"],["F-83","Índice de shock"],["F-84","Neurocrítico — PIC y metas"],["F-89","RENEO — dosis y diluciones"],["F-92","SRI perfil — inestable"],["F-93","SRI perfil — neurocrítico"],["F-94","SRI perfil — cardiópata"],["F-95","SRI perfil — broncoespasmo"]
+["F-51","Fórmulas — bolos y concentraciones"],["F-52","Fórmulas — infusiones y goteo"],["F-53","Fórmulas — cálculo inverso"],["F-54","Glosario de fórmulas"],["F-55","Índice del set"],["F-56","Paro cardíaco"],["F-57","Taquiarritmias (y torsades)"],["F-58","Bradiarritmias"],["F-59","SCA / IAM"],["F-60","ICC y edema pulmonar"],["F-61","Crisis hipertensiva"],["F-62","Choque — vasopresores e inotrópicos I"],["F-63","Choque — vasopresores II · Trauma: hemorragia"],["F-64","Asma y EPOC"],["F-65","Anafilaxia"],["F-66","Crup"],["F-67","Estado epiléptico"],["F-68","Hipoglucemia"],["F-69","Hiperkalemia"],["F-70","Crisis suprarrenal y tormenta tiroidea"],["F-71","Hemorragia posparto"],["F-72","Emergencia hipertensiva en el embarazo"],["F-73","Eclampsia"],["F-74","SRI — pretratamiento e inducción"],["F-75","SRI — parálisis"],["F-76","Sedación procedural y post-intubación"],["F-77","Analgesia"],["F-78","Antídotos (toxicología)"],["F-79","Digestivo y otros"],["F-80","Fuentes del set"],["F-89","RENEO — dosis y diluciones"],["F-92","SRI perfil — inestable"],["F-93","SRI perfil — neurocrítico"],["F-94","SRI perfil — cardiópata"],["F-95","SRI perfil — broncoespasmo"]
 ]};
 const FX_KW = {
 "F-32":"parkland quemados holliday segar líquidos liquidos fluidos quemaduras",
@@ -4247,7 +4182,8 @@ const FX_KW = {
 "F-88":"reneo neonatal recién nacido recien nacido",
 "F-89":"reneo neonatal recién nacido recien nacido",
 "F-09B":"reneo neonatal recién nacido recien nacido",
-"F-82":"pam presión arterial media presion arterial media",
+"F-96":"lemon heaven macocha mallampati cormack lehane intubación intubacion difícil dificil predictores vía aérea via aerea",
+"F-97":"moans rods short dope obese ventilación ventilacion mascarilla supraglótico supraglotico cricotiroidotomía cricotiroidotomia predictores vía aérea via aerea",
 "F-52":"goteo infusión infusion",
 "F-51":"bolo bolos",
 "C-39":"sepsis qsofa infección infeccion",
@@ -4264,10 +4200,10 @@ const FX_KW = {
    La resolución es POR ENTRADA (serie + código): F-91 trae fuentes
    distintas en Básica (f91) y en Avanzada (f91a). */
 const FX_MAN = {
-"basica:F-16":["f16",2],"basica:F-05":["f05",2],"basica:F-02":["f02",2],"basica:F-17":["f17",2],"basica:F-12":["f12",2],"basica:F-06":["f06",2],"basica:F-13A":["f13a",2],"basica:F-13B":["f13b",2],"basica:F-15":["f15",2],"basica:F-08A":["f08a",2],"basica:F-08B":["f08b",2],"basica:F-09A":["f09a",2],"basica:F-09B":["f09b",2],"basica:F-85":["f85",2],"basica:F-01":["f01",2],"basica:F-18":["f18",2],"basica:F-03":["f03",2],"basica:F-04":["f04",2],"basica:F-22":["f22",2],"basica:F-47":["f47",2],"basica:F-48":["f48",2],"basica:F-49":["f49",2],"basica:F-50":["f50",2],"basica:F-26":["f26",2],"basica:F-87":["f87",2],"basica:F-90":["f90",2],"basica:F-23":["f23",2],"basica:F-24":["f24",2],"basica:F-25":["f25",2],"basica:F-40":["f40",2],"basica:F-37":["f37",2],"basica:F-38":["f38",2],"basica:F-39":["f39",2],"basica:F-42":["f42",2],"basica:F-43":["f43",2],"basica:F-44":["f44",2],"basica:F-45":["f45",2],"basica:F-46":["f46",2],"basica:F-41":["f41",2],"basica:F-20A":["f20a",2],"basica:F-20B":["f20b",2],"basica:F-21":["f21",2],"basica:F-27":["f27",2],"basica:F-36":["f36",2],"basica:F-86":["f86",2],"basica:F-32":["f32",2],"basica:F-33A":["f33a",2],"basica:F-33B":["f33b",2],"basica:F-91":["f91",4],
-"avanzada:F-07":["f07",2],"avanzada:F-31A":["f31a",2],"avanzada:F-31B":["f31b",2],"avanzada:F-14A":["f14a",2],"avanzada:F-14B":["f14b",2],"avanzada:F-30":["f30",2],"avanzada:F-10A":["f10a",2],"avanzada:F-10B":["f10b",2],"avanzada:F-11":["f11",2],"avanzada:F-28":["f28",2],"avanzada:F-19":["f19",2],"avanzada:F-29":["f29",2],"avanzada:F-34A":["f34a",2],"avanzada:F-34B":["f34b",2],"avanzada:F-35A":["f35a",2],"avanzada:F-35B":["f35b",2],"avanzada:F-88":["f88",4],"avanzada:F-91":["f91a",6],"avanzada:F-85":["f85",2],"avanzada:F-22":["f22",2],"avanzada:F-47":["f47",2],"avanzada:F-48":["f48",2],"avanzada:F-49":["f49",2],"avanzada:F-50":["f50",2],"avanzada:F-26":["f26",2],"avanzada:F-87":["f87",2],"avanzada:F-90":["f90",2],"avanzada:F-23":["f23",2],"avanzada:F-24":["f24",2],"avanzada:F-25":["f25",2],"avanzada:F-40":["f40",2],"avanzada:F-37":["f37",2],"avanzada:F-38":["f38",2],"avanzada:F-39":["f39",2],"avanzada:F-42":["f42",2],"avanzada:F-43":["f43",2],"avanzada:F-44":["f44",2],"avanzada:F-45":["f45",2],"avanzada:F-46":["f46",2],"avanzada:F-41":["f41",2],"avanzada:F-20A":["f20a",2],"avanzada:F-20B":["f20b",2],"avanzada:F-21":["f21",2],"avanzada:F-86":["f86",2],"avanzada:F-32":["f32",2],
-"clinico:C-01":["c01",2],"clinico:C-02":["c02",2],"clinico:C-03":["c03",2],"clinico:C-04":["c04",2],"clinico:C-05":["c05",2],"clinico:C-06":["c06",2],"clinico:C-07":["c07",2],"clinico:C-08":["c08",2],"clinico:C-09":["c09",2],"clinico:C-10":["c10",2],"clinico:C-11":["c11",2],"clinico:C-12":["c12",2],"clinico:C-13":["c13",2],"clinico:C-14":["c14",2],"clinico:C-15":["c15",2],"clinico:C-16":["c16",2],"clinico:C-17":["c17",2],"clinico:C-18":["c18",2],"clinico:C-19":["c19",2],"clinico:C-20":["c20",2],"clinico:C-21":["c21",2],"clinico:C-22":["c22",2],"clinico:C-23":["c23",2],"clinico:C-24":["c24",2],"clinico:C-25":["c25",2],"clinico:C-26":["c26",2],"clinico:C-27":["c27",2],"clinico:C-28":["c28",2],"clinico:C-29":["c29",2],"clinico:C-30":["c30",2],"clinico:C-31":["c31",2],"clinico:C-32":["c32",2],"clinico:C-33":["c33",2],"clinico:C-34":["c34",2],"clinico:C-35":["c35",2],"clinico:C-36":["c36",2],"clinico:C-37":["c37",2],"clinico:C-38":["c38",2],"clinico:C-39":["c39",2],"clinico:C-40":["c40",2],"clinico:C-41":["c41",2],"clinico:C-42":["c42",2],"clinico:C-43":["c43",2],"clinico:C-44":["c44",6],
-"vademecum:F-52":["f52",2],"vademecum:F-53":["f53",2],"vademecum:F-54":["f54",2],"vademecum:F-55":["f55",2],"vademecum:F-56":["f56",2],"vademecum:F-57":["f57",2],"vademecum:F-58":["f58",2],"vademecum:F-59":["f59",2],"vademecum:F-60":["f60",2],"vademecum:F-61":["f61",2],"vademecum:F-62":["f62",2],"vademecum:F-63":["f63",2],"vademecum:F-64":["f64",2],"vademecum:F-65":["f65",2],"vademecum:F-66":["f66",2],"vademecum:F-67":["f67",2],"vademecum:F-68":["f68",2],"vademecum:F-69":["f69",2],"vademecum:F-70":["f70",2],"vademecum:F-71":["f71",2],"vademecum:F-72":["f72",2],"vademecum:F-73":["f73",2],"vademecum:F-74":["f74",2],"vademecum:F-75":["f75",2],"vademecum:F-76":["f76",2],"vademecum:F-77":["f77",2],"vademecum:F-78":["f78",2],"vademecum:F-79":["f79",2],"vademecum:F-89":["f89",2],"vademecum:F-92":["f92",2],"vademecum:F-93":["f93",2],"vademecum:F-94":["f94",2],"vademecum:F-95":["f95",2],"vademecum:F-80":["f80",2],"vademecum:F-51":["f51",4],"vademecum:F-82":["f82",2],"vademecum:F-83":["f83",2],"vademecum:F-84":["f84",2]
+"basica:F-00":["f00",2],"basica:F-16":["f16",2],"basica:F-05":["f05",2],"basica:F-02":["f02",2],"basica:F-17":["f17",2],"basica:F-12":["f12",2],"basica:F-06":["f06",2],"basica:F-96":["f96",2],"basica:F-97":["f97",2],"basica:F-13A":["f13a",2],"basica:F-13B":["f13b",2],"basica:F-15":["f15",2],"basica:F-08A":["f08a",2],"basica:F-08B":["f08b",2],"basica:F-09A":["f09a",2],"basica:F-09B":["f09b",2],"basica:F-85":["f85",2],"basica:F-01":["f01",2],"basica:F-18":["f18",2],"basica:F-03":["f03",2],"basica:F-04":["f04",2],"basica:F-22":["f22",2],"basica:F-47":["f47",2],"basica:F-48":["f48",2],"basica:F-49":["f49",2],"basica:F-50":["f50",2],"basica:F-26":["f26",2],"basica:F-87":["f87",2],"basica:F-90":["f90",2],"basica:F-23":["f23",2],"basica:F-24":["f24",2],"basica:F-25":["f25",2],"basica:F-40":["f40",2],"basica:F-37":["f37",2],"basica:F-38":["f38",2],"basica:F-39":["f39",2],"basica:F-42":["f42",2],"basica:F-43":["f43",2],"basica:F-44":["f44",2],"basica:F-45":["f45",2],"basica:F-46":["f46",2],"basica:F-41":["f41",2],"basica:F-20A":["f20a",2],"basica:F-20B":["f20b",2],"basica:F-21":["f21",2],"basica:F-27":["f27",2],"basica:F-36":["f36",2],"basica:F-86":["f86",2],"basica:F-32":["f32",2],"basica:F-33A":["f33a",2],"basica:F-33B":["f33b",2],"basica:F-91":["f91",6],
+"avanzada:F-00":["f00a",2],"avanzada:F-07":["f07",2],"avanzada:F-96":["f96",2],"avanzada:F-97":["f97",2],"avanzada:F-31A":["f31a",2],"avanzada:F-31B":["f31b",2],"avanzada:F-14A":["f14a",2],"avanzada:F-14B":["f14b",2],"avanzada:F-30":["f30",2],"avanzada:F-10A":["f10a",2],"avanzada:F-10B":["f10b",2],"avanzada:F-11":["f11",2],"avanzada:F-28":["f28",2],"avanzada:F-19":["f19",2],"avanzada:F-29":["f29",2],"avanzada:F-34A":["f34a",2],"avanzada:F-34B":["f34b",2],"avanzada:F-35A":["f35a",2],"avanzada:F-35B":["f35b",2],"avanzada:F-88":["f88",4],"avanzada:F-91":["f91a",6],"avanzada:F-85":["f85",2],"avanzada:F-22":["f22",2],"avanzada:F-47":["f47",2],"avanzada:F-48":["f48",2],"avanzada:F-49":["f49",2],"avanzada:F-50":["f50",2],"avanzada:F-26":["f26",2],"avanzada:F-87":["f87",2],"avanzada:F-90":["f90",2],"avanzada:F-23":["f23",2],"avanzada:F-24":["f24",2],"avanzada:F-25":["f25",2],"avanzada:F-40":["f40",2],"avanzada:F-37":["f37",2],"avanzada:F-38":["f38",2],"avanzada:F-39":["f39",2],"avanzada:F-42":["f42",2],"avanzada:F-43":["f43",2],"avanzada:F-44":["f44",2],"avanzada:F-45":["f45",2],"avanzada:F-46":["f46",2],"avanzada:F-41":["f41",2],"avanzada:F-20A":["f20a",2],"avanzada:F-20B":["f20b",2],"avanzada:F-21":["f21",2],"avanzada:F-86":["f86",2],"avanzada:F-32":["f32",2],
+"clinico:C-00":["c00",2],"clinico:C-01":["c01",2],"clinico:C-02":["c02",2],"clinico:C-03":["c03",2],"clinico:C-04":["c04",2],"clinico:C-05":["c05",2],"clinico:C-06":["c06",2],"clinico:C-07":["c07",2],"clinico:C-08":["c08",2],"clinico:C-09":["c09",2],"clinico:C-10":["c10",2],"clinico:C-11":["c11",2],"clinico:C-12":["c12",2],"clinico:C-13":["c13",2],"clinico:C-14":["c14",2],"clinico:C-15":["c15",2],"clinico:C-16":["c16",2],"clinico:C-17":["c17",2],"clinico:C-18":["c18",2],"clinico:C-19":["c19",2],"clinico:C-20":["c20",2],"clinico:C-21":["c21",2],"clinico:C-22":["c22",2],"clinico:C-23":["c23",2],"clinico:C-24":["c24",2],"clinico:C-25":["c25",2],"clinico:C-26":["c26",2],"clinico:C-27":["c27",2],"clinico:C-28":["c28",2],"clinico:C-29":["c29",2],"clinico:C-30":["c30",2],"clinico:C-31":["c31",2],"clinico:C-32":["c32",2],"clinico:C-33":["c33",2],"clinico:C-34":["c34",2],"clinico:C-35":["c35",2],"clinico:C-36":["c36",2],"clinico:C-37":["c37",2],"clinico:C-38":["c38",2],"clinico:C-39":["c39",2],"clinico:C-40":["c40",2],"clinico:C-41":["c41",2],"clinico:C-42":["c42",2],"clinico:C-43":["c43",2],"clinico:C-44":["c44",6],
+"vademecum:F-52":["f52",2],"vademecum:F-53":["f53",2],"vademecum:F-54":["f54",2],"vademecum:F-55":["f55",2],"vademecum:F-56":["f56",2],"vademecum:F-57":["f57",2],"vademecum:F-58":["f58",2],"vademecum:F-59":["f59",2],"vademecum:F-60":["f60",2],"vademecum:F-61":["f61",2],"vademecum:F-62":["f62",2],"vademecum:F-63":["f63",2],"vademecum:F-64":["f64",2],"vademecum:F-65":["f65",2],"vademecum:F-66":["f66",2],"vademecum:F-67":["f67",2],"vademecum:F-68":["f68",2],"vademecum:F-69":["f69",2],"vademecum:F-70":["f70",2],"vademecum:F-71":["f71",2],"vademecum:F-72":["f72",2],"vademecum:F-73":["f73",2],"vademecum:F-74":["f74",2],"vademecum:F-75":["f75",2],"vademecum:F-76":["f76",2],"vademecum:F-77":["f77",2],"vademecum:F-78":["f78",2],"vademecum:F-79":["f79",2],"vademecum:F-89":["f89",2],"vademecum:F-92":["f92",2],"vademecum:F-93":["f93",2],"vademecum:F-94":["f94",2],"vademecum:F-95":["f95",2],"vademecum:F-80":["f80",2],"vademecum:F-51":["f51",4]
 };
 const FICHAS = [];
 Object.keys(FX_RAW).forEach(serie=>{
@@ -4311,7 +4247,7 @@ $("fxChips").addEventListener("click", e=>{
   renderFichas();
 });
 /* ----- Visor ----- */
-let fxCur=null, fxCara=1, fxParte=0;
+let fxCur=null, fxCara=1, fxParte=0, fxCap=false;
 function fxWmBuild(){
   const wm=$("fxvWm"); let html="";
   const pos=[[4,6],[30,4],[56,8],[10,34],[38,32],[64,36],[4,62],[32,60],[60,64],[16,86],[46,86],[72,84]];
@@ -4347,8 +4283,10 @@ function fxSetParte(p){
 }
 function openFicha(id){
   const f=FICHAS.find(x=>x.id===id); if(!f) return;
-  fxCur=f; fxParte=0;
-  $("fxvFrame").classList.remove("away");
+  fxCur=f; fxCap=false; fxParte=0;
+  $("fxCapBtn").classList.remove("on"); $("fxCapBtn").setAttribute("aria-pressed","false");
+  $("fxCapBtn").textContent="Así se ve una captura";
+  $("fxvFrame").classList.remove("captured","away");
   $("fxvCode").textContent=f.code;
   $("fxvTit").textContent=f.title+" · "+FX_SERIES[f.serie];
   $("fxvImg").alt = "Ficha "+f.code+" — "+f.title;
@@ -4371,6 +4309,13 @@ $("fxvRev").addEventListener("click", ()=>fxSetCara(2));
 $("fxvParts").addEventListener("click", e=>{
   const b=e.target.closest("[data-parte]"); if(!b) return;
   fxSetParte(+b.dataset.parte);
+});
+$("fxCapBtn").addEventListener("click", ()=>{
+  fxCap=!fxCap;
+  $("fxvFrame").classList.toggle("captured", fxCap);
+  $("fxCapBtn").classList.toggle("on", fxCap);
+  $("fxCapBtn").setAttribute("aria-pressed", fxCap? "true":"false");
+  $("fxCapBtn").textContent = fxCap? "Volver a la vista normal" : "Así se ve una captura";
 });
 /* Sin menú de guardar ni arrastre en la imagen del visor */
 $("fxvImg").addEventListener("contextmenu", e=>e.preventDefault());
