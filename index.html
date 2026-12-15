@@ -1501,6 +1501,11 @@
       <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccForgot" type="button">¿Olvidaste tu contraseña?</button></div>
       <button class="lk-go" id="lkAccRegister">Crear cuenta — prueba gratis</button>
       <div class="lk-err" id="lkErrAcc" role="alert"></div>
+      <div class="lk-confirm" id="lkEmailTypo" hidden>
+        <p id="lkEmailTypoMsg">¿Quisiste decir otro correo?</p>
+        <button class="lk-go" id="lkEmailTypoUse" type="button">Usar ese correo</button>
+        <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkEmailTypoKeep" type="button">Mi correo está bien</button></div>
+      </div>
       <div class="lk-confirm" id="lkDeviceLimit" hidden>
         <p id="lkDeviceLimitMsg">Tu cuenta ya alcanzó el límite de sesiones abiertas. Puedes cerrar las sesiones viejas y entrar aquí con tu mismo correo y contraseña; tu acceso y tu vigencia no cambian.</p>
         <button class="lk-go" id="lkCloseSessions" type="button">Cerrar sesiones viejas y entrar aquí</button>
@@ -1509,6 +1514,24 @@
       <p class="lk-hint">Tu cuenta es tu llave: entra con tu correo y contraseña en cualquier teléfono. Si llegas al límite de sesiones abiertas, podrás cerrar las viejas y entrar aquí.</p>
     </div>
     <div class="lk-owner"><button class="lk-link" data-lkback>← Volver</button></div>
+  </div>
+
+  <div class="lk-view" id="lkViewEmailConfirm" hidden>
+    <div class="lk-card">
+      <div class="lk-stat">Confirma tu correo</div>
+      <div class="lk-disc-msg" id="lkEmailConfirmNote" aria-live="polite"></div>
+      <p class="lk-hint" id="lkEmailConfirmMsg"></p>
+      <label class="mt" for="lkEmailConfirmEmail">Correo de tu cuenta</label>
+      <input class="lk-in raw" id="lkEmailConfirmEmail" type="email" autocomplete="username" spellcheck="false" placeholder="tucorreo@ejemplo.com" />
+      <label class="mt" for="lkEmailCode">Código de 6 dígitos</label>
+      <input class="lk-in pin" id="lkEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" />
+      <button class="lk-go" id="lkEmailConfirmGo" type="button">Confirmar mi correo</button>
+      <div class="lk-err" id="lkErrEmailConfirm" role="alert"></div>
+      <button class="lk-cancel-sub" id="lkEmailResend" type="button">Reenviar código</button>
+      <a class="lk-go" id="lkEmailWhats" href="https://wa.me/5215670077642" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" hidden>Pedir confirmación por WhatsApp</a>
+      <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkEmailGoLogin" type="button">Ya me lo confirmaron: iniciar sesión</button></div>
+    </div>
+    <div class="lk-owner"><button class="lk-link" id="lkEmailBack" type="button">← Volver</button></div>
   </div>
 
   <div class="lk-view" id="lkViewMemb" hidden>
@@ -4600,8 +4623,9 @@ function lkRefreshFoot(){
   if(lkLicValid()) el.textContent="Acceso activo hasta el "+lkFmtFecha(Date.parse(lkLicense().expiresAt));
   else el.textContent="";
 }
+let lkEmailConfirmActive=false;
 function lkShowView(id){
-  ["lkMain","lkViewAcc","lkViewInvite","lkViewRecover","lkViewMemb"].forEach(v=>{ $(v).hidden = v!==id; });
+  ["lkMain","lkViewAcc","lkViewInvite","lkViewRecover","lkViewMemb","lkViewEmailConfirm"].forEach(v=>{ $(v).hidden = v!==id; });
 }
 function lkErrClear(id){ const e=$(id); if(e){ e.textContent=""; e.classList.remove("on"); } }
 function lkErr(id, msg){ const e=$(id); if(e){ e.textContent=msg; e.classList.add("on"); } }
@@ -4612,7 +4636,9 @@ function lkLock(){
   const L=lkLicense();
   const exp=(L && L.license)? Date.parse(L.expiresAt||"") : NaN;
   const vencida=!!(L && L.license && isFinite(exp) && exp<=Date.now());
-  lkShowView(vencida? "lkViewMemb" : "lkMain");
+  /* Si la persona está confirmando su correo (fue a su correo o a
+     WhatsApp y volvió), el candado regresa a ESA pantalla, no al menú. */
+  lkShowView(lkEmailConfirmActive? "lkViewEmailConfirm" : (vencida? "lkViewMemb" : "lkMain"));
   /* Invitación guardada (recuperación): el formulario de activación
      amanece llenado con ella, listo para reintentar a un toque. */
   const savedInv=store.get("invitation", null);
@@ -4620,7 +4646,7 @@ function lkLock(){
   if(savedInv && savedInv.code && !$("lkVdCode").value) $("lkVdCode").value=savedInv.code;
   lkLicStat();
   /* Licencia guardada pero ya vencida: se dice claro, con su fecha. */
-  if(vencida)
+  if(vencida && !lkEmailConfirmActive)
     lkErr("lkErrAct", "Tu acceso venció el "+lkFmtFecha(exp)+". Pide un código nuevo a quien te compartió el acceso.");
   lk.hidden=false;
   lkMembOnLock();
@@ -4646,6 +4672,7 @@ function lkAccMode(reg){
   $("lkAccForgot").hidden=reg;
   $("lkAccRegister").hidden=!reg;
   const dl=$("lkDeviceLimit"); if(dl) dl.hidden=true;
+  const tp=$("lkEmailTypo"); if(tp) tp.hidden=true;
   lkErrClear("lkErrAcc");
   lkShowView("lkViewAcc");
   const f=$(reg? "lkAccName" : "lkAccEmail"); if(f) f.focus();
@@ -5093,6 +5120,145 @@ function lkShowDeviceLimit(x){
   lkErrClear("lkErrAcc");
   if(box){ box.hidden=false; const b=$("lkCloseSessions"); if(b) b.focus(); }
 }
+/* ---------- Correo real antes de la prueba (15 Dic 2026) ----------
+   El servidor ya no activa la prueba sin confirmar el correo:
+   - Si el correo parece mal escrito responde code="email_typo" con
+     suggestedEmail: la app pregunta «¿Quisiste decir X?» y solo
+     reintenta con emailTypoConfirmed=true si la persona insiste.
+   - Si la cuenta queda sin confirmar responde emailPending (o
+     code/status="email_pendiente", con la licencia vencida): la app
+     abre la pantalla de confirmar correo y NO guarda esa licencia
+     vencida. Al confirmar (código de 6 dígitos o link
+     ?confirmar_correo=TOKEN&email=…), confirmEmail devuelve la
+     licencia ya con la prueba corriendo y se guarda como en el login.
+   - emailStatus dice la verdad del envío: "enviado",
+     "no_configurado" (correo automático aún no activo) o "fallo".
+     Sin correo automático no se promete ningún código: se le pide a
+     Jonathan la confirmación desde su panel, por WhatsApp. */
+let lkEmailPendingState={email:"", emailStatus:""};
+let lkEmailTypoSuggested="";
+function lkSrvCode(x){ return String((x && (x.code || x.errorCode || x.status)) || "").toLowerCase(); }
+function lkIsEmailPending(x){ return !!(x && (x.emailPending===true || lkSrvCode(x)==="email_pendiente")); }
+function lkEmailWaHref(email){
+  return "https://wa.me/5215670077642?text="+encodeURIComponent("Hola Jonathan, ya creé mi cuenta de SAFP-NS pero no me llegó el correo de confirmación. Mi correo es "+email+". ¿Me ayudas a confirmar mi cuenta desde tu panel, por favor?");
+}
+function lkShowEmailTypo(suggested){
+  lkEmailTypoSuggested=suggested;
+  $("lkEmailTypoMsg").textContent="¿Quisiste decir "+suggested+"? Revisa bien tu correo: ahí te va a llegar tu código de confirmación.";
+  $("lkEmailTypoUse").textContent="Usar "+suggested;
+  lkErrClear("lkErrAcc");
+  $("lkEmailTypo").hidden=false;
+  $("lkEmailTypoUse").focus();
+}
+function lkShowEmailConfirm(email, emailStatus, note){
+  email=String(email||"").trim();
+  lkEmailPendingState={email:email, emailStatus:String(emailStatus||"")};
+  lkEmailConfirmActive=true;
+  if(email){
+    store.set("accountEmail", email);
+    $("lkAccEmail").value=email;
+    $("lkRecEmail").value=email;
+  }
+  $("lkEmailConfirmEmail").value=email;
+  $("lkEmailConfirmNote").textContent=note||"";
+  const st=lkEmailPendingState.emailStatus;
+  let msg;
+  if(st==="enviado")
+    msg="Te enviamos un código de 6 dígitos a "+email+". Escríbelo aquí abajo para confirmar tu correo: tu prueba gratis se activa en ese momento. Si no lo ves, revisa tu carpeta de spam o correo no deseado.";
+  else if(st==="no_configurado")
+    msg="Ojo: el correo automático todavía no está activo, así que por ahora no te va a llegar ningún código a "+email+". Tu prueba gratis se activa en cuanto tu correo quede confirmado. Pídele a Jonathan que confirme tu cuenta desde su panel:";
+  else if(st==="fallo")
+    msg="No pudimos enviar el correo de confirmación a "+email+". Tu prueba gratis se activa en cuanto tu correo quede confirmado. Toca «Reenviar código» para intentarlo otra vez, o pídele a Jonathan que confirme tu cuenta desde su panel:";
+  else
+    msg="Tu prueba gratis se activa en cuanto confirmes tu correo "+email+". Si te llegó un código de 6 dígitos, escríbelo aquí abajo; si no te llegó, toca «Reenviar código».";
+  $("lkEmailConfirmMsg").textContent=msg;
+  const wa=$("lkEmailWhats");
+  wa.href=lkEmailWaHref(email);
+  wa.hidden=!(st==="no_configurado" || st==="fallo");
+  lkErrClear("lkErrEmailConfirm");
+  const lk=$("lockscreen"); if(lk) lk.hidden=false;
+  lkShowView("lkViewEmailConfirm");
+  if(st==="enviado") $("lkEmailCode").focus();
+}
+function lkHandleEmailConfirmed(d, email){
+  if(!d || !d.ok) return false;
+  email=String(email || d.email || "").trim();
+  lkEmailConfirmActive=false;
+  if(d.license){
+    if(email) store.set("accountEmail", email);
+    if(!d.email && email) d.email=email;
+    lkEnterWithServerLicense(d, d.trialActivated? "Correo confirmado: tu prueba gratis ya corre." : "Correo confirmado. Ya entraste con tu cuenta.");
+  } else if(lkLicValid()){
+    toast("Tu correo ya quedó confirmado.");
+  } else {
+    lkAccMode(false);
+    if(email) $("lkAccEmail").value=email;
+    lkErr("lkErrAcc", "Tu correo ya quedó confirmado. Inicia sesión con tu correo y contraseña para entrar.");
+    $("lkAccPass").focus();
+  }
+  return true;
+}
+async function lkConfirmEmailCode(){
+  const email=($("lkEmailConfirmEmail").value.trim() || lkEmailPendingState.email);
+  const code=$("lkEmailCode").value.trim();
+  lkErrClear("lkErrEmailConfirm");
+  if(!/^\S+@\S+\.\S+$/.test(email)){ lkErr("lkErrEmailConfirm", "Escribe el correo de tu cuenta."); return; }
+  if(!/^\d{6}$/.test(code)){ lkErr("lkErrEmailConfirm", "Escribe el código de 6 dígitos que te llegó a tu correo."); return; }
+  const btn=$("lkEmailConfirmGo"); btn.disabled=true; btn.textContent="Confirmando…";
+  try{
+    const d=await nsAction("confirmEmail", {email:email, code:code, deviceId:lkDeviceId()});
+    if(!lkHandleEmailConfirmed(d, email))
+      lkErr("lkErrEmailConfirm", (d && d.error) || "Ese código no funcionó. Revisa que sea el más reciente o toca «Reenviar código».");
+  }catch(e){
+    const p=e && e.data;
+    if(!(p && lkHandleEmailConfirmed(p, email)))
+      lkErr("lkErrEmailConfirm", (e && e.srv)? e.message : "Confirmar tu correo necesita internet. Conéctate y vuelve a intentarlo.");
+  }
+  btn.disabled=false; btn.textContent="Confirmar mi correo";
+}
+async function lkResendEmailCode(){
+  const email=($("lkEmailConfirmEmail").value.trim() || lkEmailPendingState.email);
+  lkErrClear("lkErrEmailConfirm");
+  if(!/^\S+@\S+\.\S+$/.test(email)){ lkErr("lkErrEmailConfirm", "Escribe el correo de tu cuenta."); return; }
+  const btn=$("lkEmailResend"); btn.disabled=true; btn.textContent="Reenviando…";
+  try{
+    const d=await nsAction("resendEmailConfirmation", {email:email});
+    if(d && d.emailStatus){
+      lkShowEmailConfirm(email, d.emailStatus,
+        d.emailStatus==="enviado"? "Código reenviado. Revisa tu correo: puede tardar un minuto." : (d.error||""));
+    } else if(d && d.ok){
+      lkShowEmailConfirm(email, "enviado", "Código reenviado. Revisa tu correo: puede tardar un minuto.");
+    } else {
+      lkErr("lkErrEmailConfirm", (d && d.error) || "No se pudo reenviar el código. Inténtalo de nuevo en un momento.");
+    }
+  }catch(e){
+    const p=e && e.data;
+    if(p && p.emailStatus) lkShowEmailConfirm(email, p.emailStatus, p.error||"");
+    else lkErr("lkErrEmailConfirm", (e && e.srv)? e.message : "Reenviar el código necesita internet. Conéctate y vuelve a intentarlo.");
+  }
+  btn.disabled=false; btn.textContent="Reenviar código";
+}
+function lkEmailConfirmFailed(email, msg){
+  if(lkLicValid()){ toast(msg); return; } /* Ya está adentro: no se le saca por un link viejo. */
+  lkLock();
+  lkShowEmailConfirm(email, "", "");
+  lkErr("lkErrEmailConfirm", msg+" Puedes escribir tu código de 6 dígitos aquí o tocar «Reenviar código».");
+}
+async function lkConfirmEmailFromUrl(token, email){
+  const st=$("lkLicStat");
+  if(st && !lkLicValid()) st.textContent="Confirmando tu correo…";
+  try{
+    const args={token:token, deviceId:lkDeviceId()};
+    if(email) args.email=email;
+    const d=await nsAction("confirmEmail", args);
+    if(lkHandleEmailConfirmed(d, email || (d && d.email) || "")) return;
+    lkEmailConfirmFailed(email, (d && d.error) || "Ese link de confirmación no funcionó: puede que ya venció.");
+  }catch(e){
+    const p=e && e.data;
+    if(p && lkHandleEmailConfirmed(p, email || p.email || "")) return;
+    lkEmailConfirmFailed(email, (e && e.srv)? e.message : "Confirmar tu correo necesita internet. Conéctate y vuelve a abrir el link.");
+  }
+}
 async function lkAccLogin(closeOtherSessions){
   const closeOthers=closeOtherSessions===true;
   lkErrClear("lkErrAcc");
@@ -5106,7 +5272,10 @@ async function lkAccLogin(closeOtherSessions){
     const args={email:email, password:pass, deviceId:lkDeviceId()};
     if(closeOthers) args.closeOtherSessions=true;
     const d=await nsAction("loginVademecumAccount", args);
-    if(d && d.ok && d.license){
+    if(lkIsEmailPending(d)){
+      const dl2=$("lkDeviceLimit"); if(dl2) dl2.hidden=true;
+      lkShowEmailConfirm(d.email || email, d.emailStatus || "", "");
+    } else if(d && d.ok && d.license){
       const dl=$("lkDeviceLimit"); if(dl) dl.hidden=true;
       lkEnterWithServerLicense(d, closeOthers? "Sesiones viejas cerradas: ya entraste aquí con tu cuenta." : "Sesión iniciada con tu cuenta.");
     } else if(lkIsDeviceLimit(d)){
@@ -5116,7 +5285,9 @@ async function lkAccLogin(closeOtherSessions){
       lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : (closeOthers? "No se pudieron cerrar las sesiones viejas. "+msg : msg));
     }
   }catch(e){
-    if(lkIsDeviceLimit(e) || lkIsDeviceLimit(e && e.data)){
+    if(lkIsEmailPending(e && e.data)){
+      lkShowEmailConfirm((e.data && e.data.email) || email, (e.data && e.data.emailStatus) || "", "");
+    } else if(lkIsDeviceLimit(e) || lkIsDeviceLimit(e && e.data)){
       lkShowDeviceLimit((e && e.data) || e);
     } else {
       const msg=(e && e.srv)? e.message : "Iniciar sesión necesita internet. Conéctate y vuelve a intentarlo.";
@@ -5126,19 +5297,41 @@ async function lkAccLogin(closeOtherSessions){
   btn.disabled=false; btn.textContent="Iniciar sesión";
   if(cbtn){ cbtn.disabled=false; cbtn.textContent="Cerrar sesiones viejas y entrar aquí"; }
 }
-async function lkAccRegister(){
+function lkHandleRegisterResult(d, email){
+  if(!d) return false;
+  if(lkSrvCode(d)==="email_typo" && d.suggestedEmail){
+    lkShowEmailTypo(String(d.suggestedEmail).trim());
+    return true;
+  }
+  if(lkIsEmailPending(d)){
+    lkShowEmailConfirm(d.email || email, d.emailStatus || "",
+      "Tu cuenta quedó creada. Falta confirmar tu correo para que tu prueba gratis empiece a correr.");
+    return true;
+  }
+  if(d.ok && d.license){
+    lkEnterWithServerLicense(d, lkTrialCfg.enabled? "Cuenta creada: tu prueba gratis de "+lkTrialCfg.days+" días ya corre." : "Cuenta creada.");
+    return true;
+  }
+  return false;
+}
+async function lkAccRegister(opts){
   lkErrClear("lkErrAcc");
+  const tp=$("lkEmailTypo"); if(tp) tp.hidden=true;
   const name=$("lkAccName").value.trim(), email=$("lkAccEmail").value.trim(), pass=$("lkAccPass").value;
   if(name.length<2){ lkErr("lkErrAcc", "Escribe tu nombre para crear tu cuenta."); return; }
   if(!/^\S+@\S+\.\S+$/.test(email)){ lkErr("lkErrAcc", "Escribe un correo válido."); return; }
   if(pass.length<6){ lkErr("lkErrAcc", "Tu contraseña debe tener al menos 6 caracteres."); return; }
   const btn=$("lkAccRegister"); btn.disabled=true; btn.textContent="Creando tu cuenta…";
   try{
-    const d=await nsAction("registerVademecumAccount", {name:name, email:email, password:pass, deviceId:lkDeviceId()});
-    if(d && d.ok && d.license){ lkEnterWithServerLicense(d, lkTrialCfg.enabled? "Cuenta creada: tu prueba gratis de "+lkTrialCfg.days+" días ya corre." : "Cuenta creada."); }
-    else lkErr("lkErrAcc", (d && d.error) || "No se pudo crear tu cuenta. Inténtalo de nuevo.");
+    const args={name:name, email:email, password:pass, deviceId:lkDeviceId()};
+    if(opts && opts.emailTypoConfirmed) args.emailTypoConfirmed=true;
+    const d=await nsAction("registerVademecumAccount", args);
+    if(!lkHandleRegisterResult(d, email))
+      lkErr("lkErrAcc", (d && d.error) || "No se pudo crear tu cuenta. Inténtalo de nuevo.");
   }catch(e){
-    lkErr("lkErrAcc", (e && e.srv)? e.message : "Crear tu cuenta necesita internet. Conéctate y vuelve a intentarlo.");
+    const p=e && e.data;
+    if(!(p && lkHandleRegisterResult(p, email)))
+      lkErr("lkErrAcc", (e && e.srv)? e.message : "Crear tu cuenta necesita internet. Conéctate y vuelve a intentarlo.");
   }
   btn.disabled=false; btn.textContent=lkTrialBtnText();
 }
@@ -5169,7 +5362,31 @@ $("lkDeviceLimitCancel").addEventListener("click", ()=>{
   $("lkDeviceLimit").hidden=true;
   lkErr("lkErrAcc", "No se cerró ninguna sesión. Cuando quieras entrar aquí, inicia sesión de nuevo y toca «Cerrar sesiones viejas y entrar aquí».");
 });
-$("lkAccRegister").addEventListener("click", lkAccRegister);
+$("lkAccRegister").addEventListener("click", ()=> lkAccRegister());
+$("lkEmailTypoUse").addEventListener("click", ()=>{
+  if(!lkEmailTypoSuggested) return;
+  $("lkAccEmail").value=lkEmailTypoSuggested;
+  lkAccRegister();
+});
+$("lkEmailTypoKeep").addEventListener("click", ()=> lkAccRegister({emailTypoConfirmed:true}));
+$("lkEmailConfirmGo").addEventListener("click", lkConfirmEmailCode);
+$("lkEmailCode").addEventListener("input", e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,6); });
+$("lkEmailCode").addEventListener("keydown", e=>{ if(e.key==="Enter") lkConfirmEmailCode(); });
+$("lkEmailResend").addEventListener("click", lkResendEmailCode);
+$("lkEmailConfirmEmail").addEventListener("input", e=>{
+  const wa=$("lkEmailWhats");
+  if(wa && !wa.hidden) wa.href=lkEmailWaHref(e.target.value.trim());
+});
+$("lkEmailGoLogin").addEventListener("click", ()=>{
+  lkEmailConfirmActive=false;
+  lkAccMode(false);
+  if(lkEmailPendingState.email) $("lkAccEmail").value=lkEmailPendingState.email;
+  $("lkAccPass").focus();
+});
+$("lkEmailBack").addEventListener("click", ()=>{
+  lkEmailConfirmActive=false;
+  lkShowView("lkMain");
+});
 $("lkRecGo").addEventListener("click", lkRecRedeem);
 $("lkRecCode").addEventListener("input", e=>{ e.target.value=e.target.value.toUpperCase(); });
 (function(){ const em=store.get("accountEmail", ""); if(em){ $("lkAccEmail").value=em; $("lkRecEmail").value=em; } })();
@@ -5467,16 +5684,18 @@ $("lkDiscCheck").addEventListener("click", async ()=>{
    se leen, los parámetros de invitación se borran de la barra de
    direcciones (history.replaceState, conservando ruta, otros parámetros
    y hash) para que no queden en el historial ni se reactiven al reabrir. */
-let lkUrlToken="", lkUrlCode="";
+let lkUrlToken="", lkUrlCode="", lkUrlConfirmToken="", lkUrlConfirmEmail="";
 try{
   const q=new URLSearchParams(location.search);
+  lkUrlConfirmToken=q.get("confirmar_correo") || "";
+  lkUrlConfirmEmail=q.get("email") || "";
   if(q.get("link")) lkFillFromText(q.get("link"));
   if(q.get("token")) $("lkToken").value=q.get("token");
   if(q.get("codigo")) $("lkVdCode").value=q.get("codigo").toUpperCase();
   lkUrlToken=$("lkToken").value.trim();
   lkUrlCode=$("lkVdCode").value.trim().toUpperCase();
-  if(q.has("token")||q.has("codigo")||q.has("link")){
-    ["token","codigo","link"].forEach(k=> q.delete(k));
+  if(q.has("token")||q.has("codigo")||q.has("link")||q.has("confirmar_correo")||q.has("email")){
+    ["token","codigo","link","confirmar_correo","email"].forEach(k=> q.delete(k));
     const rest=q.toString();
     try{ history.replaceState(null, "", location.pathname+(rest? "?"+rest : "")+location.hash); }catch(e){}
   }
@@ -5651,6 +5870,14 @@ if(lkUrlToken && lkUrlCode && !lkLicValid() && !lkUnlocked()){
   const st=$("lkLicStat"); if(st) st.textContent="Activando tu acceso…";
   lkActivate().then(()=> lkLicStat());
 }
+
+/* Link de confirmación de correo (?confirmar_correo=TOKEN&email=…):
+   confirma solo al cargar, con el deviceId de esta app; si el servidor
+   devuelve la licencia (prueba ya corriendo) se guarda como en el login
+   y la app entra. Los parámetros ya se limpiaron de la URL arriba. Si el
+   link falla, queda la pantalla de confirmar correo con el código de 6
+   dígitos y «Reenviar código» (salvo que ya haya acceso vigente). */
+if(lkUrlConfirmToken) lkConfirmEmailFromUrl(lkUrlConfirmToken, lkUrlConfirmEmail);
 
 /* ============================================================
    FICHAS — índice real de los 4 paquetes finales (180 fichas ·
