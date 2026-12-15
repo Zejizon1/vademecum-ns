@@ -1493,6 +1493,7 @@
       <label class="mt" for="lkAccPass">Contraseña</label>
       <input class="lk-in raw" id="lkAccPass" type="password" autocomplete="current-password" placeholder="••••••••" />
       <button class="lk-go" id="lkAccLogin">Iniciar sesión</button>
+      <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccForgot" type="button">¿Olvidaste tu contraseña?</button></div>
       <button class="lk-go" id="lkAccRegister">Crear cuenta — 3 días de prueba gratis</button>
       <div class="lk-err" id="lkErrAcc" role="alert"></div>
       <p class="lk-hint">Tu cuenta queda ligada a tu correo y a este dispositivo.</p>
@@ -1551,7 +1552,7 @@
       <button class="lk-go" id="lkRecGo">Recuperar mi acceso</button>
       <div class="lk-err" id="lkErrRec" role="alert"></div>
     </div>
-    <p class="lk-hint" style="width:100%;max-width:400px">El código te lo da Jonathan desde su panel; vence en 72 horas.</p>
+    <p class="lk-hint" style="width:100%;max-width:400px">Aquí no llega ningún correo de recuperación: el código REC te lo genera Jonathan desde su panel de NutriSong+ (Accesos → código de recuperación) y vence en 72 horas. Si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta» para tu prueba de 3 días.</p>
     <div class="lk-owner"><button class="lk-link" data-lkback>← Volver</button></div>
   </div>
 
@@ -4627,6 +4628,7 @@ document.querySelectorAll("[data-lkback]").forEach(b=> b.addEventListener("click
 function lkAccMode(reg){
   $("lkAccNameWrap").hidden=!reg;
   $("lkAccLogin").hidden=reg;
+  $("lkAccForgot").hidden=reg;
   $("lkAccRegister").hidden=!reg;
   lkErrClear("lkErrAcc");
   lkShowView("lkViewAcc");
@@ -4646,6 +4648,12 @@ $("lkMenuInvite").addEventListener("click", ()=>{
   lkShowView("lkViewInvite"); const f=$("lkSmart"); if(f) f.focus();
 });
 $("lkMenuRecover").addEventListener("click", ()=>{ lkShowView("lkViewRecover"); const f=$("lkRecEmail"); if(f) f.focus(); });
+$("lkAccForgot").addEventListener("click", ()=>{
+  const em=$("lkAccEmail").value.trim();
+  if(em) $("lkRecEmail").value=em;
+  lkShowView("lkViewRecover");
+  const f=$(em? "lkRecCode" : "lkRecEmail"); if(f) f.focus();
+});
 
 /* Micro-interacción al tacto en las opciones del menú (solo presentación,
    como en la previa aprobada): onda desde el punto del toque y
@@ -5046,9 +5054,13 @@ async function lkAccLogin(){
   try{
     const d=await nsAction("loginVademecumAccount", {email:email, password:pass, deviceId:lkDeviceId()});
     if(d && d.ok && d.license){ lkEnterWithServerLicense(d, "Sesión iniciada con tu cuenta."); }
-    else lkErr("lkErrAcc", (d && d.error) || "No se pudo iniciar sesión. Revisa tu correo y contraseña.");
+    else {
+      const msg=(d && d.error) || "No se pudo iniciar sesión. Revisa tu correo y contraseña.";
+      lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : msg);
+    }
   }catch(e){
-    lkErr("lkErrAcc", (e && e.srv)? e.message : "Iniciar sesión necesita internet. Conéctate y vuelve a intentarlo.");
+    const msg=(e && e.srv)? e.message : "Iniciar sesión necesita internet. Conéctate y vuelve a intentarlo.";
+    lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : msg);
   }
   btn.disabled=false; btn.textContent="Iniciar sesión";
 }
