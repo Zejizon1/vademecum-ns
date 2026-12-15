@@ -1470,7 +1470,7 @@
 
   <div class="lk-view" id="lkMain">
     <button class="lk-opt" id="lkMenuLogin">Iniciar sesión<span class="lk-opt-s">Ya tengo mi cuenta</span></button>
-    <button class="lk-opt" id="lkMenuRegister">Crear mi cuenta<span class="lk-badge">3 días gratis</span><span class="lk-opt-s">Soy nuevo: empiezo mi prueba hoy</span></button>
+    <button class="lk-opt" id="lkMenuRegister">Crear mi cuenta<span class="lk-badge" id="lkTrialBadge">Prueba gratis</span><span class="lk-opt-s">Soy nuevo: empiezo mi prueba hoy</span></button>
     <button class="lk-opt" id="lkMenuMemb" hidden>Mi membresía<span class="lk-opt-s">Suscribirme o renovar con Mercado Pago</span></button>
     <button class="lk-opt" id="lkMenuInvite">Tengo una invitación<span class="lk-opt-s">Me compartieron un link o un código VD</span></button>
     <button class="lk-opt" id="lkMenuRecover">Recuperar mi acceso<span class="lk-opt-s">Tengo un código de recuperación</span></button>
@@ -1499,7 +1499,7 @@
       <input class="lk-in raw" id="lkAccPass" type="password" autocomplete="current-password" placeholder="••••••••" />
       <button class="lk-go" id="lkAccLogin">Iniciar sesión</button>
       <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccForgot" type="button">¿Olvidaste tu contraseña?</button></div>
-      <button class="lk-go" id="lkAccRegister">Crear cuenta — 3 días de prueba gratis</button>
+      <button class="lk-go" id="lkAccRegister">Crear cuenta — prueba gratis</button>
       <div class="lk-err" id="lkErrAcc" role="alert"></div>
       <div class="lk-confirm" id="lkDeviceLimit" hidden>
         <p id="lkDeviceLimitMsg">Tu cuenta ya alcanzó el límite de sesiones abiertas. Puedes cerrar las sesiones viejas y entrar aquí con tu mismo correo y contraseña; tu acceso y tu vigencia no cambian.</p>
@@ -1567,7 +1567,7 @@
       <button class="lk-go" id="lkRecGo">Recuperar mi acceso</button>
       <div class="lk-err" id="lkErrRec" role="alert"></div>
     </div>
-    <p class="lk-hint" style="width:100%;max-width:400px">Aquí no llega ningún correo de recuperación: el código RC te lo genera Jonathan desde su panel de NutriSong+ (Accesos → código de recuperación) y vence en 72 horas. Si escribes una contraseña nueva, úsala de ahí en adelante para iniciar sesión; déjala vacía si solo quieres recuperar tu acceso. Tu código RC funciona en cualquier teléfono, sin marcar ningún dispositivo nuevo. Si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta» para tu prueba de 3 días.</p>
+    <p class="lk-hint" style="width:100%;max-width:400px">Aquí no llega ningún correo de recuperación: el código RC te lo genera Jonathan desde su panel de NutriSong+ (Accesos → código de recuperación) y vence en 72 horas. Si escribes una contraseña nueva, úsala de ahí en adelante para iniciar sesión; déjala vacía si solo quieres recuperar tu acceso. Tu código RC funciona en cualquier teléfono, sin marcar ningún dispositivo nuevo. Si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta» para tu prueba gratis.</p>
     <div class="lk-owner"><button class="lk-link" data-lkback>← Volver</button></div>
   </div>
 
@@ -4894,6 +4894,18 @@ async function nsAction(action, args){
   }
   return (j && j.data) || {};
 }
+let lkTrialCfg={enabled:true,days:null};
+function lkTrialBtnText(){return lkTrialCfg.enabled&&lkTrialCfg.days? "Crear cuenta — "+lkTrialCfg.days+" días de prueba gratis" : "Crear cuenta";}
+async function lkLoadTrialCfg(){
+  try{
+    const d=await nsAction("getPublicTrialConfig",{product:"vademecum"});
+    if(d && typeof d.days==="number") lkTrialCfg={enabled:d.enabled!==false,days:d.days};
+  }catch(e){}
+  const badge=$("lkTrialBadge");
+  if(badge){ badge.textContent=lkTrialCfg.enabled&&lkTrialCfg.days? lkTrialCfg.days+" días gratis" : "Sin prueba gratis"; }
+  const btn=$("lkAccRegister"); if(btn && !btn.disabled) btn.textContent=lkTrialBtnText();
+}
+lkLoadTrialCfg();
 function lkGrantLicense(expMs){
   store.set("access", {tipo:"licencia", exp:expMs});
   lkRefreshFoot(); lkLicStat();
@@ -5123,12 +5135,12 @@ async function lkAccRegister(){
   const btn=$("lkAccRegister"); btn.disabled=true; btn.textContent="Creando tu cuenta…";
   try{
     const d=await nsAction("registerVademecumAccount", {name:name, email:email, password:pass, deviceId:lkDeviceId()});
-    if(d && d.ok && d.license){ lkEnterWithServerLicense(d, "Cuenta creada: tu prueba gratis de 3 días ya corre."); }
+    if(d && d.ok && d.license){ lkEnterWithServerLicense(d, lkTrialCfg.enabled? "Cuenta creada: tu prueba gratis de "+lkTrialCfg.days+" días ya corre." : "Cuenta creada."); }
     else lkErr("lkErrAcc", (d && d.error) || "No se pudo crear tu cuenta. Inténtalo de nuevo.");
   }catch(e){
     lkErr("lkErrAcc", (e && e.srv)? e.message : "Crear tu cuenta necesita internet. Conéctate y vuelve a intentarlo.");
   }
-  btn.disabled=false; btn.textContent="Crear cuenta — 3 días de prueba gratis";
+  btn.disabled=false; btn.textContent=lkTrialBtnText();
 }
 async function lkRecRedeem(){
   lkErrClear("lkErrRec");
