@@ -1492,6 +1492,9 @@
       <div id="lkAccNameWrap">
         <label for="lkAccName">Tu nombre (solo para crear tu cuenta)</label>
         <input class="lk-in raw" id="lkAccName" type="text" autocomplete="name" spellcheck="false" placeholder="Tu nombre" />
+        <label class="mt" for="lkAccPhone">Tu WhatsApp (10 dígitos, obligatorio)</label>
+        <input class="lk-in raw" id="lkAccPhone" type="tel" inputmode="numeric" autocomplete="tel" spellcheck="false" placeholder="5512345678" />
+        <p class="lk-hint">Jonathan te da seguimiento por WhatsApp y te ayuda si tienes un problema para entrar.</p>
       </div>
       <label class="mt" for="lkAccEmail">Correo de tu cuenta</label>
       <input class="lk-in raw" id="lkAccEmail" type="email" autocomplete="username" spellcheck="false" placeholder="tucorreo@ejemplo.com" />
@@ -5318,12 +5321,14 @@ async function lkAccRegister(opts){
   lkErrClear("lkErrAcc");
   const tp=$("lkEmailTypo"); if(tp) tp.hidden=true;
   const name=$("lkAccName").value.trim(), email=$("lkAccEmail").value.trim(), pass=$("lkAccPass").value;
+  const phone=$("lkAccPhone").value.replace(/\D/g,"").replace(/^521/,"").replace(/^52/,"");
   if(name.length<2){ lkErr("lkErrAcc", "Escribe tu nombre para crear tu cuenta."); return; }
   if(!/^\S+@\S+\.\S+$/.test(email)){ lkErr("lkErrAcc", "Escribe un correo válido."); return; }
   if(pass.length<6){ lkErr("lkErrAcc", "Tu contraseña debe tener al menos 6 caracteres."); return; }
+  if(!/^[2-9]\d{9}$/.test(phone)){ lkErr("lkErrAcc", "Escribe tu WhatsApp a 10 dígitos (ej. 5512345678): lo usamos para darte seguimiento y ayudarte si tienes un problema para entrar."); $("lkAccPhone").focus(); return; }
   const btn=$("lkAccRegister"); btn.disabled=true; btn.textContent="Creando tu cuenta…";
   try{
-    const args={name:name, email:email, password:pass, deviceId:lkDeviceId()};
+    const args={name:name, email:email, password:pass, phone:phone, deviceId:lkDeviceId()};
     if(opts && opts.emailTypoConfirmed) args.emailTypoConfirmed=true;
     const d=await nsAction("registerVademecumAccount", args);
     if(!lkHandleRegisterResult(d, email))
