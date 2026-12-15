@@ -1503,6 +1503,7 @@
       <button class="lk-go" id="lkAccLogin">Iniciar sesión</button>
       <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccForgot" type="button">¿Olvidaste tu contraseña?</button></div>
       <button class="lk-go" id="lkAccRegister">Crear cuenta — prueba gratis</button>
+      <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccGoRegister" type="button" hidden>¿No tienes cuenta? Crear mi cuenta</button><button class="lk-link" id="lkAccGoLogin" type="button" hidden>Ya tengo cuenta: iniciar sesión</button></div>
       <div class="lk-err" id="lkErrAcc" role="alert"></div>
       <div class="lk-confirm" id="lkEmailTypo" hidden>
         <p id="lkEmailTypoMsg">¿Quisiste decir otro correo?</p>
@@ -4677,14 +4678,21 @@ function lkAccMode(reg){
   $("lkAccLogin").hidden=reg;
   $("lkAccForgot").hidden=reg;
   $("lkAccRegister").hidden=!reg;
+  const gr=$("lkAccGoRegister"); if(gr) gr.hidden=reg;
+  const gl=$("lkAccGoLogin"); if(gl) gl.hidden=!reg;
   const dl=$("lkDeviceLimit"); if(dl) dl.hidden=true;
   const tp=$("lkEmailTypo"); if(tp) tp.hidden=true;
   lkErrClear("lkErrAcc");
   lkShowView("lkViewAcc");
-  const f=$(reg? "lkAccName" : "lkAccEmail"); if(f) f.focus();
+  const lk=$("lockscreen"); if(lk) lk.scrollTop=0;
+  if(!window.matchMedia || !matchMedia("(pointer:coarse)").matches){
+    const f=$(reg? "lkAccName" : "lkAccEmail"); if(f) f.focus();
+  }
 }
 $("lkMenuLogin").addEventListener("click", ()=> lkAccMode(false));
 $("lkMenuRegister").addEventListener("click", ()=> lkAccMode(true));
+$("lkAccGoRegister").addEventListener("click", ()=> lkAccMode(true));
+$("lkAccGoLogin").addEventListener("click", ()=> lkAccMode(false));
 $("lkMenuMemb").addEventListener("click", ()=> lkShowView("lkViewMemb"));
 $("lkMenuInvite").addEventListener("click", ()=>{
   /* Texto viejo sin token ni código VD no es un intento válido: se
@@ -6749,6 +6757,6 @@ renderFichas();
   document.addEventListener(t, function(e){ e.preventDefault(); }, {passive:false});
 });
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>if('serviceWorker' in navigator){var lkSwReloaded=false,lkSwHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(lkSwReloaded||!lkSwHad)return;lkSwReloaded=true;try{if(sessionStorage.getItem('lkSwV34'))return;sessionStorage.setItem('lkSwV34','1')}catch(e){}location.reload()});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){r.update().catch(function(){});document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(){})})}</script>
 </body>
 </html>

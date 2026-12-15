@@ -1,42 +1,34 @@
-/* SAFP-NS — service worker: la app vive en el teléfono, sin internet.
-   Cache-first: todo el paquete se guarda en la primera visita y de ahí en
-   adelante se sirve desde el dispositivo. Subir VERSION en cada despliegue
-   con cambios para refrescar el caché de forma limpia. */
-const VERSION = "vademecum-ns-v33";
-const ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-180.png",
-];
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
-  );
+/* SAFP-NS — service worker v34.
+   HTML (navegación/index): red primero para que el formulario de registro
+   siempre sea el vigente (el cache-first dejaba instalaciones viejas sin
+   el campo de WhatsApp en Android/iOS); sin internet cae al caché.
+   Resto de assets: caché primero. */
+const VERSION = "vademecum-ns-v34";
+const ASSETS = ["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./icon-180.png"];
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
-
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
   if (req.method !== "GET") return;
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((cache) => cache.put(req, copy)).catch(() => {});
-        return res;
-      }).catch(() => caches.match("./index.html"));
-    })
-  );
+  const url = new URL(req.url);
+  const isHtml = req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");
+  if (isHtml) {
+    e.respondWith(fetch(req).then(res => {
+      const copy = res.clone();
+      caches.open(VERSION).then(c => c.put("./index.html", copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match("./index.html")));
+    return;
+  }
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+    const copy = res.clone();
+    caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {});
+    return res;
+  })));
 });
