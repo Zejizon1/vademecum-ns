@@ -826,6 +826,9 @@
 #lockscreen .lk-plan-one { color:#ffe9a8; }
 .lk-disc-msg { font-size:.82rem; font-weight:700; line-height:1.35; margin-top:.4rem; }
 #lockscreen .lk-disc-msg { color:#ffe9a8; }
+.lk-cancel-sub { width:100%; margin-top:.7rem; border:2px solid rgba(255,255,255,.65); background:transparent; color:#fff; border-radius:11px; padding:.7rem .6rem; font-weight:900; font-size:.98rem; min-height:3rem; }
+.lk-cancel-sub[hidden] { display:none; }
+#lockscreen .lk-confirm .lk-no { color:#fff; border-color:rgba(255,255,255,.55); }
 .lk-legal { margin-top:.6rem; }
 .lk-legal summary { font-weight:800; font-size:.8rem; cursor:pointer; }
 #lockscreen .lk-legal summary { color:#f3cdd2; }
@@ -1522,6 +1525,9 @@
       <div class="lk-disc-msg" id="lkDiscMsg"></div>
       <button class="lk-go" id="lkSubscribe">Pagar suscripción mensual</button>
       <p class="lk-hint" id="lkPriceNotice"></p>
+      <button class="lk-cancel-sub" id="lkCancelSub" type="button" hidden>Cancelar suscripción</button>
+      <div id="lkCancelConfirm"></div>
+      <div class="lk-disc-msg" id="lkCancelMsg" aria-live="polite"></div>
       <details class="lk-legal"><summary>Términos de la membresía</summary><pre id="lkLegalTxt"></pre></details>
       <p class="lk-hint">Tu tarjeta se registra EN Mercado Pago; esta app nunca la ve. Al caer tu pago, tu acceso se renueva solo: cierra y reabre la app.</p>
     </div>
@@ -5206,11 +5212,65 @@ function lkPaintPlanAreas(){
   }
   const lt=$("lkLegalTxt"); if(lt && m && m.legalText) lt.textContent=m.legalText;
 }
+/* ORIGEN REAL del acceso (crítico, 15 Dic 2026): «subscribed»
+   solo NO significa que pagó en Mercado Pago — un regalo o una
+   invitación también pueden venir marcados así, y decir «ACTIVA
+   (Mercado Pago)» a quien no pagó es falso. Manda el origen que
+   envía el servidor (origin y afines): regalo/invitación, prueba
+   o pago. Sin origen del servidor, texto NEUTRO («Acceso activo
+   hasta…») sin atribuir a Mercado Pago. Una suscripción con pago
+   pendiente se dice «Pago pendiente», nunca activa. */
+function lkNormTxt(v){
+  return String(v==null? "" : v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+}
+function lkMembInfo(m){
+  if(!m) return {kind:"neutro", label:"", cancellable:false};
+  const originRaw=m.origin||m.accessOrigin||m.source||m.accessType||m.type||"";
+  const origin=lkNormTxt(originRaw);
+  const status=lkNormTxt(m.membershipStatus||m.subscriptionStatus||m.status||"");
+  const payStatus=lkNormTxt(m.paymentStatus||"");
+  const originLabel=(typeof m.originLabel==="string" && m.originLabel.trim())? m.originLabel.trim()
+    : (typeof m.originText==="string" && m.originText.trim())? m.originText.trim() : "";
+  const isGift=/regalo|gift|cortesia|invit|invite|manual|otorgad|beca|gratuito/.test(origin)
+    || /regalo|gift|cortesia|invit/.test(status);
+  const isTrial=/prueba|trial/.test(origin) || /prueba|trial/.test(status);
+  const isPaidOrigin=/mercado|mercadopago|\bmp\b|pago|paid|payment|pagada|pagado/.test(origin);
+  const isPending=m.pending===true || m.paymentPending===true
+    || /pendiente|pending|en_proceso|en proceso|processing/.test(status)
+    || /pendiente|pending|en_proceso|en proceso|processing/.test(payStatus)
+    || /pendiente|pending/.test(origin);
+  const isCancelled=/cancel/.test(status);
+  if(isPending) return {kind:"pendiente", label:"Pago pendiente", cancellable:false, originLabel:originLabel};
+  if(isGift) return {kind:"regalo", label:originLabel||(/invit/.test(origin+status)? "Invitación" : /cortesia/.test(origin)? "Cortesía" : "Regalo"), cancellable:false, originLabel:originLabel};
+  if(isTrial) return {kind:"prueba", label:originLabel||"Prueba", cancellable:false, originLabel:originLabel};
+  if(isCancelled) return {kind:"cancelada", label:"Cancelada", cancellable:false, paid:isPaidOrigin, originLabel:originLabel};
+  if(isPaidOrigin && m.subscribed) return {kind:"pago", label:"Pago Mercado Pago", cancellable:true, originLabel:originLabel};
+  if(originRaw || originLabel)
+    return {kind:"origen", label:originLabel||String(originRaw), cancellable:!!m.subscribed, originLabel:originLabel};
+  /* Sin origen del servidor: neutro, jamás Mercado Pago. El botón
+     de cancelar sí se ofrece si el servidor marca suscripción:
+     si no hubiera nada que cancelar, el servidor lo dirá. */
+  if(m.subscribed) return {kind:"neutro", label:"", cancellable:true, originLabel:""};
+  return {kind:"sin", label:"", cancellable:false, originLabel:""};
+}
+function lkMembExpTxt(m, L){
+  const exp=(m && m.expiresAt) || (L && L.expiresAt) || "";
+  const ms=Date.parse(exp||"");
+  return isFinite(ms)? lkFmtFecha(ms) : "—";
+}
 function lkMembStatLine(){
   const m=lkMembCache(); if(!m) return "";
+  const info=lkMembInfo(m);
+  const expTxt=lkMembExpTxt(m, lkLicense());
   let s="";
-  if(m.membershipStatus==="cancelada") s="Tu membresía está cancelada: no se renovará; tu acceso vence el "+lkFmtFecha(Date.parse(m.expiresAt||""))+".";
-  else if(m.subscribed) s="Membresía activa (Mercado Pago) · acceso hasta el "+lkFmtFecha(Date.parse(m.expiresAt||""))+".";
+  if(info.kind==="pendiente") s="Pago pendiente: tu suscripción aún no está activa · acceso actual hasta el "+expTxt+".";
+  else if(info.kind==="regalo") s="Origen: "+info.label+" · acceso hasta el "+expTxt+". No es una suscripción de Mercado Pago: no se te cobra ni se renueva sola.";
+  else if(info.kind==="prueba") s="Origen: "+info.label+" · acceso hasta el "+expTxt+". Aún no es una suscripción de Mercado Pago: no se te cobra.";
+  else if(info.kind==="cancelada") s="Tu membresía está cancelada: no se renovará; tu acceso vence el "+expTxt+".";
+  else if(info.kind==="pago") s="Membresía activa (Mercado Pago) · acceso hasta el "+expTxt+".";
+  else if(info.kind==="origen") s="Origen: "+info.label+" · acceso hasta el "+expTxt+".";
+  else if(info.kind==="neutro") s="Acceso activo hasta el "+expTxt+".";
+  else s="Sin suscripción registrada · acceso hasta el "+expTxt+".";
   /* Motivo de pago (pase adversarial): si el último pago fue
      rechazado, quedó en proceso o fue devuelto, el servidor lo
      dice en palabras claras y aquí se muestra tal cual. */
@@ -5219,6 +5279,15 @@ function lkMembStatLine(){
 }
 function lkMembPaint(){
   const ms=$("lkMembStat"); if(ms) ms.textContent=lkMembStatLine();
+  /* «Cancelar suscripción» visible en Mi membresía solo si hay
+     suscripción cancelable según el origen del servidor (pago, o
+     suscripción sin origen declarado): a quien tiene regalo,
+     prueba o pago pendiente no se le ofrece cancelar algo que
+     no tiene. Con la confirmación abierta no se repinta. */
+  const cb=$("lkCancelSub"), cz=$("lkCancelConfirm");
+  if(cb && !(cz && cz.innerHTML)){
+    cb.hidden=!lkMembInfo(lkMembCache()).cancellable;
+  }
 }
 let lkMembBusy=false;
 async function lkMembFetch(){
@@ -5228,7 +5297,7 @@ async function lkMembFetch(){
   try{
     const d=await nsAction("getMyMembership", {license:L.license, deviceId:lkDeviceId()});
     if(d && d.ok){
-      store.set("membership", {membershipStatus:d.membershipStatus||null, subscribed:!!d.subscribed, origin:d.origin||null, planKey:d.planKey||null, expiresAt:d.expiresAt||null, planName:d.planName||null, price:(typeof d.price==="number")? d.price : null, founder:!!d.founder, allowedPlanKey:d.allowedPlanKey||null, legalText:d.legalText||null, pendingPriceChange:d.pendingPriceChange||null, paymentIssue:d.paymentIssue||null, amount:(typeof d.amount==="number")? d.amount : null, discountPercent:d.discountPercent||0, discountPaymentsLeft:(d.discountPaymentsLeft===undefined? null : d.discountPaymentsLeft), fetchedAt:Date.now()});
+      store.set("membership", {membershipStatus:d.membershipStatus||null, subscribed:!!d.subscribed, origin:d.origin||null, accessOrigin:d.accessOrigin||null, source:d.source||null, accessType:d.accessType||null, originLabel:d.originLabel||null, originText:d.originText||null, subscriptionStatus:d.subscriptionStatus||null, paymentStatus:d.paymentStatus||null, pending:(d.pending===true), paymentPending:(d.paymentPending===true), originAt:d.originAt||d.startedAt||d.grantedAt||null, planKey:d.planKey||null, expiresAt:d.expiresAt||null, planName:d.planName||null, price:(typeof d.price==="number")? d.price : null, founder:!!d.founder, allowedPlanKey:d.allowedPlanKey||null, legalText:d.legalText||null, pendingPriceChange:d.pendingPriceChange||null, paymentIssue:d.paymentIssue||null, amount:(typeof d.amount==="number")? d.amount : null, discountPercent:d.discountPercent||0, discountPaymentsLeft:(d.discountPaymentsLeft===undefined? null : d.discountPaymentsLeft), fetchedAt:Date.now()});
       if(d.expiresAt){
         const srvExp=Date.parse(d.expiresAt);
         const locExp=Date.parse(L.expiresAt||"");
@@ -5288,6 +5357,14 @@ async function lkSubscribe(){
   } else lkErr("lkErrAct", r.error);
   btn.disabled=false; btn.textContent=lkSubscribeLabel();
 }
+/* Cancelación real contra el backend de NutriSong+: la acción
+   existente es cancelMyVademecumMembership (verificada en vivo:
+   con licencia inválida responde error de licencia, no «acción no
+   encontrada»). Si algún día el servidor dejara de exponerla
+   (404 / acción no encontrada), se dice claro que aún no está
+   disponible y que le escriba a Jonathan: nunca se finge una
+   cancelación que el servidor no confirmó. */
+const LK_CANCEL_UNAVAILABLE="Cancelar desde la app aún no está disponible: escríbele a Jonathan y te la cancela él. Tu suscripción sigue como está, no se canceló nada.";
 async function lkDoCancelMembership(){
   const L=lkLicense();
   if(!L || !L.license) return {ok:false, error:"No hay licencia activa en este dispositivo."};
@@ -5297,14 +5374,67 @@ async function lkDoCancelMembership(){
       const m=lkMembCache() || {};
       m.membershipStatus="cancelada"; if(d.expiresAt) m.expiresAt=d.expiresAt;
       store.set("membership", m);
-      return {ok:true};
+      if(d.expiresAt && isFinite(Date.parse(d.expiresAt))){
+        L.expiresAt=d.expiresAt; store.set("license", L);
+      }
+      return {ok:true, expiresAt:d.expiresAt||null, message:d.message||d.mensaje||null};
     }
-    return {ok:false, error:(d && d.error) || "No se pudo cancelar la membresía."};
+    const err=(d && d.error) || "";
+    if(/acción no encontrada|accion no encontrada|not found|no disponible/i.test(err))
+      return {ok:false, error:LK_CANCEL_UNAVAILABLE};
+    return {ok:false, error:err || "No se pudo cancelar la suscripción. Inténtalo de nuevo."};
   }catch(e){
+    if(e && e.srv && (e.status===404 || /acción no encontrada|accion no encontrada|not found/i.test(e.message||"")))
+      return {ok:false, error:LK_CANCEL_UNAVAILABLE};
     return {ok:false, error:(e && e.srv)? e.message : "Cancelar necesita internet. Conéctate y vuelve a intentarlo."};
   }
 }
+/* Mensaje tras cancelar: la fecha hasta la que conserva el acceso
+   solo se afirma si el servidor la devolvió (expiresAt/mensaje). */
+function lkCancelSuccessText(r){
+  if(r && r.message) return r.message;
+  const exp=(r && r.expiresAt)? Date.parse(r.expiresAt) : NaN;
+  if(isFinite(exp)) return "Suscripción cancelada. Conservas tu acceso hasta el "+lkFmtFecha(exp)+"; después ya no se renovará ni se te cobrará.";
+  return "Suscripción cancelada. Ya no se renovará ni se te cobrará.";
+}
+/* Confirmación en dos toques, compartida por Mi membresía
+   (candado) y Perfil: el primer toque solo abre la pregunta con
+   la consecuencia; el segundo («Sí, cancelar suscripción»)
+   llama al servidor. «No, volver» no toca nada. */
+function lkWireCancelSub(btn, zone, onDone){
+  if(!btn || !zone) return;
+  btn.addEventListener("click", ()=>{
+    const L=lkLicense();
+    const expTxt=(L && L.expiresAt)? lkFmtFecha(Date.parse(L.expiresAt)) : "—";
+    btn.hidden=true;
+    zone.innerHTML=`<div class="lk-confirm">
+      <p>Cancelar tu suscripción de SAFP-NS: <b>conservas tu acceso hasta el ${expTxt}</b>; después ya no se renovará ni se cobrará. Tus registros guardados en este teléfono no se borran y puedes volver a suscribirte cuando quieras.</p>
+      <div class="lk-row">
+        <button class="lk-no" type="button" data-cancel-no>No, volver</button>
+        <button class="lk-yes" type="button" data-cancel-yes>Sí, cancelar suscripción</button>
+      </div>
+      <span class="acc-note" data-cancel-msg></span>
+    </div>`;
+    const no=zone.querySelector("[data-cancel-no]"), yes=zone.querySelector("[data-cancel-yes]"), ms=zone.querySelector("[data-cancel-msg]");
+    no.addEventListener("click", ()=>{ zone.innerHTML=""; btn.hidden=false; });
+    yes.addEventListener("click", async ()=>{
+      yes.disabled=true; no.disabled=true; yes.textContent="Cancelando…";
+      const r=await lkDoCancelMembership();
+      if(r.ok){
+        zone.innerHTML=""; btn.hidden=true;
+        if(onDone) onDone(r);
+      } else {
+        yes.disabled=false; no.disabled=false; yes.textContent="Sí, cancelar suscripción";
+        if(ms) ms.textContent=r.error;
+      }
+    });
+  });
+}
 $("lkSubscribe").addEventListener("click", lkSubscribe);
+lkWireCancelSub($("lkCancelSub"), $("lkCancelConfirm"), (r)=>{
+  const ms=$("lkCancelMsg"); if(ms) ms.textContent=lkCancelSuccessText(r);
+  lkMembPaint(); lkPaintMembPanel();
+});
 $("lkDiscCode").addEventListener("input", e=>{ e.target.value=e.target.value.toUpperCase(); lkDiscLock=null; const dm=$("lkDiscMsg"); if(dm) dm.textContent=""; });
 $("lkDiscCheck").addEventListener("click", async ()=>{
   const code=$("lkDiscCode").value.trim().toUpperCase();
@@ -5347,7 +5477,7 @@ function lkRenderAccess(){
   if(lkLicValid()){
     const L=lkLicense();
     const rv=(typeof L.revalidateDays==="number" && L.revalidateDays>0)? L.revalidateDays : 7;
-    html=`<p><b>Acceso activo hasta el ${lkFmtFecha(Date.parse(L.expiresAt))}</b> — viene de una invitación activada en línea. Se revalida solo cada ${rv} días cuando hay internet; sin conexión, tu acceso guardado manda hasta esa fecha.</p>`;
+    html=`<p><b>Acceso activo hasta el ${lkFmtFecha(Date.parse(L.expiresAt))}</b>. Se revalida solo cada ${rv} días cuando hay internet; sin conexión, tu acceso guardado manda hasta esa fecha.</p>`;
     html+="<div id=\"accMemb\"></div>";
     bs=`<button id="accLockBtn">Cerrar sesión</button>
         <button id="accCloseBtn">Cerrar</button>`;
@@ -5400,47 +5530,48 @@ function lkPaintMembPanel(){
   const box=$("accMemb"); if(!box) return;
   const m=lkMembCache();
   const L=lkLicense();
-  const expTxt=(L && L.expiresAt)? lkFmtFecha(Date.parse(L.expiresAt)) : "—";
+  const info=lkMembInfo(m);
+  const expTxt=lkMembExpTxt(m, L);
+  const esc=v=>String(v).replace(/</g,"&lt;");
+  const originAt=(m && m.originAt && isFinite(Date.parse(m.originAt)))? ` desde el ${lkFmtFecha(Date.parse(m.originAt))}` : "";
   let head="", body="";
-  if(m && m.subscribed && m.membershipStatus==="cancelada"){
+  if(info.kind==="pendiente"){
+    head=`<p><b>Mi membresía: Pago pendiente</b> — tu suscripción aún no está activa. Tu acceso actual sigue hasta el ${expTxt}.</p>`;
+    body=`<p class="acc-note">Cuando Mercado Pago confirme tu pago, la suscripción se activa sola. Si aún no pagaste, complétalo aquí (solo la mensualidad de SAFP-NS):</p>`+lkSubscribeBlockHtml("acc");
+  } else if(info.kind==="regalo"){
+    head=`<p><b>Mi membresía: ${esc(info.label)}</b>${originAt} — acceso hasta el ${expTxt}. No es una suscripción de Mercado Pago: no se te cobra ni se renueva sola.</p>`;
+    body=`<p class="acc-note">Si quieres seguir después de esa fecha, suscríbete (solo la mensualidad de SAFP-NS):</p>`+lkSubscribeBlockHtml("acc");
+  } else if(info.kind==="prueba"){
+    head=`<p><b>Mi membresía: ${esc(info.label)}</b>${originAt} — acceso hasta el ${expTxt}. Aún no es una suscripción de Mercado Pago: no se te cobra, y si no te suscribes vence ese día.</p>`;
+    body=lkSubscribeBlockHtml("acc");
+  } else if(info.kind==="cancelada"){
     head=`<p><b>Mi membresía: CANCELADA</b> — tu acceso vence el ${expTxt} y ya no se renovará.</p>`;
-    body=`<p class="acc-note">¿Quieres reactivarla? Suscríbete de nuevo (solo la mensualidad de SAFP-NS):</p>`+lkSubscribeBlockHtml("acc");
-  } else if(m && m.subscribed){
-    head=`<p><b>Mi membresía: ACTIVA</b> (Mercado Pago) — se renueva sola con cada pago · acceso hasta el ${expTxt}.</p>`;
-    body=`${(m.pendingPriceChange)? `<p class="acc-note"><b>Aviso:</b> tu mensualidad cambiará a $${m.pendingPriceChange.amount} MXN a partir del ${lkFmtFecha(Date.parse(m.pendingPriceChange.effectiveAt))}. Hasta entonces se te cobra lo de siempre.</p>` : ""}
-      <button class="acc-copy" id="accMembCancel">Cancelar membresía</button>
+    body=`<span id="accMembMsg" class="acc-note"></span><p class="acc-note">¿Quieres reactivarla? Suscríbete de nuevo (solo la mensualidad de SAFP-NS):</p>`+lkSubscribeBlockHtml("acc");
+  } else if(info.kind==="pago" || info.kind==="neutro" || (info.kind==="origen" && info.cancellable)){
+    head=(info.kind==="pago")
+      ? `<p><b>Mi membresía: ACTIVA</b> (Mercado Pago) — se renueva sola con cada pago · acceso hasta el ${expTxt}.</p>`
+      : (info.kind==="origen")
+        ? `<p><b>Mi membresía: ${esc(info.label)}</b>${originAt} — acceso hasta el ${expTxt}.</p>`
+        : `<p><b>Acceso activo hasta el ${expTxt}.</b></p>`;
+    body=`${(m && m.pendingPriceChange)? `<p class="acc-note"><b>Aviso:</b> tu mensualidad cambiará a $${m.pendingPriceChange.amount} MXN a partir del ${lkFmtFecha(Date.parse(m.pendingPriceChange.effectiveAt))}. Hasta entonces se te cobra lo de siempre.</p>` : ""}
+      <button class="acc-copy" id="accMembCancel">Cancelar suscripción</button>
       <span id="accMembMsg" class="acc-note"></span>
       <div id="accMembConfirm"></div>
       ${(m && m.legalText)? `<details class="lk-legal"><summary>Términos de la membresía</summary><pre>${m.legalText.replace(/</g,"&lt;")}</pre></details>` : ""}`;
+  } else if(info.kind==="origen"){
+    head=`<p><b>Mi membresía: ${esc(info.label)}</b>${originAt} — acceso hasta el ${expTxt}.</p>`;
+    body=lkSubscribeBlockHtml("acc");
   } else {
-    head=`<p><b>Mi membresía:</b> sin suscripción — tu acceso actual (hasta el ${expTxt}) viene de una invitación o de tu prueba. Suscríbete y se renovará solo cada mes (solo la mensualidad de esta app):</p>`;
+    head=`<p><b>Acceso activo hasta el ${expTxt}</b> — sin suscripción registrada. Suscríbete y se renovará solo cada mes (solo la mensualidad de esta app):</p>`;
     body=lkSubscribeBlockHtml("acc");
   }
   if(m && m.paymentIssue) head+=`<p class="acc-note"><b>Aviso de pago:</b> ${m.paymentIssue.replace(/</g,"&lt;")}</p>`;
   box.innerHTML=`<div class="acc-memb">${head}${body}</div>`;
   lkWireSubscribeBlock("acc", (msg)=>{ const ms=$("accMembMsg"); if(ms) ms.textContent=msg; });
-  const cb=$("accMembCancel");
-  if(cb) cb.addEventListener("click", ()=>{
-    /* Confirmación reforzada (mismo estándar que NS+): la
-       consecuencia con su fecha y dos botones explícitos. Un solo
-       toque NO cancela nada. */
-    const zone=$("accMembConfirm"); if(!zone) return;
-    cb.hidden=true;
-    zone.innerHTML=`<div class="lk-confirm">
-      <p>Cancelar tu membresía de SAFP-NS: <b>conservas tu acceso hasta el ${expTxt}</b>; después ya no se renovará ni se cobrará. Tus registros guardados en este teléfono no se borran y puedes volver a suscribirte cuando quieras.</p>
-      <div class="lk-row">
-        <button class="lk-no" id="accMembCancelNo" type="button">No, volver</button>
-        <button class="lk-yes" id="accMembCancelYes" type="button">Sí, cancelar</button>
-      </div>
-      <span id="accMembCancelMsg" class="acc-note"></span>
-    </div>`;
-    $("accMembCancelNo").addEventListener("click", ()=>{ zone.innerHTML=""; cb.hidden=false; });
-    $("accMembCancelYes").addEventListener("click", async ()=>{
-      const yes=$("accMembCancelYes"); yes.disabled=true; yes.textContent="Cancelando…";
-      const r=await lkDoCancelMembership();
-      if(r.ok){ lkPaintMembPanel(); lkMembPaint(); }
-      else { yes.disabled=false; yes.textContent="Sí, cancelar"; const ms=$("accMembCancelMsg"); if(ms) ms.textContent=r.error; }
-    });
+  lkWireCancelSub($("accMembCancel"), $("accMembConfirm"), (r)=>{
+    lkPaintMembPanel(); lkMembPaint();
+    const ms=$("accMembMsg"); if(ms) ms.textContent=lkCancelSuccessText(r);
+    const lm=$("lkCancelMsg"); if(lm) lm.textContent=lkCancelSuccessText(r);
   });
 }
 /* Bloque de suscripción del panel de llave: SOLO la mensualidad
