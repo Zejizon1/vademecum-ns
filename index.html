@@ -961,6 +961,8 @@
   @keyframes lkShine{0%,55%{transform:translateX(-220%) skewX(-20deg);} 85%,100%{transform:translateX(320%) skewX(-20deg);}}
   #lockscreen .lk-go:disabled::after{animation:none;}
   #lockscreen .lk-hint{color:#e9cdd2;}
+  #lockscreen .lk-confirm{background:rgba(10,2,5,.42); border-color:rgba(240,205,126,.65); color:#fff;}
+  #lockscreen .lk-confirm[hidden]{display:none;}
   #lockscreen .lk-link{
     border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.3); color:#fff;
     border-radius:999px; padding:.55rem 1.15rem; text-decoration:none; opacity:1;
@@ -1496,7 +1498,12 @@
       <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccForgot" type="button">¿Olvidaste tu contraseña?</button></div>
       <button class="lk-go" id="lkAccRegister">Crear cuenta — 3 días de prueba gratis</button>
       <div class="lk-err" id="lkErrAcc" role="alert"></div>
-      <p class="lk-hint">Tu cuenta queda ligada a tu correo y a este dispositivo.</p>
+      <div class="lk-confirm" id="lkDeviceLimit" hidden>
+        <p id="lkDeviceLimitMsg">Tu cuenta ya alcanzó el límite de sesiones abiertas. Puedes cerrar las sesiones viejas y entrar aquí con tu mismo correo y contraseña; tu acceso y tu vigencia no cambian.</p>
+        <button class="lk-go" id="lkCloseSessions" type="button">Cerrar sesiones viejas y entrar aquí</button>
+        <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkDeviceLimitCancel" type="button">Ahora no</button></div>
+      </div>
+      <p class="lk-hint">Tu cuenta es tu llave: entra con tu correo y contraseña en cualquier teléfono. Si llegas al límite de sesiones abiertas, podrás cerrar las viejas y entrar aquí.</p>
     </div>
     <div class="lk-owner"><button class="lk-link" data-lkback>← Volver</button></div>
   </div>
@@ -1554,7 +1561,7 @@
       <button class="lk-go" id="lkRecGo">Recuperar mi acceso</button>
       <div class="lk-err" id="lkErrRec" role="alert"></div>
     </div>
-    <p class="lk-hint" style="width:100%;max-width:400px">Aquí no llega ningún correo de recuperación: el código RC te lo genera Jonathan desde su panel de NutriSong+ (Accesos → código de recuperación) y vence en 72 horas. Si escribes una contraseña nueva, úsala de ahí en adelante para iniciar sesión; déjala vacía si solo quieres recuperar tu acceso en este teléfono. Si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta» para tu prueba de 3 días.</p>
+    <p class="lk-hint" style="width:100%;max-width:400px">Aquí no llega ningún correo de recuperación: el código RC te lo genera Jonathan desde su panel de NutriSong+ (Accesos → código de recuperación) y vence en 72 horas. Si escribes una contraseña nueva, úsala de ahí en adelante para iniciar sesión; déjala vacía si solo quieres recuperar tu acceso. Tu código RC funciona en cualquier teléfono, sin marcar ningún dispositivo nuevo. Si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta» para tu prueba de 3 días.</p>
     <div class="lk-owner"><button class="lk-link" data-lkback>← Volver</button></div>
   </div>
 
@@ -4632,6 +4639,7 @@ function lkAccMode(reg){
   $("lkAccLogin").hidden=reg;
   $("lkAccForgot").hidden=reg;
   $("lkAccRegister").hidden=!reg;
+  const dl=$("lkDeviceLimit"); if(dl) dl.hidden=true;
   lkErrClear("lkErrAcc");
   lkShowView("lkViewAcc");
   const f=$(reg? "lkAccName" : "lkAccEmail"); if(f) f.focus();
@@ -4872,8 +4880,10 @@ async function nsAction(action, args){
   const r=await fetch(NS_ACTIONS_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action:action, args:args})});
   let j=null; try{ j=await r.json(); }catch(e){}
   if(!r.ok){
-    const err=new Error((j && j.error) || "El servidor no pudo completar la solicitud. Inténtalo de nuevo.");
-    err.srv=true;
+    const data=(j && j.data) || null;
+    const err=new Error((j && j.error) || (data && data.error) || "El servidor no pudo completar la solicitud. Inténtalo de nuevo.");
+    err.srv=true; err.status=r.status; err.data=data;
+    err.code=(j && (j.code || j.errorCode)) || (data && (data.code || data.errorCode || data.status)) || "";
     throw err;
   }
   return (j && j.data) || {};
@@ -4964,8 +4974,8 @@ async function lkRevalidate(){
       lkLock();
       lkErr("lkErrAct", "Tu acceso venció"+(isFinite(exp)? " el "+lkFmtFecha(exp) : "")+". Suscríbete abajo para renovarlo o pide un código nuevo a quien te compartió el acceso.");
     }
-    /* Otro estado (invalida, otro_dispositivo, sin_configurar): no se
-       bloquea; la licencia guardada manda hasta su expiresAt. */
+    /* Cualquier otro estado: no se bloquea; la licencia guardada
+       manda hasta su expiresAt. */
   }catch(e){
     /* Red caída o servidor sin responder: la licencia guardada manda
        hasta su expiresAt (fin de gracia), sin bloquear. */
@@ -5025,9 +5035,13 @@ $("lkActivate").addEventListener("click", lkActivate);
 
 /* ---------- Cuenta del servidor: la puerta de entrada (8 Dic 2026) ----------
    La app gana inicio de sesión con CUENTAS del servidor de NS+
-   (correo + contraseña). Al registrarse, la persona recibe su
-   PRUEBA de 3 días (una sola por correo y por dispositivo) y su
-   licencia queda ligada a su CUENTA y a ESTE dispositivo. Vencida
+   (correo + contraseña): la cuenta es la llave y entra en
+   cualquier teléfono, hasta el límite de sesiones que configure
+   el servidor. Al registrarse, la persona recibe su PRUEBA de
+   3 días. Si el servidor responde limite_dispositivos, la app
+   ofrece cerrar las sesiones viejas y reintenta el login con
+   closeOtherSessions=true (campo aditivo: solo se manda en ese
+   reintento, tras la señal del servidor nuevo). Vencida
    la prueba/suscripción, la cuenta entra en
    modo «solo membresía»: el candado queda, con «Mi membresía»
    visible para suscribirse; al caer el pago, la validación recoge
@@ -5047,24 +5061,52 @@ function lkEnterWithServerLicense(d, okMsg){
     lkErr("lkErrAct", "Tu acceso venció el "+lkFmtFecha(expMs)+". Suscríbete en «Mi membresía» aquí abajo y al caer tu pago entras solo.");
   }
 }
-async function lkAccLogin(){
+function lkIsDeviceLimit(x){
+  if(!x) return false;
+  const code=String(x.code || x.errorCode || x.status || "").toLowerCase();
+  if(/limite_dispositivos|limite.*dispositivo|device_limit|too_many_devices|max_devices|limite_sesiones|too_many_sessions/.test(code)) return true;
+  const msg=String(x.error || x.message || "");
+  return /l[ií]mite[^.]*\b(dispositivos?|sesiones)\b|demasiados dispositivos|too many (devices|sessions)|device limit/i.test(msg);
+}
+function lkShowDeviceLimit(x){
+  const box=$("lkDeviceLimit"), msg=$("lkDeviceLimitMsg");
+  const lim=x && (x.limit || x.maxDevices || x.deviceLimit || x.maxSessions);
+  if(msg) msg.textContent="Tu cuenta ya alcanzó el límite de sesiones abiertas"+(lim? " ("+lim+")" : "")+". Puedes cerrar las sesiones viejas y entrar aquí con tu mismo correo y contraseña; tu acceso y tu vigencia no cambian.";
+  lkErrClear("lkErrAcc");
+  if(box){ box.hidden=false; const b=$("lkCloseSessions"); if(b) b.focus(); }
+}
+async function lkAccLogin(closeOtherSessions){
+  const closeOthers=closeOtherSessions===true;
   lkErrClear("lkErrAcc");
   const email=$("lkAccEmail").value.trim(), pass=$("lkAccPass").value;
   if(!/^\S+@\S+\.\S+$/.test(email)){ lkErr("lkErrAcc", "Escribe el correo de tu cuenta."); return; }
   if(!pass){ lkErr("lkErrAcc", "Escribe tu contraseña."); return; }
-  const btn=$("lkAccLogin"); btn.disabled=true; btn.textContent="Entrando…";
+  const btn=$("lkAccLogin"), cbtn=$("lkCloseSessions");
+  btn.disabled=true; btn.textContent=closeOthers? "Cerrando sesiones viejas…" : "Entrando…";
+  if(cbtn){ cbtn.disabled=true; if(closeOthers) cbtn.textContent="Cerrando sesiones viejas…"; }
   try{
-    const d=await nsAction("loginVademecumAccount", {email:email, password:pass, deviceId:lkDeviceId()});
-    if(d && d.ok && d.license){ lkEnterWithServerLicense(d, "Sesión iniciada con tu cuenta."); }
-    else {
+    const args={email:email, password:pass, deviceId:lkDeviceId()};
+    if(closeOthers) args.closeOtherSessions=true;
+    const d=await nsAction("loginVademecumAccount", args);
+    if(d && d.ok && d.license){
+      const dl=$("lkDeviceLimit"); if(dl) dl.hidden=true;
+      lkEnterWithServerLicense(d, closeOthers? "Sesiones viejas cerradas: ya entraste aquí con tu cuenta." : "Sesión iniciada con tu cuenta.");
+    } else if(lkIsDeviceLimit(d)){
+      lkShowDeviceLimit(d);
+    } else {
       const msg=(d && d.error) || "No se pudo iniciar sesión. Revisa tu correo y contraseña.";
-      lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : msg);
+      lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : (closeOthers? "No se pudieron cerrar las sesiones viejas. "+msg : msg));
     }
   }catch(e){
-    const msg=(e && e.srv)? e.message : "Iniciar sesión necesita internet. Conéctate y vuelve a intentarlo.";
-    lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : msg);
+    if(lkIsDeviceLimit(e) || lkIsDeviceLimit(e && e.data)){
+      lkShowDeviceLimit((e && e.data) || e);
+    } else {
+      const msg=(e && e.srv)? e.message : "Iniciar sesión necesita internet. Conéctate y vuelve a intentarlo.";
+      lkErr("lkErrAcc", /incorrect/i.test(msg)? msg+" Si olvidaste tu contraseña, toca «¿Olvidaste tu contraseña?» aquí arriba; si nunca creaste cuenta con ese correo, vuelve y toca «Crear mi cuenta»." : (closeOthers && e && e.srv? "No se pudieron cerrar las sesiones viejas. "+msg : msg));
+    }
   }
   btn.disabled=false; btn.textContent="Iniciar sesión";
+  if(cbtn){ cbtn.disabled=false; cbtn.textContent="Cerrar sesiones viejas y entrar aquí"; }
 }
 async function lkAccRegister(){
   lkErrClear("lkErrAcc");
@@ -5095,7 +5137,7 @@ async function lkRecRedeem(){
     const d=await nsAction("redeemVademecumRecoveryCode", args);
     if(d && d.ok && d.license){
       store.set("invitation", null);
-      lkEnterWithServerLicense(d, d.newDevice? "Acceso recuperado: tu licencia se mudó a este dispositivo." : "Acceso recuperado en tu dispositivo.");
+      lkEnterWithServerLicense(d, "Acceso recuperado. Tu cuenta entra en cualquier teléfono con tu correo y contraseña.");
     }
     else lkErr("lkErrRec", (d && d.error) || "Ese código de recuperación no funcionó. Revisa el correo y el código.");
   }catch(e){
@@ -5103,7 +5145,12 @@ async function lkRecRedeem(){
   }
   btn.disabled=false; btn.textContent="Recuperar mi acceso";
 }
-$("lkAccLogin").addEventListener("click", lkAccLogin);
+$("lkAccLogin").addEventListener("click", ()=> lkAccLogin(false));
+$("lkCloseSessions").addEventListener("click", ()=> lkAccLogin(true));
+$("lkDeviceLimitCancel").addEventListener("click", ()=>{
+  $("lkDeviceLimit").hidden=true;
+  lkErr("lkErrAcc", "No se cerró ninguna sesión. Cuando quieras entrar aquí, inicia sesión de nuevo y toca «Cerrar sesiones viejas y entrar aquí».");
+});
 $("lkAccRegister").addEventListener("click", lkAccRegister);
 $("lkRecGo").addEventListener("click", lkRecRedeem);
 $("lkRecCode").addEventListener("input", e=>{ e.target.value=e.target.value.toUpperCase(); });
