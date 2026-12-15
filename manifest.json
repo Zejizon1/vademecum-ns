@@ -1,7 +1,7 @@
 {
-  "name": "VademeCum-NS — Calculadora de dosis",
-  "short_name": "VademeCum-NS",
-  "description": "Calculadora de dosis, bolos e infusiones — Tabla de Fármacos 2026. Funciona sin internet: todo vive en el teléfono.",
+  "name": "SAFP-NS — Sistema de Apoyo Farmacológico Prehospitalario",
+  "short_name": "SAFP-NS",
+  "description": "Sistema de Apoyo Farmacológico Prehospitalario: calculadora de dosis, bolos e infusiones — Tabla de Fármacos 2026. Funciona sin internet: todo vive en el teléfono.",
   "lang": "es",
   "display": "standalone",
   "orientation": "portrait",
