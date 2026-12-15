@@ -1525,6 +1525,9 @@
       <input class="lk-in raw" id="lkEmailConfirmEmail" type="email" autocomplete="username" spellcheck="false" placeholder="tucorreo@ejemplo.com" />
       <label class="mt" for="lkEmailCode">Código de 6 dígitos</label>
       <input class="lk-in pin" id="lkEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" />
+      <label class="mt" for="lkEmailPass">Tu contraseña</label>
+      <input class="lk-in raw" id="lkEmailPass" type="password" autocomplete="current-password" placeholder="La que creaste al registrarte" />
+      <p class="lk-hint">El código solo no inicia sesión: necesitas también tu contraseña.</p>
       <button class="lk-go" id="lkEmailConfirmGo" type="button">Confirmar mi correo</button>
       <div class="lk-err" id="lkErrEmailConfirm" role="alert"></div>
       <button class="lk-cancel-sub" id="lkEmailResend" type="button">Reenviar código</button>
@@ -5201,12 +5204,14 @@ function lkHandleEmailConfirmed(d, email){
 async function lkConfirmEmailCode(){
   const email=($("lkEmailConfirmEmail").value.trim() || lkEmailPendingState.email);
   const code=$("lkEmailCode").value.trim();
+  const pass=$("lkEmailPass").value;
   lkErrClear("lkErrEmailConfirm");
   if(!/^\S+@\S+\.\S+$/.test(email)){ lkErr("lkErrEmailConfirm", "Escribe el correo de tu cuenta."); return; }
   if(!/^\d{6}$/.test(code)){ lkErr("lkErrEmailConfirm", "Escribe el código de 6 dígitos que te llegó a tu correo."); return; }
+  if(!pass){ lkErr("lkErrEmailConfirm", "Escribe también tu contraseña: el código solo no inicia sesión."); $("lkEmailPass").focus(); return; }
   const btn=$("lkEmailConfirmGo"); btn.disabled=true; btn.textContent="Confirmando…";
   try{
-    const d=await nsAction("confirmEmail", {email:email, code:code, deviceId:lkDeviceId()});
+    const d=await nsAction("confirmEmail", {email:email, code:code, password:pass, deviceId:lkDeviceId()});
     if(!lkHandleEmailConfirmed(d, email))
       lkErr("lkErrEmailConfirm", (d && d.error) || "Ese código no funcionó. Revisa que sea el más reciente o toca «Reenviar código».");
   }catch(e){
@@ -5223,7 +5228,9 @@ async function lkResendEmailCode(){
   const btn=$("lkEmailResend"); btn.disabled=true; btn.textContent="Reenviando…";
   try{
     const d=await nsAction("resendEmailConfirmation", {email:email});
-    if(d && d.emailStatus){
+    if(d && d.emailStatus==="limite"){
+      lkErr("lkErrEmailConfirm", d.error || "Espera un minuto antes de pedir otro código.");
+    } else if(d && d.emailStatus){
       lkShowEmailConfirm(email, d.emailStatus,
         d.emailStatus==="enviado"? "Código reenviado. Revisa tu correo: puede tardar un minuto." : (d.error||""));
     } else if(d && d.ok){
@@ -5244,20 +5251,13 @@ function lkEmailConfirmFailed(email, msg){
   lkShowEmailConfirm(email, "", "");
   lkErr("lkErrEmailConfirm", msg+" Puedes escribir tu código de 6 dígitos aquí o tocar «Reenviar código».");
 }
-async function lkConfirmEmailFromUrl(token, email){
-  const st=$("lkLicStat");
-  if(st && !lkLicValid()) st.textContent="Confirmando tu correo…";
-  try{
-    const args={token:token, deviceId:lkDeviceId()};
-    if(email) args.email=email;
-    const d=await nsAction("confirmEmail", args);
-    if(lkHandleEmailConfirmed(d, email || (d && d.email) || "")) return;
-    lkEmailConfirmFailed(email, (d && d.error) || "Ese link de confirmación no funcionó: puede que ya venció.");
-  }catch(e){
-    const p=e && e.data;
-    if(p && lkHandleEmailConfirmed(p, email || p.email || "")) return;
-    lkEmailConfirmFailed(email, (e && e.srv)? e.message : "Confirmar tu correo necesita internet. Conéctate y vuelve a abrir el link.");
-  }
+function lkConfirmEmailFromUrl(token, email){
+  /* El link solo NO confirma ni inicia sesión (15 Dic 2026): se pide
+     el código de 6 dígitos del mismo correo + la contraseña. */
+  void token;
+  if(lkLicValid()){ toast("Tu correo ya está confirmado."); return; }
+  lkLock();
+  lkShowEmailConfirm(email, "enviado", "Escribe tu código de 6 dígitos y tu contraseña para confirmar tu correo y entrar.");
 }
 async function lkAccLogin(closeOtherSessions){
   const closeOthers=closeOtherSessions===true;
