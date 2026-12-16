@@ -762,6 +762,74 @@
   .sridrug .sd-tag{font-size:.68rem; font-weight:800; color:var(--warn); margin-top:.15rem; line-height:1.3;}
   body.sol .perfilgrid button{border-width:2.5px;}
 
+  /* ===== SRI · distribución compacta para celular (v48) =====
+     Los recuadros comparten ancho en rejillas de dos columnas: perfiles,
+     fases cerradas y fármacos ya no ocupan una fila completa cada uno.
+     La fase abierta se despliega a todo el ancho para leer/tocar cómodo. */
+  #paso7 .ptit{margin-bottom:.24rem;}
+  #paso7 .ptit small{font-size:.68rem; line-height:1.2;}
+  #paso7 .sri-perfil{margin-bottom:.42rem;}
+  #paso7 .sri-perfil-t{margin-bottom:.24rem;}
+  #paso7 .perfilgrid{gap:.32rem;}
+  #paso7 .perfilgrid button{
+    min-height:44px; padding:.36rem .48rem; border-radius:10px;
+    font-size:.8rem; line-height:1.12;
+  }
+  #paso7 .perfilgrid button.wide{display:flex; align-items:center; gap:.45rem;}
+  #paso7 .perfilgrid button.wide small{display:inline; margin:0; font-size:.66rem;}
+  #paso7 .sri-src{font-size:.62rem; line-height:1.25; margin-top:.26rem;}
+  #paso7 #sriFases{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.35rem; align-items:start;
+  }
+  #paso7 .fase{margin:0; min-width:0;}
+  #paso7 .fase.open{grid-column:1 / -1;}
+  #paso7 .fasehead{
+    height:100%; min-height:54px; gap:.42rem;
+    padding:.42rem .48rem; border-radius:13px;
+  }
+  #paso7 .fasehead .fnum{width:28px; height:28px; font-size:.92rem;}
+  #paso7 .fasehead .fn{font-size:.88rem; line-height:1.08; overflow-wrap:break-word;}
+  #paso7 .fasehead .fs{font-size:.66rem; line-height:1.1; margin-top:.08rem;}
+  #paso7 .fasehead .fchev{font-size:.8rem;}
+  #paso7 .fasedrugs{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.35rem; padding:.35rem 0 .05rem;
+  }
+  #paso7 .sd-group{grid-column:1 / -1; margin:.12rem 0 0;}
+  #paso7 .sridrug{
+    min-height:54px; justify-content:center;
+    padding:.42rem .5rem; border-radius:11px;
+  }
+  #paso7 .sridrug .sd-n{font-size:.9rem; line-height:1.1; overflow-wrap:break-word;}
+  #paso7 .sridrug .sd-p{font-size:.66rem; line-height:1.15;}
+  #paso7 .sridrug .sd-tag{font-size:.62rem; line-height:1.2;}
+  #paso7 .sri-tubo{margin-top:.55rem; padding-top:.45rem;}
+  #paso7 .sri-tubo h3{margin-bottom:.12rem; font-size:.94rem;}
+  #paso7 .sri-tubo .hint{font-size:.66rem; line-height:1.28; margin-top:.22rem;}
+  #paso7 .sri-tubo > .campo{margin-top:.35rem !important; padding:.38rem .5rem;}
+  #paso7 .sri-tubo .campo label{font-size:.64rem; margin-bottom:.14rem;}
+  #paso7 .sri-tubo .seg button{min-height:40px; padding:.3rem .2rem;}
+  #paso7 .sri-fields{gap:.35rem; margin-top:.35rem;}
+  #paso7 .sri-fields .campo{padding:.38rem .42rem;}
+  #paso7 .sri-fields .campo .fila{gap:.25rem; padding:.12rem .35rem;}
+  #paso7 .sri-fields .campo input{font-size:1rem;}
+  #paso7 .tubegrid{
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:.35rem; margin-top:.4rem;
+  }
+  #paso7 .tubegrid .mini-res{padding:.32rem .25rem;}
+  #paso7 .tubegrid .mini-res .v{font-size:1rem;}
+  #paso7 .tubegrid .mini-res .l{font-size:.58rem; line-height:1.15;}
+  @media (max-width:380px){
+    #paso7 .perfilgrid button{font-size:.76rem; padding-inline:.42rem;}
+    #paso7 .fasehead .fn{font-size:.82rem;}
+    #paso7 .sridrug .sd-n{font-size:.86rem;}
+  }
+  @media (min-width:700px){
+    #paso7 .fasedrugs{grid-template-columns:repeat(4,minmax(0,1fr));}
+  }
+
   /* ===== CANDADO DE ACCESO =====
      Pantalla de bloqueo a pantalla completa, en el mismo vino de la app
      (sigue las variables, así que el modo sol también la tiñe). Sin un
@@ -4956,7 +5024,7 @@ function sriFaseDrugsHtml(f){
 function renderSRI(){
   syncSriInputs();
   $("sriFases").innerHTML = sriFasesActuales().map((f,i)=>`
-    <div class="fase">
+    <div class="fase${i===sriOpen?" open":""}">
       <button class="fasehead" data-fase="${i}" aria-expanded="${i===sriOpen}"><span class="fnum">${i+1}</span><span class="ftx"><span class="fn">${f.n}</span><span class="fs">${f.sub}</span></span><span class="fchev">${i===sriOpen?"▾":"▸"}</span></button>
       ${i===sriOpen? `<div class="fasedrugs">${sriFaseDrugsHtml(f)}</div>` : ""}
     </div>`).join("");
@@ -7357,7 +7425,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=47;
+var APP_VER=48;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
