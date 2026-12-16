@@ -1456,6 +1456,31 @@
   body.sol #esencial .e-l .ic{color:var(--vino);}
   body.sol .tag.bolo{background:#e7f2e9;}
   body.sol .tag.inf{background:#e3ecfa; color:#20509e;}
+
+  /* ===== v36 RESULTADO COMPACTO: barra fija, detalle desplegable =====
+     La ventana roja ya no invade: cifra + instrucción + Administrado
+     en una barra; fórmula, mosaicos, sustitución y nota viven en
+     «Ver detalle» y solo ocupan pantalla si Jonathan los abre. */
+  #resultado{padding:.45rem .55rem .4rem; text-align:left; border-radius:14px;}
+  .res-bar{display:flex; align-items:center; gap:.6rem;}
+  .res-cifra{flex:1 1 auto; min-width:0;}
+  #resBig{font-size:clamp(1.55rem,6.4vw,2.1rem); line-height:1.02;}
+  #resSub{font-size:.8rem; line-height:1.25; margin-top:.12rem; font-weight:700;}
+  #btnAdmin{flex:0 1 40%; width:auto; margin-top:0; padding:.55rem .5rem; font-size:.82rem; line-height:1.2; border-radius:11px;}
+  #btnAdmin .ic{width:17px;height:17px;}
+  #sustToggle{display:block; margin:.18rem auto 0; min-height:1.5rem; font-size:.74rem;}
+  .res-detalle{display:none; border-top:1px solid rgba(255,255,255,.28); margin-top:.3rem; padding-top:.45rem;}
+  #resultado.showSust .res-detalle{display:block;}
+  .res-detalle .formulabox{margin:0 0 .45rem;}
+  #resultado .sust{display:block; font-size:.78rem; text-align:left; margin-top:.4rem;}
+  #resNota{font-size:.78rem; margin-top:.4rem;}
+  #resTiles{margin-top:0;}
+  #resTiles .mini-res{padding:.3rem .45rem;}
+  #resTiles .mini-res .v{font-size:1.15rem;}
+  /* Aviso de nueva versión (actualización automática segura) */
+  #swUpdate{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(4.9rem + env(safe-area-inset-bottom)); z-index:90;
+    background:#221612; color:#fff; border:1.5px solid rgba(240,205,126,.6); border-radius:99px; padding:.55rem .9rem;
+    font-weight:800; font-size:.82rem; max-width:min(94vw,460px); text-align:center; box-shadow:0 10px 26px rgba(0,0,0,.4); cursor:pointer;}
 </style>
 </head>
 <body>
@@ -1705,11 +1730,6 @@
       <button class="nx" id="notaX" aria-label="Cerrar nota">✕</button>
     </div>
     <div class="alerta" id="alerta"></div>
-    <div class="formulabox">
-      <div class="fl"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-.18em; margin-right:.3rem;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/></svg>Fórmula aplicada</div>
-      <div class="ff" id="fTxt">—</div>
-      <div class="fi" id="fInd">—</div>
-    </div>
     <div id="esencial" hidden></div>
     <div id="catBloque">
       <button class="catbtn" id="catBtn" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7 7"/><path d="M11 11l6.5 6.5a2.1 2.1 0 0 1-3 3L8 14"/><path d="M14 4l6 6"/><path d="M17 3l4 4"/></svg>Catéter usado <span style="font-weight:600; color:var(--ink2)">(opcional)</span><span class="csel" id="catSelTxt"></span></button>
@@ -1720,16 +1740,27 @@
     </div>
     <div class="calcgrid" id="campos"></div>
     <div id="resultado">
-      <div id="resBig">—</div>
-      <div id="resSub"></div>
-      <div id="resTiles">
-        <div class="mini-res"><div class="v" id="tileGt">—</div><div class="l" id="tileGtL">Gotas/min</div></div>
-        <div class="mini-res"><div class="v" id="tileMicro">—</div><div class="l" id="tileMicroL">Microgotas/min</div></div>
+      <div class="res-bar">
+        <div class="res-cifra">
+          <div id="resBig">—</div>
+          <div id="resSub"></div>
+        </div>
+        <button id="btnAdmin" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Administrado — registrar hora</button>
       </div>
-      <div class="sust" id="sust"></div>
-      <button id="sustToggle" aria-expanded="false">Ver sustitución</button>
-      <div id="resNota"></div>
-      <button id="btnAdmin" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Administrado — registrar hora</button>
+      <button id="sustToggle" aria-expanded="false">Ver detalle ▾</button>
+      <div class="res-detalle">
+      <div class="formulabox">
+        <div class="fl"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-.18em; margin-right:.3rem;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/></svg>Fórmula aplicada</div>
+        <div class="ff" id="fTxt">—</div>
+        <div class="fi" id="fInd">—</div>
+      </div>
+        <div id="resTiles">
+          <div class="mini-res"><div class="v" id="tileGt">—</div><div class="l" id="tileGtL">Gotas/min</div></div>
+          <div class="mini-res"><div class="v" id="tileMicro">—</div><div class="l" id="tileMicroL">Microgotas/min</div></div>
+        </div>
+        <div class="sust" id="sust"></div>
+        <div id="resNota"></div>
+      </div>
       <div id="adminOk" aria-live="polite"></div>
     </div>
   </section>
@@ -3113,7 +3144,8 @@ function openCalc(){
   bindFactor();
   bindPres();
   bindLiq();
-  $("resultado").classList.remove("over"); setRes._on=false;
+  $("resultado").classList.remove("over","showSust"); setRes._on=false;
+  $("sustToggle").textContent="Ver detalle ▾"; $("sustToggle").setAttribute("aria-expanded","false");
   /* El catéter es opcional y vive en el cálculo: se ofrece en bolos,
      infusiones y líquidos; no en duración ni en dosis de referencia. */
   $("catBloque").style.display = (MODO.tipo==="duracion"||MODO.tipo==="ref") ? "none" : "";
@@ -3732,10 +3764,10 @@ $("clDiscard").addEventListener("click", ()=>{
 });
 $("clCancel").addEventListener("click", ()=>{ $("closeModal").hidden=true; });
 
-/* La sustitución del héroe vive colapsada: un toque la muestra. */
+/* El detalle del resultado vive colapsado: un toque lo muestra. */
 $("sustToggle").addEventListener("click", ()=>{
   const open=$("resultado").classList.toggle("showSust");
-  $("sustToggle").textContent = open? "Ocultar sustitución" : "Ver sustitución";
+  $("sustToggle").textContent = open? "Ocultar detalle ▴" : "Ver detalle ▾";
   $("sustToggle").setAttribute("aria-expanded", open? "true":"false");
 });
 
@@ -6764,6 +6796,58 @@ renderFichas();
   document.addEventListener(t, function(e){ e.preventDefault(); }, {passive:false});
 });
 </script>
-<script>if('serviceWorker' in navigator){var lkSwReloaded=false,lkSwHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(lkSwReloaded||!lkSwHad)return;lkSwReloaded=true;try{if(sessionStorage.getItem('lkSwV34'))return;sessionStorage.setItem('lkSwV34','1')}catch(e){}location.reload()});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){r.update().catch(function(){});document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(){})})}</script>
+<script>
+/* Actualización automática SIN cerrar la app: busca versión nueva al
+   abrir, al volver a primer plano, al recuperar internet y cada 60 s.
+   Cuando entra, avisa y recarga sola SOLO en momento seguro (menú,
+   sin caso activo, sin modal y sin estar escribiendo); si Jonathan
+   está en un cálculo/caso, deja un aviso tocable y recarga en cuanto
+   vuelva al menú o cierre el caso. Guardia anti-bucle de 60 s. */
+if('serviceWorker' in navigator){
+  var swHad=!!navigator.serviceWorker.controller, swReloading=false, swPending=false;
+  function swBanner(txt){
+    var b=document.getElementById('swUpdate');
+    if(!b){ b=document.createElement('button'); b.id='swUpdate'; b.type='button';
+      b.addEventListener('click',function(){ swReloadNow(); }); document.body.appendChild(b); }
+    b.textContent=txt; b.hidden=false; return b;
+  }
+  function swSafe(){
+    var menu=document.querySelector('#paso0.on');
+    var casebar=document.getElementById('casebar');
+    var casoActivo=casebar && !casebar.hidden;
+    var modal=document.querySelector('.hrmodal:not([hidden])');
+    var ae=document.activeElement;
+    var escribiendo=ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');
+    return !!menu && !casoActivo && !modal && !escribiendo;
+  }
+  function swReloadNow(){
+    if(swReloading) return; swReloading=true;
+    try{ sessionStorage.setItem('lkSwReloadAt',String(Date.now())); }catch(e){}
+    swBanner('Nueva versión disponible · recargando…');
+    setTimeout(function(){ location.reload(); },900);
+  }
+  function swTryApply(){
+    if(!swPending||swReloading) return;
+    var last=0; try{ last=+sessionStorage.getItem('lkSwReloadAt')||0; }catch(e){}
+    if(Date.now()-last<60000){ setTimeout(swTryApply,65000-(Date.now()-last)); return; }
+    if(swSafe()) swReloadNow();
+    else { swBanner('Nueva versión lista · se aplica al volver al menú (toca para actualizar ahora)'); setTimeout(swTryApply,4000); }
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!swHad){ swHad=true; return; }
+    swPending=true; swTryApply();
+  });
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').then(function(r){
+      function check(){ r.update().catch(function(){}); }
+      check();
+      document.addEventListener('visibilitychange',function(){ if(!document.hidden){ check(); swTryApply(); } });
+      window.addEventListener('focus',check);
+      window.addEventListener('online',check);
+      setInterval(check,60000);
+    }).catch(function(){});
+  });
+}
+</script>
 </body>
 </html>
