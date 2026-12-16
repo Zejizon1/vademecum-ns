@@ -5541,6 +5541,7 @@ async function lkLoadTrialCfg(){
 }
 lkLoadTrialCfg();
 function lkGrantLicense(expMs){
+  store.set("pendingReferral", null);
   store.set("access", {tipo:"licencia", exp:expMs});
   lkRefreshFoot(); lkLicStat();
   const lk=$("lockscreen");
@@ -5944,6 +5945,8 @@ async function lkAccRegister(opts){
   try{
     const args={name:name, email:email, password:pass, phone:phone, deviceId:lkDeviceId()};
     if(opts && opts.emailTypoConfirmed) args.emailTypoConfirmed=true;
+    const lkPendRef=store.get("pendingReferral",null);
+    if(lkPendRef && lkPendRef.code && lkPendRef.product==="vademecum") args.referralCode=lkPendRef.code;
     const d=await nsAction("registerVademecumAccount", args);
     if(d && (d.ok || lkIsEmailPending(d))){ lkSaveCredential(email, pass, name); store.set("profileLocal",{name:name,phone:phone,email:email}); }
     if(!lkHandleRegisterResult(d, email))
@@ -6312,10 +6315,12 @@ try{
   if(q.get("link")) lkFillFromText(q.get("link"));
   if(q.get("token")) $("lkToken").value=q.get("token");
   if(q.get("codigo")) $("lkVdCode").value=q.get("codigo").toUpperCase();
+  const lkRef=(q.get("ref")||"").trim().slice(0,80);
+  if(/^[A-Za-z0-9_-]{4,80}$/.test(lkRef)) store.set("pendingReferral",{code:lkRef,product:"vademecum",at:Date.now()});
   lkUrlToken=$("lkToken").value.trim();
   lkUrlCode=$("lkVdCode").value.trim().toUpperCase();
-  if(q.has("token")||q.has("codigo")||q.has("link")||q.has("confirmar_correo")||q.has("email")){
-    ["token","codigo","link","confirmar_correo","email"].forEach(k=> q.delete(k));
+  if(q.has("token")||q.has("codigo")||q.has("link")||q.has("confirmar_correo")||q.has("email")||q.has("ref")){
+    ["token","codigo","link","confirmar_correo","email","ref"].forEach(k=> q.delete(k));
     const rest=q.toString();
     try{ history.replaceState(null, "", location.pathname+(rest? "?"+rest : "")+location.hash); }catch(e){}
   }
@@ -6329,7 +6334,7 @@ function lkRenderAccess(){
     const L=lkLicense();
     const rv=(typeof L.revalidateDays==="number" && L.revalidateDays>0)? L.revalidateDays : 7;
     html=`<p><b>Acceso activo hasta el ${lkFmtFecha(Date.parse(L.expiresAt))}</b>. Se revalida solo cada ${rv} días cuando hay internet; sin conexión, tu acceso guardado manda hasta esa fecha.</p>`;
-    html+="<div id=\"accProfile\"></div><div id=\"accMemb\"></div>";
+    html+="<div id=\"accProfile\"></div><div id=\"accMemb\"></div><div id=\"accInvite\"></div>";
     bs=`<button id="accLockBtn">Cerrar sesión</button>
         <button id="accCloseBtn">Cerrar</button>`;
   } else {
@@ -6368,12 +6373,14 @@ function lkRenderAccess(){
     store.set("license", null);
     store.set("invitation", null);
     store.set("membership", null);
+    store.set("referralCache", null);
     lkRefreshFoot();
     lkLock();
   });
   $("accCloseBtn").addEventListener("click", ()=>{ $("accessModal").hidden=true; });
   if($("accProfile")) lkPaintProfile();
   if($("accMemb")){ lkPaintMembPanel(); lkMembFetch(); }
+  if($("accInvite") && typeof lkPaintInvite==="function") lkPaintInvite();
 }
 /* «Mi membresía» del consumidor dentro del panel de llave: estado,
    vencimiento, suscribirse (su link de MP del plan elegido) y
@@ -7897,6 +7904,126 @@ var APP_VER=50;
       btn.disabled=false;btn.textContent="Confirmar cambio de correo";
     });
   };
+})();
+</script>
+<style id="invitar-colegas">
+.acc-invite{border:1px solid var(--linea,#ddd);border-radius:16px;padding:.85rem;margin:.7rem 0;background:var(--panel2,transparent)}
+.acc-invite h3{margin:0 0 .5rem;font-size:1rem}
+.acc-invite .acc-copy{min-height:48px}
+.acc-invite .inv-row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.acc-invite .inv-link{width:100%;box-sizing:border-box;margin-top:.55rem;padding:.6rem;border:1.5px solid var(--linea,#ddd);border-radius:11px;background:var(--panel);color:var(--ink);font-size:.85rem}
+.acc-invite .inv-msg{font-size:.85rem;line-height:1.45;margin-top:.5rem}
+</style>
+<script>
+/* ============================================================
+   INVITAR O COMPARTIR CON COLEGAS (SAFP-NS, usuario normal)
+   ------------------------------------------------------------
+   Contrato backend (NutriSong+, acción pública con licencia como
+   credencial, igual que getMyVademecumProfile):
+     getMyVademecumReferral {license, deviceId} ->
+     { ok, enabled, shareUrl, code,
+       discount: {active, percent, months, validUntil} | null,
+       stats: {invited, redeemed} | null }
+   - shareUrl: link personal del invitante para ESTE producto
+     (…/vademecum-ns/?ref=<code>). El registro lo atribuye vía
+     referralCode en registerVademecumAccount.
+   - El descuento SOLO se promete si el servidor lo manda activo
+     con porcentaje y meses; la config (porcentaje/meses/vigencia/
+     activo) la define el dueño en su panel, por producto.
+   - Si la acción aún no existe en el servidor, está desactivada
+     o no hay internet: estado honesto «muy pronto», sin link
+     inventado y sin promesa económica.
+   ============================================================ */
+(function(){
+  "use strict";
+  function escI(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function validShareUrl(u){
+    if(typeof u!=="string") return "";
+    try{ var x=new URL(u); return x.protocol==="https:"? x.toString() : ""; }catch(e){ return ""; }
+  }
+  /* Texto para compartir: el descuento entra SOLO con config activa
+     del servidor (percent>0 y months 3 o 6); cualquier otro caso,
+     invitación simple sin promesa económica. */
+  function shareText(d){
+    var url=validShareUrl(d&&d.shareUrl);
+    var disc=d&&d.discount;
+    var base="Te comparto SAFP-NS, la app de apoyo farmacológico prehospitalario que uso en guardia: calculadora de dosis, bolos e infusiones, ACLS, SRI y fichas TUM.";
+    if(disc&&disc.active===true&&typeof disc.percent==="number"&&disc.percent>0&&disc.percent<=90&&(disc.months===3||disc.months===6)){
+      var vig="";
+      var ms=Date.parse(disc.validUntil||"");
+      if(isFinite(ms)&&ms>Date.now()&&typeof lkFmtFecha==="function") vig=" (válido hasta el "+lkFmtFecha(ms)+")";
+      return base+" Con mi link tienes "+disc.percent+"% de descuento en tu mensualidad durante tus primeros "+disc.months+" meses"+vig+": "+url;
+    }
+    return base+" Entra con mi link personal: "+url;
+  }
+  function discountLine(d){
+    var disc=d&&d.discount;
+    if(disc&&disc.active===true&&typeof disc.percent==="number"&&disc.percent>0&&(disc.months===3||disc.months===6)){
+      var vig=""; var ms=Date.parse(disc.validUntil||"");
+      if(isFinite(ms)&&ms>Date.now()&&typeof lkFmtFecha==="function") vig=" · válido hasta el "+lkFmtFecha(ms);
+      return "Tu colega recibe <b>"+escI(disc.percent)+"% de descuento</b> en su mensualidad de SAFP-NS durante sus primeros <b>"+escI(disc.months)+" meses</b>"+escI(vig)+". Se aplica solo a su cuenta, una vez, y no se acumula con otros descuentos.";
+    }
+    return "Comparte tu link personal con tus colegas para que entren a SAFP-NS identificados como invitados tuyos.";
+  }
+  window.lkPaintInvite=function(){
+    var box=document.getElementById("accInvite"); if(!box) return;
+    box.innerHTML='<section class="acc-invite" aria-label="Invitar o compartir con colegas">'
+      +'<h3>Invitar o compartir con colegas</h3>'
+      +'<div class="inv-msg" id="invMsg" role="status" aria-live="polite">Cargando tu link personal…</div>'
+      +'<div id="invBody"></div></section>';
+    var msg=document.getElementById("invMsg"), body=document.getElementById("invBody");
+    function soon(t){
+      msg.textContent=t||"Muy pronto podrás compartir tu link personal con tus colegas desde aquí.";
+      body.innerHTML="";
+    }
+    var L=(typeof lkLicense==="function")?lkLicense():null;
+    if(!L||!L.license){ soon("Inicia sesión para ver tu link personal de invitación."); return; }
+    if(!navigator.onLine){ soon("Tu link personal se carga con internet. Conéctate y vuelve a abrir tu Perfil."); return; }
+    nsAction("getMyVademecumReferral",{license:L.license,deviceId:lkDeviceId()}).then(function(d){
+      var url=validShareUrl(d&&d.shareUrl);
+      if(!d||!d.ok||d.enabled===false||!url){ soon(); return; }
+      msg.innerHTML=discountLine(d);
+      var stats="";
+      if(d.stats&&typeof d.stats.invited==="number")
+        stats='<p class="acc-note">Colegas que entraron con tu link: <b>'+escI(d.stats.invited)+'</b>'
+          +(typeof d.stats.redeemed==="number"?' · con descuento aplicado: <b>'+escI(d.stats.redeemed)+'</b>':'')+'</p>';
+      body.innerHTML='<input class="inv-link" id="invLink" type="text" readonly value="'+escI(url)+'" aria-label="Tu link personal para colegas">'
+        +'<div class="inv-row">'
+        +'<button class="acc-copy" id="invCopy" type="button">Copiar link</button>'
+        +'<button class="acc-copy" id="invShare" type="button">Compartir</button>'
+        +'</div>'
+        +'<button class="acc-copy" id="invWa" type="button">Enviar por WhatsApp</button>'
+        +stats
+        +'<div class="inv-msg" id="invDone" role="status" aria-live="polite"></div>';
+      var done=document.getElementById("invDone");
+      function say(t){ if(done) done.textContent=t; }
+      document.getElementById("invCopy").addEventListener("click",async function(){
+        var inp=document.getElementById("invLink");
+        try{ await navigator.clipboard.writeText(url); say("✓ Link copiado. Pégalo donde quieras."); }
+        catch(e){ inp.focus(); inp.select(); say("Mantén tocado el link y elige Copiar."); }
+      });
+      document.getElementById("invShare").addEventListener("click",async function(){
+        var text=shareText(d);
+        if(navigator.share){
+          try{ await navigator.share({title:"SAFP-NS",text:text}); say(""); }
+          catch(e){ if(e&&e.name!=="AbortError") say("No se pudo abrir el menú de compartir; usa Copiar link o WhatsApp."); }
+        }else{
+          try{ await navigator.clipboard.writeText(text); say("✓ Mensaje copiado, listo para pegar."); }
+          catch(e){ say("Usa Copiar link o Enviar por WhatsApp."); }
+        }
+      });
+      document.getElementById("invWa").addEventListener("click",function(){
+        window.open("https://wa.me/?text="+encodeURIComponent(shareText(d)),"_blank","noopener");
+      });
+    }).catch(function(e){
+      var t=(e&&e.message)||"";
+      if(/acción|accion|desconocida|not found|404|no existe/i.test(t)||(e&&e.status===404)) soon();
+      else if(e&&e.srv) soon("No se pudo cargar tu link personal. Inténtalo de nuevo en un momento.");
+      else soon("Tu link personal se carga con internet. Conéctate y vuelve a abrir tu Perfil.");
+    });
+  };
+  /* Expuesto solo para pruebas locales con cuentas ficticias. */
+  window.__lkInviteShareText=shareText;
 })();
 </script>
 </body>
