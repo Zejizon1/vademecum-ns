@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#57121d" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#57121d" />
@@ -1481,6 +1482,19 @@
   #swUpdate{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(4.9rem + env(safe-area-inset-bottom)); z-index:90;
     background:#221612; color:#fff; border:1.5px solid rgba(240,205,126,.6); border-radius:99px; padding:.55rem .9rem;
     font-weight:800; font-size:.82rem; max-width:min(94vw,460px); text-align:center; box-shadow:0 10px 26px rgba(0,0,0,.4); cursor:pointer;}
+</style>
+
+<style id="v39-native">
+/* v39: sensación de app nativa instalada (Android/iOS) */
+html{height:100dvh}
+body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,a,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tabbar{padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabbar button{min-height:52px}
+input,select,textarea{font-size:max(16px,1em)} /* evita zoom automático iOS al enfocar */
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#netPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9998;background:#57121d;color:#fff;padding:8px 14px;border-radius:999px;font:600 13px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -3747,7 +3761,7 @@ $("savedZone").addEventListener("click", e=>{
 });
 $("casebarBtn").addEventListener("click", ()=>{ renderRegs(); gotoStep(5); });
 /* El «hace X min» y el tiempo del caso se mantienen vivos. */
-setInterval(()=>{ updCaseBar(); if($("paso5").classList.contains("on")) renderRegs(); }, 30000);
+setInterval(()=>{ updCaseBar(); if($("paso5").classList.contains("act")) renderRegs(); }, 30000);
 updRegCount();
 updCaseBar();
 
@@ -6900,7 +6914,7 @@ renderFichas();
    restaurar avisa que se verifique el paciente. Nada sale del equipo. */
 const UI_SNAP_KEY="uiSnap", UI_SNAP_MAX=12*60*60*1000;
 let uiRestoring=false;
-function uiStep(){ for(let i=0;i<=8;i++){ const el=$("paso"+i); if(el&&el.classList.contains("on")) return i; } return 0; }
+function uiStep(){ for(let i=0;i<=8;i++){ const el=$("paso"+i); if(el&&el.classList.contains("act")) return i; } return 0; }
 function saveUiSnap(){
   if(uiRestoring) return;
   try{
@@ -7055,6 +7069,52 @@ if('serviceWorker' in navigator){
     }).catch(function(){});
   });
 }
+</script>
+
+<script>
+/* v39 nativo: standalone, sin-internet, wake-lock en RCP, háptica, gesto pestañas, atajos */
+(function(){
+  var standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  if(standalone)document.documentElement.classList.add("standalone");
+  // Atajos del icono (manifest shortcuts ?tab=calc|acls|fichas)
+  try{var t=new URLSearchParams(location.search).get("tab");
+    if(t&&["calc","acls","sri","regs","fichas"].indexOf(t)>-1){
+      window.addEventListener("load",function(){setTimeout(function(){
+        var b=document.querySelector('[data-tab="'+t+'"]'); if(b)b.click();
+        history.replaceState(null,"",location.pathname);
+      },600);});
+    }}catch(e){}
+  // Aviso sin internet (la app sigue trabajando offline)
+  var pill=null;
+  function net(){ if(navigator.onLine){if(pill)pill.hidden=true;return;}
+    if(!pill){pill=document.createElement("div");pill.id="netPill";pill.textContent="Sin internet · trabajando offline";document.body.appendChild(pill);}
+    pill.hidden=false; }
+  window.addEventListener("online",net);window.addEventListener("offline",net);
+  window.addEventListener("load",net);
+  // Pantalla despierta mientras corre la RCP (ACLS)
+  var wl=null;
+  function wake(){var b=document.getElementById("btnAclsStart");var running=b&&b.disabled;
+    if(running&&!wl&&navigator.wakeLock){navigator.wakeLock.request("screen").then(function(x){wl=x;x.addEventListener("release",function(){wl=null;});}).catch(function(){});}
+    if(!running&&wl){try{wl.release();}catch(e){}wl=null;}}
+  setInterval(wake,3000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)wake();});
+  // Háptica suave al cambiar de pestaña (solo instalada)
+  document.addEventListener("click",function(e){
+    if(standalone&&navigator.vibrate&&e.target.closest&&e.target.closest("#tabbar button")){try{navigator.vibrate(8);}catch(x){}}
+  },true);
+  // Gesto: deslizar sobre la barra inferior cambia de pestaña
+  var sx=null;
+  document.addEventListener("touchstart",function(e){
+    sx=(e.target.closest&&e.target.closest("#tabbar"))?e.touches[0].clientX:null;
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    if(sx==null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
+    if(Math.abs(dx)<60)return;
+    var tabs=[].slice.call(document.querySelectorAll("#tabbar [data-tab]"));
+    var i=tabs.findIndex(function(b){return b.classList.contains("act")||b.getAttribute("aria-selected")==="true";});
+    if(i<0)return;var n=tabs[i+(dx<0?1:-1)];if(n)n.click();
+  },{passive:true});
+})();
 </script>
 </body>
 </html>
