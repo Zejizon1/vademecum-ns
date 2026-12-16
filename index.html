@@ -2502,7 +2502,8 @@ const INTENTS = [
  {id:"goteo",    ic:"droplet", q:"Quiero infundir por gravedad (goteo)",      f:"Medicamento → indicación de infusión → dilución, equipo y peso: gotas/min"},
  {id:"liquidos", ic:"flask",   q:"Líquidos por tiempo (sin fármaco)", f:"Volumen y tiempo → bomba, gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland"},
  {id:"inverso",  ic:"gauge",   q:"Quiero saber qué dosis estoy dando",        f:"Medicamento → dilución → goteo o bomba → peso: la dosis que ya está recibiendo"},
- {id:"duracion", ic:"timer",   q:"Quiero saber cuánto tarda en pasar",        f:"Volumen que falta → bomba o goteo → tiempo que falta y hora en que termina"},
+ {id:"duracion", ic:"timer",   q:"Quiero saber cuánto me va a durar el medicamento", f:"Volumen que queda en la bolsa → velocidad actual → cuánto dura y hora en que se acaba"},
+ {id:"paso",     ic:"clock",   q:"Quiero saber en cuánto tiempo va a pasar",   f:"Volumen que quieres pasar → bomba o goteo → tiempo de paso y hora en que termina"},
  {id:"meds",     ic:"pill",    q:"Quiero consultar un medicamento",          f:"Fichas de los 75 medicamentos: dosis, contraindicaciones, inicio de acción, vía, vida media, duración y mecanismo"}
 ];
 const GRUPOS = {adulto:"Adulto", pediatrico:"Pediátrico", mayor:"Adulto mayor", embarazada:"Embarazada", neonato:"Neonato"};
@@ -2511,6 +2512,7 @@ const S = {peso:0, talla:"", edad:"", sexo:"", intent:null, drug:null, ind:null,
   liqMode:"simple", liqVolU:"mL", liqTimeU:"h", liqVol:"", liqT:"", pkPeso:"", pkScq:"",
   invMode:"bomba", invVel:"", invAmt:"", invVol:"", invKey:"",
   durMode:"bomba", durVol:"", durVel:"",
+  pasoMode:"bomba", pasoVol:"", pasoVel:"",
   cat:null};
 
 /* ---------- Guardado en el dispositivo ----------
@@ -2847,7 +2849,7 @@ function sumPxTxt(){
 }
 $("peso").addEventListener("input", e=>{
   S.peso = parseFloat(e.target.value)||0;
-  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion";
+  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
   sumPxTxt();
 });
 $("talla").addEventListener("input", e=>{ S.talla=e.target.value; sumPxTxt(); });
@@ -2865,7 +2867,7 @@ function vitales(){
 }
 ["tas","tad","fc"].forEach(id=>$(id).addEventListener("input", vitales));
 $("sigPx").addEventListener("click", ()=>{
-  if(S.intent==="liquidos" || S.intent==="duracion"){ openCalc(); }
+  if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso"){ openCalc(); }
   else { renderDrugs(); gotoStep(2); }
 });
 
@@ -2890,10 +2892,10 @@ $("ints").addEventListener("click", e=>{
   /* v25: la séptima tarjeta no es un cálculo — abre Medicamentos. */
   if(b.dataset.int==="meds"){ openMdHome(); return; }
   S.intent = b.dataset.int; S.ind = null;
-  const CORTOS = {bolo:"Bolo", bomba:"Bomba", goteo:"Goteo", liquidos:"Líquidos por tiempo", inverso:"¿Qué dosis doy?", duracion:"Duración"};
+  const CORTOS = {bolo:"Bolo", bomba:"Bomba", goteo:"Goteo", liquidos:"Líquidos por tiempo", inverso:"¿Qué dosis doy?", duracion:"Duración del medicamento", paso:"Tiempo de paso"};
   $("sumInt").innerHTML = "Intención: <b>"+CORTOS[S.intent]+"</b>";
   $("sumPx").disabled = false;
-  if(S.intent==="liquidos" || S.intent==="duracion"){
+  if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso"){
     /* Líquidos y duración no exigen peso para continuar: en Parkland el
        peso se captura en su propio campo, dentro de la misma función. */
     $("sigPx").disabled = false;
@@ -3181,18 +3183,23 @@ function bindInv(){
   });
 }
 function bindDur(){
+  /* v43 · Dos funciones de tiempo INDIVIDUALES, cada una con su
+     propio estado: "duracion" (cuánto dura el medicamento que queda
+     en la bolsa) y "paso" (en cuánto tiempo pasa un volumen elegido).
+     Cambiar valores o modo en una no toca la otra. */
   const seg=$("segDur"); if(!seg) return;
+  const pre = S.intent==="paso" ? "paso" : "dur";
   const save=()=>{
-    const v=$("f_vol"); if(v) S.durVol=v.value;
-    const vel=$("f_vel"); if(vel) S.durVel=vel.value;
+    const v=$("f_vol"); if(v) S[pre+"Vol"]=v.value;
+    const vel=$("f_vel"); if(vel) S[pre+"Vel"]=vel.value;
   };
   ["f_vol","f_vel"].forEach(id=>{ const e=$(id); if(e) e.addEventListener("input", save); });
   seg.addEventListener("click", e=>{
-    const b=e.target.closest("button"); if(!b || b.dataset.dm===S.durMode) return;
+    const b=e.target.closest("button"); if(!b || b.dataset.dm===S[pre+"Mode"]) return;
     save();
-    const vel=parseFloat(S.durVel);
-    if(vel>0 && S.factor>0) S.durVel = b.dataset.dm==="goteo"? String(Math.round(vel*S.factor/60*100)/100) : String(Math.round(vel*60/S.factor*100)/100);
-    S.durMode=b.dataset.dm; openCalc();
+    const vel=parseFloat(S[pre+"Vel"]);
+    if(vel>0 && S.factor>0) S[pre+"Vel"] = b.dataset.dm==="goteo"? String(Math.round(vel*S.factor/60*100)/100) : String(Math.round(vel*60/S.factor*100)/100);
+    S[pre+"Mode"]=b.dataset.dm; openCalc();
   });
 }
 function prepCampos(){
@@ -3205,8 +3212,8 @@ function prepCampos(){
 let MODO = null; // {tipo, formula, indicacion}
 function openCalc(){
   const it = INTENTS.find(x=>x.id===S.intent);
-  $("volverCalc").dataset.goto = (S.intent==="duracion"||S.intent==="liquidos") ? "0":"3";
-  $("volverCalc").textContent = (S.intent==="duracion"||S.intent==="liquidos") ? "← ¿Qué quieres lograr?":"← Indicación";
+  $("volverCalc").dataset.goto = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos") ? "0":"3";
+  $("volverCalc").textContent = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos") ? "← ¿Qué quieres lograr?":"← Indicación";
   if(S.drug && S.presDrug!==S.drug.n){
     /* Al cambiar de fármaco, la presentación vuelve a la de la tabla
        (o a la opción cuya concentración coincide con la de la tabla). */
@@ -3227,25 +3234,36 @@ function openCalc(){
       MODO={tipo:"liquidos", formula:"Bomba (mL/h) = Volumen ÷ Tiempo · Gotas/min = Volumen × Factor de goteo ÷ Tiempo (min) · Microgotas/min = Volumen × 60 ÷ Tiempo (min)", indicacion:"Solo líquidos, sin fármaco: captura volumen y tiempo y la app te da el ritmo ejecutable en bomba, en gotas con tu equipo y en microgotas."};
       html = liqSegHTML() + liqCamposHTML();
     }
-  } else if(S.intent==="duracion"){
-    /* v41 · Flujo real: volumen que falta en la bolsa → cómo va
-       pasando (bomba mL/h o goteo gt/min con su equipo) → tiempo
-       que falta y hora en que termina. Antes solo aceptaba goteo
-       con valores precargados (500 mL a 20 gt/min). */
-    const got=S.durMode==="goteo";
-    MODO={tipo:"duracion", goteo:got,
-      formula: got? "Duración (min) = Volumen que falta × Factor de goteo ÷ Gotas/min · Bomba (mL/h) = Gotas/min × 60 ÷ Factor de goteo"
-                  : "Duración (h) = Volumen que falta ÷ Velocidad de la bomba (mL/h) · Gotas/min = mL/h × Factor de goteo ÷ 60",
-      indicacion:"Captura lo que falta en la bolsa y a qué velocidad va: la tarjeta te dice cuánto falta y a qué hora termina."};
-    html = campo("f_vol","Volumen que falta en la bolsa", S.durVol, "mL")
-      + `<div class="campo" style="grid-column:1/-1"><label>¿Cómo va pasando? — elige</label>
+  } else if(S.intent==="duracion" || S.intent==="paso"){
+    /* v43 · El tiempo de paso son DOS funciones individuales:
+       1) duracion — cuánto va a durar el medicamento: volumen que
+          QUEDA en la bolsa + velocidad actual → tiempo hasta que
+          se acaba y hora en que se acaba.
+       2) paso — en cuánto tiempo va a pasar: volumen que se QUIERE
+          pasar + bomba o goteo → tiempo de paso y hora en que
+          termina de pasar ese volumen.
+       Cada una guarda sus propios valores; no se mezclan. */
+    const esPaso=S.intent==="paso";
+    const pre=esPaso?"paso":"dur";
+    const got=S[pre+"Mode"]==="goteo";
+    const volTxt=esPaso? "Volumen que quieres pasar" : "Volumen que queda en la bolsa";
+    MODO={tipo:S.intent, goteo:got,
+      formula: got? "Tiempo (min) = "+volTxt+" × Factor de goteo ÷ Gotas/min · Bomba (mL/h) = Gotas/min × 60 ÷ Factor de goteo"
+                  : "Tiempo (h) = "+volTxt+" ÷ Velocidad de la bomba (mL/h) · Gotas/min = mL/h × Factor de goteo ÷ 60",
+      indicacion: esPaso
+        ? "Captura el volumen que quieres pasar y a qué velocidad va a pasar: la tarjeta te dice en cuánto tiempo pasa y a qué hora termina."
+        : "Captura lo que queda en la bolsa y a qué velocidad va: la tarjeta te dice cuánto te va a durar el medicamento y a qué hora se acaba."};
+    html = campo("f_vol", volTxt, S[pre+"Vol"], "mL")
+      + `<div class="campo" style="grid-column:1/-1"><label>${esPaso? "¿Cómo va a pasar? — elige" : "¿Cómo va pasando? — elige"}</label>
         <div class="seg" id="segDur">
           <button data-dm="bomba" class="${got?"":"sel"}">En bomba (mL/h)</button>
           <button data-dm="goteo" class="${got?"sel":""}">Por goteo (gt/min)</button>
         </div></div>`
       + (got? segFactor() : "")
-      + campo("f_vel", got? "Goteo actual — cuenta las gotas en 1 min" : "Velocidad actual de la bomba", S.durVel, got? "gt/min" : "mL/h")
-      + `<div class="hint" style="grid-column:1/-1">El volumen es lo que FALTA por pasar, no el total de la bolsa. Si cambias entre bomba y goteo, la velocidad se convierte sola y el tiempo no cambia.</div>`;
+      + campo("f_vel", got? (esPaso? "Goteo al que va a pasar — gt/min" : "Goteo actual — cuenta las gotas en 1 min") : (esPaso? "Velocidad de la bomba" : "Velocidad actual de la bomba"), S[pre+"Vel"], got? "gt/min" : "mL/h")
+      + `<div class="hint" style="grid-column:1/-1">${esPaso
+          ? "Este apartado es solo para saber en cuánto tiempo pasa el volumen que captures. Para saber cuánto dura lo que queda en la bolsa usa la otra función: «Cuánto me va a durar el medicamento»."
+          : "El volumen es lo que QUEDA en la bolsa, no el total con el que empezó. Para saber en cuánto pasa un volumen elegido usa la otra función: «En cuánto tiempo va a pasar»."} Si cambias entre bomba y goteo, la velocidad se convierte sola y el tiempo no cambia.</div>`;
   } else if(!S.ind){
     return;
   } else if(kindsCompatibles() && !kindsCompatibles().includes(S.ind.k)){
@@ -3359,7 +3377,7 @@ function openCalc(){
   $("sustToggle").textContent="Ver detalle ▾"; $("sustToggle").setAttribute("aria-expanded","false");
   /* El catéter es opcional y vive en el cálculo: se ofrece en bolos,
      infusiones y líquidos; no en duración ni en dosis de referencia. */
-  $("catBloque").style.display = (MODO.tipo==="duracion"||MODO.tipo==="ref") ? "none" : "";
+  $("catBloque").style.display = (MODO.tipo==="duracion"||MODO.tipo==="paso"||MODO.tipo==="ref") ? "none" : "";
   /* NOTA RÁPIDA OCASIONAL: al entrar a una infusión se cuenta la visita
      (guardada en el dispositivo) y la nota sale solo 1 de cada 4 veces —
      nunca en cada uso, nunca bloquea y se cierra con un toque. */
@@ -3453,17 +3471,17 @@ function calc(){
       liqAvisoAbierta(mlh, gt, V, Tmin), {gt:fmt(Math.round(gt)), micro:fmt(Math.round(micro)), gtL:"Gotas/min · "+equipoNombre()+" ("+fmt(K)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"});
     return;
   }
-  if(MODO.tipo==="duracion"){
+  if(MODO.tipo==="duracion" || MODO.tipo==="paso"){
     const V=val("f_vol"), vel=val("f_vel"), K=S.factor;
     const f=[];
-    if(!(V>0)) f.push("el volumen que falta");
+    if(!(V>0)) f.push(MODO.tipo==="paso"? "el volumen que quieres pasar" : "el volumen que queda en la bolsa");
     if(!(vel>0)) f.push(MODO.goteo? "el goteo actual (gt/min)" : "la velocidad de la bomba (mL/h)");
     if(MODO.goteo && !(K>0)) f.push("el factor de goteo del equipo");
     if(f.length){ setRes("—","", "Falta capturar: "+f.join(" · "), "", "", null); return; }
     const mlh = MODO.goteo? vel*60/K : vel;
     const gt = mlh*K/60, micro = mlh;
     const min = V/mlh*60;
-    const h=Math.floor(min/60), m=Math.round(min%60);
+    const minRed=Math.round(min), h=Math.floor(minRed/60), m=minRed%60;
     const fin=new Date(Date.now()+min*60000);
     const finTxt=fin.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});
     const velTxt = MODO.goteo
@@ -3473,11 +3491,15 @@ function calc(){
       ? {gt:fmt(mlh), micro:fmt(Math.round(micro)), gtL:"Bomba · mL/h", microL:"Microgotas/min · Microgotero (60 gt/mL)"}
       : {gt:fmt(Math.round(gt)), micro:fmt(Math.round(micro)), gtL:"Gotas/min · "+equipoNombre()+" ("+fmt(K)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"};
     setRes(h>0? (h+" h "+String(m).padStart(2,"0")+" min") : (fmt(min)+" min"), "",
-      "Faltan "+fmt(V)+" mL a "+velTxt+" · termina aprox. a las "+finTxt,
+      MODO.tipo==="paso"
+        ? "Pasan "+fmt(V)+" mL a "+velTxt+" · termina de pasar aprox. a las "+finTxt
+        : "Te quedan "+fmt(V)+" mL a "+velTxt+" · el medicamento se acaba aprox. a las "+finTxt,
       MODO.goteo
         ? `Sustitución: (${fmt(V)} mL × ${fmt(K)} gt/mL) ÷ ${fmt(vel)} gt/min = <b>${fmt(min)} min</b> · Bomba: ${fmt(vel)} × 60 ÷ ${fmt(K)} = <b>${fmt(mlh)} mL/h</b>`
         : `Sustitución: ${fmt(V)} mL ÷ ${fmt(mlh)} mL/h = <b>${fmt(min/60)} h (${fmt(min)} min)</b> · Goteo: ${fmt(mlh)} × ${fmt(K)} ÷ 60 = <b>${fmt(gt)} gt/min</b>`,
-      "Total: "+fmt(min)+" min desde ahora, si la velocidad no cambia.",
+      MODO.tipo==="paso"
+        ? "Tiempo de paso total: "+fmt(min)+" min desde que empieza, si la velocidad no cambia."
+        : "El medicamento dura "+fmt(min)+" min más desde ahora, si la velocidad no cambia.",
       liqAvisoAbierta(mlh, gt, V, min), tiles);
     return;
   }
@@ -4858,7 +4880,7 @@ function syncSriInputs(){
 $("sriPeso").addEventListener("input", e=>{
   S.peso=parseFloat(e.target.value)||0;
   $("peso").value=e.target.value;
-  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion";
+  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
   sumPxTxt(); tuboCalc();
 });
 $("sriTalla").addEventListener("input", e=>{ S.talla=e.target.value; $("talla").value=e.target.value; sumPxTxt(); tuboCalc(); });
@@ -7105,6 +7127,7 @@ function saveUiSnap(){
       liqVol:S.liqVol, liqT:S.liqT, pkPeso:S.pkPeso, pkScq:S.pkScq,
       invMode:S.invMode, invVel:S.invVel, invAmt:S.invAmt, invVol:S.invVol, invKey:S.invKey,
       durMode:S.durMode, durVol:S.durVol, durVel:S.durVel,
+      pasoMode:S.pasoMode, pasoVol:S.pasoVol, pasoVel:S.pasoVel,
       cat:S.cat, campos:campos,
       vit:{tas:$("tas").value,tad:$("tad").value,fc:$("fc").value},
       buscar:$("buscar")?$("buscar").value:""
@@ -7128,6 +7151,7 @@ function restoreUiSnap(){
     S.liqVol=snap.liqVol||""; S.liqT=snap.liqT||"";
     S.pkPeso=snap.pkPeso||""; S.pkScq=snap.pkScq||""; S.cat=snap.cat||null;
     S.durMode=snap.durMode||"bomba"; S.durVol=snap.durVol||""; S.durVel=snap.durVel||"";
+    S.pasoMode=snap.pasoMode||"bomba"; S.pasoVol=snap.pasoVol||""; S.pasoVel=snap.pasoVel||"";
     S.invMode=snap.invMode||"bomba"; S.invVel=snap.invVel||""; S.invAmt=snap.invAmt==null?"":snap.invAmt; S.invVol=snap.invVol==null?"":snap.invVol; S.invKey=snap.invKey||"";
     S.drug=snap.drug?DRUGS.find(d=>d.n===snap.drug)||null:null;
     S.ind=null;
@@ -7141,9 +7165,9 @@ function restoreUiSnap(){
     if(snap.vit){ $("tas").value=snap.vit.tas||""; $("tad").value=snap.vit.tad||""; $("fc").value=snap.vit.fc||""; vitales(); }
     $("segSexo").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x.dataset.s===S.sexo));
     sumPxTxt();
-    const CORTOS={bolo:"Bolo",bomba:"Bomba",goteo:"Goteo",liquidos:"Líquidos por tiempo",inverso:"¿Qué dosis doy?",duracion:"Duración"};
+    const CORTOS={bolo:"Bolo",bomba:"Bomba",goteo:"Goteo",liquidos:"Líquidos por tiempo",inverso:"¿Qué dosis doy?",duracion:"Duración del medicamento", paso:"Tiempo de paso"};
     if(S.intent){ $("sumInt").innerHTML="Intención: <b>"+(CORTOS[S.intent]||S.intent)+"</b>"; $("sumPx").disabled=false; }
-    $("sigPx").disabled=!(S.peso>0)&&S.intent!=="liquidos"&&S.intent!=="duracion";
+    $("sigPx").disabled=!(S.peso>0)&&S.intent!=="liquidos"&&S.intent!=="duracion"&&S.intent!=="paso";
     if(S.drug){ $("sumDrug").innerHTML="Fármaco: <b>"+S.drug.n+"</b>"; $("sumDrug").disabled=false; }
     if(S.ind){ $("sumInd").innerHTML="Indicación: <b>"+S.ind.t+"</b>"; $("sumInd").disabled=false; }
     document.querySelectorAll(".lbtn").forEach(x=>x.classList.toggle("sel",x.dataset.l===S.letra));
@@ -7151,7 +7175,7 @@ function restoreUiSnap(){
     renderCats(); renderDrugs(); if(S.drug) renderInds();
     let step=(typeof snap.step==="number")?snap.step:0;
     if(step===4){
-      if(S.intent==="liquidos"||S.intent==="duracion"||(S.drug&&S.ind)){
+      if(S.intent==="liquidos"||S.intent==="duracion"||S.intent==="paso"||(S.drug&&S.ind)){
         openCalc();
         /* Reponer los valores capturados en los campos del cálculo */
         const campos=snap.campos||{};
