@@ -1505,7 +1505,7 @@
     <button class="lk-opt" id="lkMenuMemb" hidden>Mi membresía<span class="lk-opt-s">Suscribirme o renovar con Mercado Pago</span></button>
     <button class="lk-opt" id="lkMenuInvite">Tengo una invitación<span class="lk-opt-s">Me compartieron un link o un código VD</span></button>
     <button class="lk-opt" id="lkMenuRecover">Recuperar mi acceso<span class="lk-opt-s">Tengo un código de recuperación</span></button>
-    <button class="lk-opt" id="lkMenuInstall" hidden>Instalar app<span class="lk-opt-s">Acceso directo en tu pantalla de inicio</span></button>
+    <button class="lk-opt" id="lkMenuInstall" hidden>Instalar app<span class="lk-opt-s">Entra una vez desde el icono y tu sesión se queda guardada</span></button>
   </div>
 
   <div class="lk-sheet-wrap" id="lkInstallSheet" hidden>
@@ -1519,7 +1519,7 @@
   </div>
 
   <div class="lk-view" id="lkViewAcc" hidden>
-    <div class="lk-card">
+    <form class="lk-card" id="lkAccForm" autocomplete="on">
       <div id="lkAccNameWrap">
         <label for="lkAccName">Tu nombre (solo para crear tu cuenta)</label>
         <input class="lk-in raw" id="lkAccName" type="text" autocomplete="name" spellcheck="false" placeholder="Tu nombre" />
@@ -1528,12 +1528,12 @@
         <p class="lk-hint">Jonathan te da seguimiento por WhatsApp y te ayuda si tienes un problema para entrar.</p>
       </div>
       <label class="mt" for="lkAccEmail">Correo de tu cuenta</label>
-      <input class="lk-in raw" id="lkAccEmail" type="email" autocomplete="username" spellcheck="false" placeholder="tucorreo@ejemplo.com" />
+      <input class="lk-in raw" id="lkAccEmail" name="username" type="email" autocomplete="username" spellcheck="false" placeholder="tucorreo@ejemplo.com" />
       <label class="mt" for="lkAccPass">Contraseña</label>
-      <input class="lk-in raw" id="lkAccPass" type="password" autocomplete="current-password" placeholder="••••••••" />
-      <button class="lk-go" id="lkAccLogin">Iniciar sesión</button>
+      <input class="lk-in raw" id="lkAccPass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+      <button class="lk-go" id="lkAccLogin" type="submit">Iniciar sesión</button>
       <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccForgot" type="button">¿Olvidaste tu contraseña?</button></div>
-      <button class="lk-go" id="lkAccRegister">Crear cuenta — prueba gratis</button>
+      <button class="lk-go" id="lkAccRegister" type="submit">Crear cuenta — prueba gratis</button>
       <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkAccGoRegister" type="button" hidden>¿No tienes cuenta? Crear mi cuenta</button><button class="lk-link" id="lkAccGoLogin" type="button" hidden>Ya tengo cuenta: iniciar sesión</button></div>
       <div class="lk-err" id="lkErrAcc" role="alert"></div>
       <div class="lk-confirm" id="lkEmailTypo" hidden>
@@ -1546,8 +1546,8 @@
         <button class="lk-go" id="lkCloseSessions" type="button">Cerrar sesiones viejas y entrar aquí</button>
         <div style="text-align:center;margin-top:.35rem"><button class="lk-link" id="lkDeviceLimitCancel" type="button">Ahora no</button></div>
       </div>
-      <p class="lk-hint">Tu cuenta es tu llave: entra con tu correo y contraseña en cualquier teléfono. Si llegas al límite de sesiones abiertas, podrás cerrar las viejas y entrar aquí.</p>
-    </div>
+      <p class="lk-hint">Tu sesión queda guardada en este teléfono: al cerrar y volver a abrir no te pide entrar otra vez. Si instalas la app, entra una sola vez desde el icono y ahí se queda.</p>
+    </form>
     <div class="lk-owner"><button class="lk-link" data-lkback>← Volver</button></div>
   </div>
 
@@ -2507,6 +2507,81 @@ const store = {
   get(k, def){ try{ const v=localStorage.getItem("vj_"+k); return v==null? def : JSON.parse(v); }catch(e){ return def; } },
   set(k, v){ try{ localStorage.setItem("vj_"+k, JSON.stringify(v)); }catch(e){} }
 };
+/* ---------- v38 · Sesión persistente (no pedir login al reabrir) ----------
+   La licencia vivía SOLO en localStorage: si el navegador lo limpia
+   (presión de memoria, ITP de Safari) o la app se abre en otro
+   contenedor, la sesión "se cerraba" y pedía login otra vez.
+   Ahora la sesión se espeja en IndexedDB y en Cache Storage y al
+   abrir se restaura sola si falta en localStorage. Cerrar sesión o
+   una revocación borra también los espejos (no resucita). Además se
+   pide almacenamiento persistente al navegador. La contraseña NUNCA
+   se guarda aquí: solo la licencia firmada del servidor. */
+const LK_SESS_KEYS=["license","access","deviceId","accountEmail","invitation","membership"];
+const LK_SESS_CACHE="safp-ns-session-v1";
+function lkSessBundle(){
+  const data={}; let algo=false;
+  LK_SESS_KEYS.forEach(k=>{ const v=store.get(k,null); if(v!=null && v!==""){ data[k]=v; algo=true; } });
+  return algo? {v:1, ts:Date.now(), data:data} : null;
+}
+function lkIdb(op, val){
+  return new Promise(res=>{
+    try{
+      const rq=indexedDB.open("safp-ns-vault",1);
+      rq.onupgradeneeded=()=>{ try{ rq.result.createObjectStore("kv"); }catch(e){} };
+      rq.onerror=()=>res(null);
+      rq.onsuccess=()=>{
+        try{
+          const db=rq.result, tx=db.transaction("kv", op==="get"? "readonly":"readwrite"), st=tx.objectStore("kv");
+          const r = op==="get"? st.get("session") : (op==="put"? st.put(val,"session") : st.delete("session"));
+          r.onsuccess=()=>res(op==="get"? (r.result||null) : true);
+          r.onerror=()=>res(null);
+          tx.oncomplete=()=>{ try{db.close();}catch(e){} };
+        }catch(e){ res(null); }
+      };
+    }catch(e){ res(null); }
+  });
+}
+let lkMirrorQueue=Promise.resolve();
+function lkMirrorSession(){
+  lkMirrorQueue=lkMirrorQueue.then(lkMirrorNow).catch(()=>{});
+  return lkMirrorQueue;
+}
+async function lkMirrorNow(){
+  const b=lkSessBundle();
+  const viva = b && (b.data.license || b.data.invitation);
+  try{
+    if(viva){
+      await lkIdb("put", b);
+      if(window.caches){ const c=await window.caches.open(LK_SESS_CACHE);
+        await c.put("./__session__/bundle", new Response(JSON.stringify(b),{headers:{"Content-Type":"application/json"}})); }
+    } else {
+      await lkIdb("del");
+      if(window.caches){ const c=await window.caches.open(LK_SESS_CACHE); await c.delete("./__session__/bundle"); }
+    }
+  }catch(e){}
+}
+async function lkRestoreSessionVault(){
+  try{
+    if(store.get("license",null) || store.get("invitation",null)){ lkMirrorSession(); return; }
+    let b=await lkIdb("get");
+    if(!b && window.caches){
+      try{ const c=await window.caches.open(LK_SESS_CACHE); const r=await c.match("./__session__/bundle");
+        if(r) b=await r.json(); }catch(e){}
+    }
+    if(b && b.v===1 && b.data && (b.data.license || b.data.invitation)){
+      LK_SESS_KEYS.forEach(k=>{ if(b.data[k]!=null) store.set(k, b.data[k]); });
+    }
+  }catch(e){}
+}
+function lkAskPersistent(){
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+}
+(function(){
+  const set0=store.set.bind(store);
+  store.set=function(k,v){ set0(k,v); if(LK_SESS_KEYS.indexOf(k)>-1) lkMirrorSession(); };
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) lkMirrorSession(); });
+  window.addEventListener("pagehide",lkMirrorSession);
+})();
 let FAVS = store.get("favs", []);
 let RECENTS = store.get("recents", []);
 /* Fármacos de ALTO RIESGO: solo estos piden confirmación extra antes de
@@ -4698,8 +4773,19 @@ function lkLock(){
   lk.hidden=false;
   lkMembOnLock();
 }
+let lkVaultChecked=false;
 function lkCheck(){
-  if(lkUnlocked()){ lkRefreshFoot(); lkRevalidate(); lkMembFetch(); }
+  if(!lkVaultChecked){
+    lkVaultChecked=true;
+    lkRestoreSessionVault().then(()=>{
+      const em=store.get("accountEmail","");
+      if(em){ if(!$("lkAccEmail").value) $("lkAccEmail").value=em;
+              if(!$("lkRecEmail").value) $("lkRecEmail").value=em; }
+      lkCheck();
+    });
+    return;
+  }
+  if(lkUnlocked()){ lkAskPersistent(); lkRefreshFoot(); lkRevalidate(); lkMembFetch(); }
   else { lkLock(); lkTryRecover(); }
 }
 
@@ -4714,6 +4800,7 @@ document.querySelectorAll("[data-lkback]").forEach(b=> b.addEventListener("click
    el formulario que toca (el nombre y el botón que no aplican se
    ocultan). Todo lo demás es lkShowView puro. */
 function lkAccMode(reg){
+  $("lkAccPass").autocomplete = reg? "new-password" : "current-password";
   $("lkAccNameWrap").hidden=!reg;
   $("lkAccLogin").hidden=reg;
   $("lkAccForgot").hidden=reg;
@@ -4853,7 +4940,8 @@ function lkInstallContent(){
 function lkOpenInstallSheet(){
   const c=lkInstallContent(); if(!c) return;
   $("lkInstallLead").innerHTML=c.lead;
-  $("lkInstallSteps").innerHTML=c.steps.map(s=>`<li><span class="lk-step-ic">${s[0]}</span><span>${s[1]}</span></li>`).join("");
+  const pasos=c.steps.concat([[LK_IC_CHECK,"Abre <b>SAFP-NS desde el icono</b> e inicia sesión <b>ahí una sola vez</b>: tu sesión queda guardada en la app y ya no te la pide al cerrar y volver a abrir."]]);
+  $("lkInstallSteps").innerHTML=pasos.map(s=>`<li><span class="lk-step-ic">${s[0]}</span><span>${s[1]}</span></li>`).join("");
   $("lkInstallSheet").hidden=false;
 }
 function lkCloseInstallSheet(){ const s=$("lkInstallSheet"); if(s) s.hidden=true; }
@@ -5145,8 +5233,20 @@ $("lkActivate").addEventListener("click", lkActivate);
    modo «solo membresía»: el candado queda, con «Mi membresía»
    visible para suscribirse; al caer el pago, la validación recoge
    la vigencia nueva y entra sola. */
+function lkSaveCredential(email, pass, name){
+  try{
+    if(window.PasswordCredential && navigator.credentials && navigator.credentials.store && email && pass)
+      navigator.credentials.store(new PasswordCredential({id:email, password:pass, name:name||email})).catch(()=>{});
+  }catch(e){}
+  lkAskPersistent();
+}
 function lkEnterWithServerLicense(d, okMsg){
   lkStoreServerLicense(d);
+  lkMirrorSession(); lkAskPersistent();
+  if(!lkStandalone() && !store.get("installHint",false)){
+    store.set("installHint", true);
+    setTimeout(()=>toast("Consejo: instala SAFP-NS y entra una vez desde el icono — tu sesión se queda guardada ahí."), 2600);
+  }
   if(d.email) store.set("accountEmail", d.email);
   lkFailReset();
   lkMembOnLock();
@@ -5328,6 +5428,7 @@ async function lkAccLogin(closeOtherSessions){
       lkShowEmailConfirm(d.email || email, d.emailStatus || "", "");
     } else if(d && d.ok && d.license){
       const dl=$("lkDeviceLimit"); if(dl) dl.hidden=true;
+      lkSaveCredential(email, pass);
       lkEnterWithServerLicense(d, closeOthers? "Sesiones viejas cerradas: ya entraste aquí con tu cuenta." : "Sesión iniciada con tu cuenta.");
     } else if(lkIsDeviceLimit(d)){
       lkShowDeviceLimit(d);
@@ -5379,6 +5480,7 @@ async function lkAccRegister(opts){
     const args={name:name, email:email, password:pass, phone:phone, deviceId:lkDeviceId()};
     if(opts && opts.emailTypoConfirmed) args.emailTypoConfirmed=true;
     const d=await nsAction("registerVademecumAccount", args);
+    if(d && (d.ok || lkIsEmailPending(d))) lkSaveCredential(email, pass, name);
     if(!lkHandleRegisterResult(d, email))
       lkErr("lkErrAcc", (d && d.error) || "No se pudo crear tu cuenta. Inténtalo de nuevo.");
   }catch(e){
@@ -5409,13 +5511,13 @@ async function lkRecRedeem(){
   }
   btn.disabled=false; btn.textContent="Recuperar mi acceso";
 }
-$("lkAccLogin").addEventListener("click", ()=> lkAccLogin(false));
+$("lkAccForm").addEventListener("submit", e=>{ e.preventDefault();
+  if($("lkAccRegister").hidden) lkAccLogin(false); else lkAccRegister(); });
 $("lkCloseSessions").addEventListener("click", ()=> lkAccLogin(true));
 $("lkDeviceLimitCancel").addEventListener("click", ()=>{
   $("lkDeviceLimit").hidden=true;
   lkErr("lkErrAcc", "No se cerró ninguna sesión. Cuando quieras entrar aquí, inicia sesión de nuevo y toca «Cerrar sesiones viejas y entrar aquí».");
 });
-$("lkAccRegister").addEventListener("click", ()=> lkAccRegister());
 $("lkEmailTypoUse").addEventListener("click", ()=>{
   if(!lkEmailTypoSuggested) return;
   $("lkAccEmail").value=lkEmailTypoSuggested;

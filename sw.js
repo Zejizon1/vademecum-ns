@@ -1,16 +1,16 @@
-/* SAFP-NS — service worker v37.
+/* SAFP-NS — service worker v38.
    HTML (navegación/index): red primero para que el formulario de registro
    siempre sea el vigente (el cache-first dejaba instalaciones viejas sin
    el campo de WhatsApp en Android/iOS); sin internet cae al caché.
    Resto de assets: caché primero. */
-const VERSION = "vademecum-ns-v37";
+const VERSION = "vademecum-ns-v38";
 const ASSETS = ["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./icon-180.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== "safp-ns-session-v1").map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
