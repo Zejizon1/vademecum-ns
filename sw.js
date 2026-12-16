@@ -1,12 +1,12 @@
-/* SAFP-NS — service worker v43.
+/* SAFP-NS — service worker v44.
    HTML (navegación/index): red primero para que el formulario de registro
    siempre sea el vigente (el cache-first dejaba instalaciones viejas sin
    el campo de WhatsApp en Android/iOS); sin internet cae al caché.
    Resto de assets: caché primero. */
-const VERSION = "vademecum-ns-v43";
+const VERSION = "vademecum-ns-v44";
 const ASSETS = ["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./icon-180.png"];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u=>new Request(u,{cache:"reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
@@ -18,9 +18,12 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (url.pathname.endsWith("/version.json")) return; // sondeo de versión: siempre red, nunca caché
   const isHtml = req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");
   if (isHtml) {
-    e.respondWith((e.preloadResponse ? e.preloadResponse.then(r => r || fetch(req)) : fetch(req)).then(res => {
+    // no-cache: revalida contra GitHub (su caché HTTP es de 10 min y
+    // dejaba la versión anterior aunque ya hubiera una nueva).
+    e.respondWith(fetch(req.url,{cache:"no-cache",credentials:"same-origin"}).then(res => {
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put("./index.html", copy)).catch(() => {});
       return res;
