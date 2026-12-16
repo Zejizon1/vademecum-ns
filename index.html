@@ -1496,6 +1496,39 @@ input,select,textarea{font-size:max(16px,1em)} /* evita zoom automático iOS al 
 #netPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:9998;background:#57121d;color:#fff;padding:8px 14px;border-radius:999px;font:600 13px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
+<style id="v45-paciente">
+/* v45 · Datos del paciente ajustados a la pantalla (reporte de Jonathan):
+   el formulario iba en una sola columna en el celular y el botón amarillo
+   «Continuar» quedaba hasta el final del scroll, desacomodado. Ahora todo
+   cabe sin desplazar: peso/talla y edad/sexo en 2 columnas, vitales
+   compactos y barra de acciones fija al pie del paso (Reiniciar + Continuar)
+   siempre visible sobre la barra de pestañas. */
+#paso1 .grid-peso{grid-template-columns:1fr 1fr; gap:.45rem;}
+#paso1 .campo{padding:.4rem .5rem;}
+#paso1 .campo input{font-size:1.3rem;}
+#paso1 .vitales{gap:.45rem; margin-top:.45rem;}
+#paso1 .vitales .campo input{font-size:1.1rem;}
+#paso1 .px-hint{margin:.4rem 0 0; font-size:.7rem; line-height:1.3;}
+#paso1 .seg button{min-height:2.75rem;}
+.px-actions{
+  position:sticky; bottom:0; margin-top:auto; padding:.55rem 0 .1rem;
+  display:flex; gap:.5rem; align-items:stretch; background:var(--bg);
+}
+.px-actions .sig{flex:1 1 auto; width:auto; margin-top:0; min-height:3.4rem; padding:.7rem .5rem;}
+#resetPx{
+  flex:0 0 36%; min-height:3.4rem; border-radius:16px; padding:.7rem .4rem;
+  border:2px solid var(--vino); background:var(--panel); color:var(--vino);
+  font-weight:900; font-size:.95rem; line-height:1.15;
+}
+#resetPx:active{transform:scale(.97);}
+@media (prefers-color-scheme: dark){ #resetPx{color:#e79aa4; border-color:#e79aa4;} }
+body.sol #resetPx{color:#000; border-color:#000;}
+#tabbar{padding-bottom:calc(.32rem + env(safe-area-inset-bottom,0px));}
+@media (max-height:700px){
+  #paso1 .campo input{font-size:1.15rem;}
+  .px-actions .sig,#resetPx{min-height:3rem;}
+}
+</style>
 </head>
 <body>
 
@@ -1688,7 +1721,6 @@ input,select,textarea{font-size:max(16px,1em)} /* evita zoom automático iOS al 
       <div class="campo">
         <label for="edad">Edad</label>
         <div class="fila"><input id="edad" type="number" inputmode="decimal" min="0" step="any" placeholder="0" /><span class="un">años</span></div>
-        <div class="hint">La edad ajusta las dosis: niño, adulto o adulto mayor. En bebés usa decimales (0.5 = 6 meses).</div>
       </div>
       <div class="campo">
         <label>Sexo</label>
@@ -1698,6 +1730,7 @@ input,select,textarea{font-size:max(16px,1em)} /* evita zoom automático iOS al 
         </div>
       </div>
     </div>
+    <div class="hint px-hint">La edad ajusta las dosis: niño, adulto o adulto mayor. En bebés usa decimales (0.5 = 6 meses).</div>
     <div class="vitales">
       <div class="campo"><label for="tas">TA sistólica</label><div class="fila"><input id="tas" type="number" inputmode="numeric" placeholder="—" /><span class="un">mmHg</span></div></div>
       <div class="campo"><label for="tad">TA diastólica</label><div class="fila"><input id="tad" type="number" inputmode="numeric" placeholder="—" /><span class="un">mmHg</span></div></div>
@@ -1707,7 +1740,10 @@ input,select,textarea{font-size:max(16px,1em)} /* evita zoom automático iOS al 
       <div class="mini-res"><div class="v" id="pamV">—</div><div class="l">PAM · (TAS + 2·TAD) ÷ 3</div></div>
       <div class="mini-res"><div class="v" id="isV">—</div><div class="l">Índice de shock · FC ÷ TAS</div></div>
     </div>
-    <button class="sig" id="sigPx" disabled>Continuar →</button>
+    <div class="px-actions">
+      <button id="resetPx" type="button">↺ Reiniciar<br><small>datos en 0</small></button>
+      <button class="sig" id="sigPx" disabled>Continuar →</button>
+    </div>
   </section>
 
   <!-- PASO 0 · INTENCIÓN -->
@@ -2869,6 +2905,21 @@ function vitales(){
 $("sigPx").addEventListener("click", ()=>{
   if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso"){ openCalc(); }
   else { renderDrugs(); gotoStep(2); }
+});
+/* v45 · Reiniciar datos del paciente: todo en 0/vacío de un toque
+   (peso, talla, edad, sexo y vitales). No toca el caso activo ni los
+   registros guardados; la indicación elegida se suelta porque dependía
+   de edad/sexo. La foto de estado se guarda sola tras el toque (v37),
+   así al reabrir no resucitan los datos viejos. */
+$("resetPx").addEventListener("click", ()=>{
+  S.peso=0; S.talla=""; S.edad=""; S.sexo=""; S.ind=null;
+  ["peso","talla","edad","tas","tad","fc"].forEach(id=>{ $(id).value=""; });
+  $("segSexo").querySelectorAll("button").forEach(x=>x.classList.remove("sel"));
+  vitales(); sumPxTxt();
+  $("sigPx").disabled = S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
+  if(S.drug) renderInds();
+  toast("Datos del paciente en 0.");
+  $("peso").focus();
 });
 
 /* ---------- Perfil: el sexo es el único filtro del perfil ----------
@@ -7238,7 +7289,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=44;
+var APP_VER=45;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
