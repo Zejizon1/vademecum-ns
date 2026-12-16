@@ -1387,6 +1387,36 @@
   .md-vista .ic{width:17px; height:17px;}
   .md-vista:active{transform:scale(.96);}
   .md-count{flex:0 0 auto; font-size:.8rem; font-weight:800; color:var(--ink2); margin:.3rem 0 .45rem;}
+  /* Consulta por vía/presentación: distintivos grandes, sin mezclar dosis. */
+  .md-vias{flex:0 0 auto; display:flex; gap:.38rem; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:.45rem .05rem .05rem;}
+  .md-vias::-webkit-scrollbar{display:none;}
+  .md-via-chip{flex:0 0 auto; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:99px; padding:.42rem .68rem; font-weight:900; font-size:.76rem; line-height:1;}
+  .md-via-chip.sel{background:var(--vino); border-color:var(--vino); color:#fff;}
+  .md-via-chip:active{transform:scale(.96);}
+  .md-route-badges{display:flex; flex-wrap:wrap; gap:.28rem; margin-top:.28rem;}
+  .md-route{display:inline-flex; align-items:center; border-radius:99px; padding:.22rem .5rem; font-size:.68rem; font-weight:950; letter-spacing:.035em; line-height:1; border:1.5px solid currentColor; background:var(--panel);}
+  .md-route.iv_bolo{color:#137333; background:#e6f4ea;} .md-route.iv_infusion{color:#174ea6; background:#e8f0fe;}
+  .md-route.im{color:#6d28a8; background:#f3e8fd;} .md-route.vo{color:#9a4a00; background:#fff0df;}
+  .md-route.neb,.md-route.mdi{color:#006b6b; background:#e0f5f5;} .md-route.sl{color:#a4135c; background:#ffe8f3;}
+  .md-route.in{color:#3730a3; background:#e8eaff;} .md-route.sc{color:#7a4a00; background:#fff4d6;}
+  .md-route.rectal,.md-route.bucal,.md-route.otra{color:#4b5563; background:#eef1f4;}
+  body.noche .md-route{background:#1d1d22;}
+  .md-presline{font-size:.74rem; color:var(--ink2); font-weight:750; line-height:1.3; margin-top:.25rem;}
+  .md-route-group{border:2px solid var(--linea); border-radius:15px; padding:.55rem .6rem; margin-bottom:.55rem; background:var(--panel);}
+  .md-route-group.sel{outline:3px solid var(--oro); outline-offset:1px;}
+  .md-route-head{display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; margin-bottom:.35rem;}
+  .md-route-head .md-route{font-size:.9rem; padding:.38rem .68rem;}
+  .md-route-pres{font-size:.82rem; font-weight:900; color:var(--vino); line-height:1.3;}
+  .md-route-pres .porver{color:var(--warn); font-weight:950;}
+  .md-dose-row{border-top:1px dashed var(--linea); padding:.45rem 0 .18rem;}
+  .md-dose-row:first-of-type{border-top:none;}
+  .md-dose-meta{display:flex; flex-wrap:wrap; gap:.3rem; margin-bottom:.18rem;}
+  .md-meta{font-size:.66rem; font-weight:950; letter-spacing:.04em; text-transform:uppercase; color:var(--ink2); border:1px solid var(--linea); border-radius:99px; padding:.16rem .42rem;}
+  .md-dose-big{font-size:1.08rem; font-weight:950; line-height:1.25; color:var(--ink);}
+  .md-dose-ind{font-size:.84rem; font-weight:850; color:var(--vino); line-height:1.3; margin-top:.12rem;}
+  .md-dose-note{font-size:.79rem; color:var(--ink2); font-weight:650; line-height:1.38; margin-top:.14rem;}
+  .md-quick-route{margin-bottom:.45rem;}
+  .md-quick-route .md-dose-big{font-size:.98rem;}
   .md-scrollwrap{flex:1 1 auto; min-height:0; position:relative; display:flex;}
   .md-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding-right:1.4rem;}
   .md-list{display:flex; flex-direction:column; gap:.45rem; padding-bottom:.7rem;}
@@ -2157,9 +2187,10 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
   </div>
   <div class="mdh-body">
     <div class="md-bar">
-      <div class="md-busca"><input id="mdBuscar" type="search" placeholder="Buscar medicamento… ej. fenta" autocomplete="off" /></div>
+      <div class="md-busca"><input id="mdBuscar" type="search" placeholder="Buscar fármaco, vía, presentación… ej. ketorolaco tableta" autocomplete="off" /></div>
       <button id="mdVistaBtn" class="md-vista" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Cuadrícula</span></button>
     </div>
+    <div class="md-vias" id="mdVias" role="group" aria-label="Filtrar por vía de administración"></div>
     <div class="md-count" id="mdCount" aria-live="polite"></div>
     <div class="md-scrollwrap">
       <div class="md-scroll" id="mdScroll"><div class="md-list" id="mdList"></div></div>
@@ -2719,7 +2750,7 @@ function refPanelHTML(d){
   const viaRef = (typeof viaIntencion==="function") ? viaIntencion() : null;
   if(viaRef){
     const compat = indsCompatibles(d);
-    dose = compat.map(i=>i.t+": "+i.rng).join(" · ");
+    dose = compat.map(i=>i.t+": "+rngVia(d,i,viaRef)).join(" · ");
     dn = [...new Set(compat.map(i=>notaIntencion(i)).filter(Boolean))].join(" ");
   }
   else {
@@ -2919,6 +2950,111 @@ function indsPara(drug){
     || ((g==="adulto"||g==="mayor") && S.sexo!=="hombre" && ind.p.includes("embarazada")));
 }
 
+/* Consulta por vía/presentación · clasificación auditada contra DRUGS.
+   Cada arreglo sigue el orden de drug.inds. ":io" = la misma dosis IV
+   también está indicada por vía intraósea. Una vía mencionada sin dosis
+   en la tabla NO crea una dosis nueva en la consulta. */
+const VIA_LABEL = {
+  iv_bolo:"IV · BOLO", iv_infusion:"IV · INFUSIÓN", im:"IM", vo:"VO · ORAL",
+  neb:"NEBULIZADA", mdi:"MDI · INHALADOR", sl:"SL · SUBLINGUAL",
+  in:"IN · INTRANASAL", sc:"SC", rectal:"RECTAL", bucal:"BUCAL", otra:"OTRA VÍA"
+};
+const VIA_ORDER = ["iv_bolo","iv_infusion","im","vo","neb","mdi","sl","in","sc","rectal","bucal","otra"];
+const RUTAS_IND = {
+"Ácido tranexámico":[["iv_infusion"],["iv_infusion"],["iv_bolo"]],
+"Ácido valproico":[["iv_bolo"]],
+"Adenosina":[["iv_bolo"],["iv_bolo:io"]],
+"Amiodarona":[["iv_bolo:io"],["iv_bolo"],["iv_infusion"],["iv_bolo:io"],["iv_bolo"]],
+"Aspirina":[["vo"],["vo"]],
+"Atorvastatina":[["vo"]],
+"Atropina":[["iv_bolo"],["iv_bolo"],["iv_bolo:io"],["iv_bolo:io"]],
+"Bicarbonato de sodio":[["iv_infusion"],["iv_bolo:io"]],
+"Bromuro de ipratropio":[["neb","mdi"],["neb"]],
+"Buprenorfina":[["iv_bolo","im"]],
+"Carbetocina":[["iv_bolo","im"]],
+"Clopidogrel":[["vo"]],
+"Dexametasona":[["vo","im","iv_bolo"],["vo","im","iv_bolo"]],
+"Dexmedetomidina":[["iv_bolo"],["iv_infusion"]],
+"Diazepam":[["iv_bolo"],["iv_bolo:io","rectal"]],
+"Difenhidramina":[["iv_bolo","im"],["iv_bolo","im"]],
+"Dobutamina":[["iv_infusion"]],
+"Dopamina":[["iv_infusion"],["iv_infusion"]],
+"Epinefrina":[["im"],["iv_infusion"],["iv_bolo"],["iv_bolo:io"],["im"],["iv_infusion:io"],["iv_bolo:io"]],
+"Ergonovina":[["im"]],
+"Esmolol":[["iv_bolo"],["iv_infusion"]],
+"Etomidato":[["iv_bolo"],["iv_bolo"],["iv_bolo:io"]],
+"Fenitoína":[["iv_bolo"],["iv_bolo"]],
+"Fentanilo":[["iv_bolo"],["iv_bolo"],["iv_infusion"],["iv_bolo"]],
+"Flumazenil":[["iv_bolo"],["iv_bolo"]],
+"Furosemida":[["iv_bolo"],["iv_bolo"],["iv_bolo","im"]],
+"Glucagón":[["iv_bolo","im","sc"],["iv_bolo"],["iv_infusion"],["iv_bolo","im","sc"]],
+"Glucosa":[["iv_bolo"],["iv_bolo"],["iv_bolo:io"]],
+"Gluconato de calcio":[["iv_bolo"],["iv_bolo"],["iv_bolo:io"]],
+"Hidralazina":[["iv_bolo"]],
+"Hidrocortisona":[["iv_bolo"],["iv_bolo"],["iv_bolo"]],
+"Ibuprofeno":[["vo"]],
+"Indometacina":[["vo"]],
+"Ketamina":[["iv_bolo"],["iv_bolo"],["iv_bolo"]],
+"Ketorolaco":[["iv_bolo","im"],["iv_bolo","im"],["iv_bolo","im"]],
+"Labetalol":[["iv_bolo"]],
+"L-Epinefrina nebulizada":[["neb"]],
+"Lidocaína":[["iv_bolo"],["iv_bolo:io"],["iv_infusion"]],
+"Loperamida":[["vo"]],
+"Lorazepam":[["iv_bolo"],["iv_bolo:io"]],
+"Metamizol":[["iv_bolo","im","vo"]],
+"Metilergonovina":[["im"]],
+"Metilprednisolona":[["iv_bolo"],["iv_bolo:io"]],
+"Metoclopramida":[["iv_bolo","vo"]],
+"Midazolam":[["iv_bolo"],["im"],["iv_infusion"],["iv_bolo"],["im","in","iv_bolo:io","bucal"],["iv_bolo"]],
+"Milrinona":[["iv_bolo"],["iv_infusion"]],
+"Misoprostol":[["sl","vo"]],
+"Morfina":[["iv_bolo"],["iv_bolo"]],
+"Nalbufina":[["iv_bolo","im","sc"]],
+"Naloxona":[["iv_bolo","im","sc","in"],["iv_bolo:io","im","sc"]],
+"Nifedipino":[["vo"]],
+"Nitroprusiato":[["iv_infusion"],["iv_infusion"]],
+"Nitroglicerina":[["sl"],["iv_infusion"]],
+"Norepinefrina":[["iv_infusion"],["iv_infusion:io"]],
+"Octreotida":[["iv_bolo"],["iv_infusion"]],
+"Omeprazol":[["vo"]],
+"Ondansetrón":[["iv_bolo","im","vo"],["iv_bolo","vo"]],
+"Oxitocina":[["im","iv_bolo"],["im","iv_bolo"],["iv_infusion"]],
+"Pantoprazol":[["vo","iv_bolo"]],
+"Paracetamol":[["iv_bolo","vo"],["iv_bolo","vo"]],
+"Pralidoxima":[["iv_bolo"],["iv_infusion"],["iv_bolo"]],
+"Procainamida":[["iv_infusion"],["iv_bolo:io"]],
+"Propofol":[["iv_bolo"],["iv_bolo"],["iv_bolo"]],
+"Propranolol":[["iv_bolo"]],
+"Rocuronio":[["iv_bolo"],["iv_bolo"]],
+"Salbutamol":[["neb"],["neb","mdi"]],
+"Soluciones cristaloides":[["iv_bolo:io"],["iv_bolo:io"],["iv_bolo"]],
+"Sotalol":[["vo"]],
+"Subsalicilato de bismuto":[["vo"]],
+"Succinilcolina":[["iv_bolo"],["iv_bolo","im"],["iv_bolo","im"]],
+"Sulfato de magnesio":[["iv_bolo"],["iv_bolo"],["iv_bolo"],["iv_infusion"],["iv_bolo"]],
+"Terlipresina":[["iv_bolo"]],
+"Tramadol":[["iv_bolo","vo"]],
+"Vasopresina":[["iv_infusion"],["iv_infusion"]],
+"Vecuronio":[["iv_bolo"],["iv_bolo"]]
+};
+function rutasIndicacion(drug, ind){
+  if(!drug || !ind) return [];
+  const ix = drug.inds.indexOf(ind);
+  const r = (RUTAS_IND[drug.n]||[])[ix];
+  if(r) return r.slice();
+  if(ind.via==="infusion" || INF_KINDS.includes(ind.k) || ind.k==="ft") return ["iv_infusion"];
+  if(ind.via==="bolo" || BOLO_KINDS.includes(ind.k)) return ["iv_bolo"];
+  return ["otra"];
+}
+function viaBase(r){ return String(r||"").split(":")[0]; }
+function rutaTieneIO(r){ return /:io$/.test(String(r||"")); }
+function etiquetaRuta(r){
+  const b=viaBase(r);
+  if(b==="iv_bolo") return rutaTieneIO(r)? "IV/IO · BOLO" : VIA_LABEL.iv_bolo;
+  if(b==="iv_infusion") return rutaTieneIO(r)? "IV/IO · INFUSIÓN" : VIA_LABEL.iv_infusion;
+  return VIA_LABEL[b]||VIA_LABEL.otra;
+}
+
 /* v52 · Regla estricta de Jonathan: bolo solo bolo e infusión solo
    infusión. Lo que no aplica a la intención elegida se OCULTA por
    completo (ya nada sombreado): lista, buscador, recientes, favoritos,
@@ -2926,11 +3062,47 @@ function indsPara(drug){
    cada apartado muestra únicamente su dosis de esa vía. Las dosis de
    referencia orales/nebulizadas no son bolo ni infusión: no salen en
    ninguno de los dos (siguen en «Consultar un medicamento»). */
-function viaIndicacion(ind){
-  if(ind.via) return ind.via;
-  if(INF_KINDS.includes(ind.k)||ind.k==="ft") return "infusion";
-  if(BOLO_KINDS.includes(ind.k)) return "bolo";
-  return null; // referencia oral/nebulizada: ni bolo ni infusión
+function viaIndicacion(ind, drug){
+  /* Bolo de calculadora = solo IV/IO bolo. IM, VO, nebulizada, SL, IN,
+     SC, rectal o bucal viven en «Consultar un medicamento», no aquí. */
+  const rutas = rutasIndicacion(drug||S.drug, ind).map(viaBase);
+  if(rutas.includes("iv_infusion")) return "infusion";
+  if(rutas.includes("iv_bolo")) return "bolo";
+  return null;
+}
+function rngVia(drug, ind, via){
+  const k=(drug?drug.n:"")+"|"+ind.t+"|"+via;
+  const exact={
+    "Ketorolaco|Adulto ≥50 kg y <65 años|bolo":"30 mg IV bolo lento c/6 h",
+    "Ketorolaco|Adulto mayor, <50 kg o daño renal|bolo":"15 mg IV bolo lento c/6 h",
+    "Ketorolaco|Pediátrico ≥2 años|bolo":"0.5 mg/kg IV (máx 15 mg)",
+    "Midazolam|Estado epiléptico — pediátrico|bolo":"0.1 mg/kg IV/IO (máx 5 mg)",
+    "Ondansetrón|Antiemético — adulto|bolo":"4 mg IV",
+    "Ondansetrón|Antiemético IV — pediátrico|bolo":"0.15 mg/kg IV (máx 8 mg)",
+    "Pantoprazol|Dosis estándar|bolo":"40 mg IV 1 vez/día",
+    "Tramadol|Analgesia|bolo":"50–100 mg IV c/4–6 h",
+    "Metoclopramida|Antiemético|bolo":"10 mg IV lento (1–2 min)",
+    "Paracetamol|Adulto|bolo":"1 g IV c/6 h",
+    "Paracetamol|Pediátrico|bolo":"15 mg/kg IV c/4–6 h",
+    "Metamizol|Analgesia / fiebre|bolo":"500–1000 mg IV c/6 h",
+    "Dexametasona|Crup — pediátrico|bolo":"0.6 mg/kg IV ×1",
+    "Dexametasona|Asma — pediátrico|bolo":"0.6 mg/kg IV c/24 h ×1–2"
+  };
+  if(exact[k]) return exact[k];
+  let r=ind.rng||"";
+  if(via==="bolo") r=r.replace(/\bIV\/IM\/SC\/IN\b/g,"IV").replace(/\bIV\/IM\/SC\b/g,"IV")
+    .replace(/\bIV\/IM\/VO\b/g,"IV").replace(/\bIV\/IM\b/g,"IV").replace(/\bIM\/IV\b/g,"IV")
+    .replace(/\bVO\/IV\b/g,"IV").replace(/\bIV\/VO\b/g,"IV").replace(/\bIM o IV lento\b/g,"IV lento");
+  if(via==="infusion") r=r.replace(/\bSL:[^·]*/g,"").trim();
+  return r;
+}
+function dosisInicialCalc(drug, ind){
+  if(drug && drug.n==="Midazolam" && ind.t==="Estado epiléptico — pediátrico" && viaIntencion()==="bolo") return 0.1;
+  return ind.d;
+}
+function maxCalcInd(drug, ind){
+  if(drug && drug.n==="Midazolam" && ind.t==="Estado epiléptico — pediátrico" && viaIntencion()==="bolo") return 5;
+  return ind.max;
 }
 function viaIntencion(){
   if(S.intent==="bolo") return "bolo";
@@ -2939,7 +3111,7 @@ function viaIntencion(){
 }
 function indsCompatibles(drug){
   const base=indsPara(drug), via=viaIntencion();
-  return via? base.filter(i=>viaIndicacion(i)===via) : base;
+  return via? base.filter(i=>viaIndicacion(i,drug)===via) : base;
 }
 function notaIntencion(ind){
   /* La nota tampoco mezcla vías: en bolo se quitan las frases con dosis
@@ -2951,9 +3123,15 @@ function notaIntencion(ind){
     const conDosis=/[\d\u00bc-\u00be\u2150-\u215e]/.test(f);
     if(via==="bolo" && conDosis && /(infusi|mantenimiento|mg\/min|mcg\/kg\/min|mg\/kg\/h|mcg\/kg\/h|UI\/h|mL\/h)/i.test(f)) return false;
     if(via==="infusion" && conDosis && /(\bbolo\b|carga|push-dose)/i.test(f)) return false;
+    /* Frases cuya dosis es de otra vía no contaminan el cálculo IV. */
+    if(conDosis && /\b(VO|oral|IM|SC|SL|IN|nebuliz|rectal|bucal)\b/i.test(f)
+       && !/\b(IV|IO)\b/i.test(f)) return false;
     return true;
   });
-  return quedan.join(". ").replace(/\.+$/,"")+(quedan.length?".":"");
+  let limpia=quedan.join(". ");
+  if(via==="bolo") limpia=limpia.replace(/\bVO\/IM\/IV\b/g,"IV").replace(/\bIV\/IM\/SC\b/g,"IV")
+    .replace(/\bIV\/IM\b/g,"IV").replace(/\bIM\/SC\/IV\b/g,"IV").replace(/\bVO\/IV\b/g,"IV");
+  return limpia.replace(/\.+$/,"")+(quedan.length?".":"");
 }
 function limpiarSeleccionIncompatible(){
   if(S.drug && viaIntencion() && !indsCompatibles(S.drug).length){
@@ -3001,7 +3179,8 @@ const PRES_EXTRA = {
    {label:"Frasco ámpula 50 mg / 10 mL — 5 mg/mL", amt:50, vol:10}],
  "Ketorolaco":[
    {label:"Amp. 30 mg / 1 mL", amt:30, vol:1},
-   {label:"Amp. 60 mg / 2 mL", amt:60, vol:2}],
+   {label:"Amp. 60 mg / 2 mL", amt:60, vol:2},
+   {label:"Tabletas 10 mg", amt:10, vol:null, unit:"tableta(s)"}],
  "Fentanilo":[
    {label:"Amp. 500 mcg / 10 mL — 50 mcg/mL", amt:500, vol:10},
    {label:"Amp. 100 mcg / 2 mL — 50 mcg/mL", amt:100, vol:2}],
@@ -3031,10 +3210,15 @@ const PRES_EXTRA = {
    {label:"Tabletas 10 mg", amt:10, vol:null, unit:"tableta(s)"}]
 };
 function presOptions(d){
-  if(PRES_EXTRA[d.n]) return PRES_EXTRA[d.n].slice();
-  const opts=[], amp=parseAmp(d);
-  if(amp && amp.amt!=null) opts.push({label:d.pres, amt:amp.amt, vol:amp.vol});
-  else if(d.conc!=null) opts.push({label:d.pres, amt:d.conc, vol:1});
+  let opts;
+  if(PRES_EXTRA[d.n]) opts = PRES_EXTRA[d.n].slice();
+  else {
+    opts=[]; const amp=parseAmp(d);
+    if(amp && amp.amt!=null) opts.push({label:d.pres, amt:amp.amt, vol:amp.vol});
+    else if(d.conc!=null) opts.push({label:d.pres, amt:d.conc, vol:1});
+  }
+  /* En calculadora IV no se ofrecen tabletas/cápsulas ni nebulizaciones. */
+  if(viaIntencion()) opts = opts.filter(o=>!o.unit && !/tableta|cápsula|neb/i.test(o.label));
   return opts;
 }
 function syncPres(){
@@ -3357,7 +3541,7 @@ function renderInds(){
   $("inds").innerHTML = inds.map((ind,i)=>
     `<button class="indbtn${ind.k==="ref"?" no":""}" data-i="${i}">
        <span class="it">${ind.t} ${MODO_TAG(ind)}</span>
-       <span class="id">${ind.rng}</span>
+       <span class="id">${rngVia(S.drug,ind,viaIntencion())}</span>
        ${notaIntencion(ind)?`<span class="in">${notaIntencion(ind)}</span>`:""}
      </button>`).join("")
     + `<div class="refwrap"><button class="refbtn" id="refBtn">${ic("file")} Ficha de referencia — solo dosis de ${viaIntencion()==="infusion"?"infusión":"bolo"}</button><div id="refSlot"></div></div>`;
@@ -3371,7 +3555,7 @@ function renderInds(){
     /* Confirmación extra SOLO en fármacos de alto riesgo: en los demás
        se entra directo al cálculo, sin estorbar. */
     if(ALTO_RIESGO[S.drug.n] && S.hrOK !== S.drug.n+"|"+ind.t){
-      $("hrTxt").innerHTML = "Vas a calcular <b>"+S.drug.n+"</b> — "+ind.t+" ("+ind.rng+") para un paciente de <b>"+(S.peso>0? fmt(S.peso)+" kg":"peso sin capturar")+"</b>. Verifica fármaco, indicación y paciente antes de ver la cifra.";
+      $("hrTxt").innerHTML = "Vas a calcular <b>"+S.drug.n+"</b> — "+ind.t+" ("+rngVia(S.drug,ind,viaIntencion())+") para un paciente de <b>"+(S.peso>0? fmt(S.peso)+" kg":"peso sin capturar")+"</b>. Verifica fármaco, indicación y paciente antes de ver la cifra.";
       $("confirmHR").hidden = false;
       $("hrSi").onclick = ()=>{ S.hrOK = S.drug.n+"|"+ind.t; $("confirmHR").hidden = true; elegir(); };
       $("hrNo").onclick = ()=>{ $("confirmHR").hidden = true; };
@@ -3657,12 +3841,12 @@ function openCalc(){
          + campo("f_volAmp","Volumen de la ampolleta", amp?amp.vol:"", "mL");
   } else if(S.ind.k==="kg"){
     MODO={tipo:"bolo-kg", formula:"Dosis total = Dosis ("+S.ind.u+") × Peso · Volumen (mL) = Dosis total ÷ Concentración", indicacion:"Cuando la dosis va por kilo de peso del paciente."};
-    html = campo("f_dosis","Dosis",S.ind.d,S.ind.u)
+    html = campo("f_dosis","Dosis",dosisInicialCalc(S.drug,S.ind),S.ind.u)
          + campo("f_peso","Peso del paciente",S.peso||"","kg")
          + campo("f_conc","Concentración", S.drug.conc!=null?S.drug.conc:"", S.drug.cu+"/mL");
   } else if(S.ind.k==="mlkg"){
     MODO={tipo:"bolo-mlkg", formula:"Volumen (mL) = Dosis (mL/kg) × Peso", indicacion:"Cuando la dosis ya viene expresada en mL por kilo."};
-    html = campo("f_dosis","Dosis",S.ind.d,S.ind.u)
+    html = campo("f_dosis","Dosis",dosisInicialCalc(S.drug,S.ind),S.ind.u)
          + campo("f_peso","Peso del paciente",S.peso||"","kg");
   } else if(S.intent!=="inverso"){
     /* Infusión: con intención de bomba manda el mL/h; con intención de goteo
@@ -3676,7 +3860,7 @@ function openCalc(){
         ? "¿A qué goteo va esta infusión por gravedad con el equipo que elegiste? La tarjeta te da las gotas/min como resultado principal y la bomba como alternativa."
         : "¿A qué velocidad va esta infusión con esta dilución? La tarjeta te da la bomba y el goteo a la vez."};
     html = segFactor()
-         + campo("f_dosis","Dosis",S.ind.d,S.ind.u)
+         + campo("f_dosis","Dosis",dosisInicialCalc(S.drug,S.ind),S.ind.u)
          + (per? campo("f_peso","Peso del paciente",S.peso||"","kg"):"")
          + prepCampos();
   }
@@ -3686,7 +3870,7 @@ function openCalc(){
   const es=$("esencial");
   if(S.drug && S.ind && viaIntencion()){
     const R=(typeof REF!=="undefined")?REF[S.drug.n]:null;
-    es.innerHTML = `<div class="e-l">${ic("syringe")} Dosis de ${viaIntencion()==="infusion"?"infusión":"bolo"} · solo esta vía</div><div class="e-d">${S.ind.t}: ${S.ind.rng}</div>`
+    es.innerHTML = `<div class="e-l">${ic("syringe")} Dosis de ${viaIntencion()==="infusion"?"infusión":"bolo"} · solo esta vía</div><div class="e-d">${S.ind.t}: ${rngVia(S.drug,S.ind,viaIntencion())}</div>`
       + (R && R.con && R.con!=="—" ? `<div class="e-c">⚠ Contraindicaciones: ${R.con}</div>` : "");
     es.hidden=false;
   } else if(S.drug && typeof REF!=="undefined" && REF[S.drug.n]){
@@ -3696,7 +3880,7 @@ function openCalc(){
     es.hidden=false;
   } else { es.hidden=true; es.innerHTML=""; }
   $("fTxt").textContent = MODO.formula;
-  $("fInd").textContent = MODO.indicacion + (S.ind? " · "+S.drug.n+" — "+S.ind.t+": "+S.ind.rng : " · "+it.q);
+  $("fInd").textContent = MODO.indicacion + (S.ind? " · "+S.drug.n+" — "+S.ind.t+": "+rngVia(S.drug,S.ind,viaIntencion()) : " · "+it.q);
   if(S.drug && ["bolo-fija","bolo-kg","bolo-mlkg","fija-tiempo","infusion"].indexOf(MODO.tipo)>-1) html = presHTML()+html;
   $("campos").innerHTML = html;
   $("campos").querySelectorAll("input").forEach(i=>i.addEventListener("input", calc));
@@ -3766,8 +3950,8 @@ function calc(){
   if(!MODO) return;
   const ind=S.ind;
   if(MODO.tipo==="ref"){
-    setRes("", "", ind.rng, "", (notaIntencion(ind))+" — Fuente: Tabla de Fármacos 2026.", null);
-    $("resBig").innerHTML = '<span style="font-size:.42em; line-height:1.15; display:block">'+ind.rng+"</span>";
+    setRes("", "", rngVia(S.drug,ind,viaIntencion()), "", (notaIntencion(ind))+" — Fuente: Tabla de Fármacos 2026.", null);
+    $("resBig").innerHTML = '<span style="font-size:.42em; line-height:1.15; display:block">'+rngVia(S.drug,ind,viaIntencion())+"</span>";
     syncAdminBtn();
     return;
   }
@@ -3886,7 +4070,8 @@ function calc(){
     }
     let total = d*p, alerta=null, topeTxt="";
     if(MODO.tipo==="bolo-kg"){
-      if(ind.max && total>ind.max){ alerta={cls:"err", txt:"⚠ FRENO — dosis máxima: la dosis calculada ("+fmt(total)+" "+ind.u.split("/")[0]+") supera el máximo de la tabla: "+fmt(ind.max)+" "+ind.u.split("/")[0]+". Se muestra el tope — verifica antes de administrar."}; total=ind.max; topeTxt=" (tope aplicado)"; }
+      const maxVia=maxCalcInd(S.drug,ind);
+      if(maxVia && total>maxVia){ alerta={cls:"err", txt:"⚠ FRENO — dosis máxima: la dosis calculada ("+fmt(total)+" "+ind.u.split("/")[0]+") supera el máximo de la tabla: "+fmt(maxVia)+" "+ind.u.split("/")[0]+". Se muestra el tope — verifica antes de administrar."}; total=maxVia; topeTxt=" (tope aplicado)"; }
       if(ind.min && total<ind.min){ total=ind.min; alerta={cls:"warn", txt:"⚠ Quedaba por debajo del mínimo ("+fmt(ind.min)+" "+ind.u.split("/")[0]+"): se aplica el mínimo de la tabla."}; topeTxt=" (mínimo aplicado)"; }
       if(S.pres && S.pres.unit && S.pres.amt>0){
         /* Forma sólida (tabletas/cápsulas): la respuesta es en unidades. */
@@ -7310,6 +7495,195 @@ const MEDS = DRUGS.map(d=>({ d:d, r:MD_REFX[normTxt(d.n)]||null, uso:(typeof USO
   .sort((a,b)=> a.d.n.localeCompare(b.d.n, "es"));
 /* v25: Medicamentos vive en su pantalla completa (#mdHome); se abre
    desde la tarjeta «Quiero consultar un medicamento» de la Calculadora. */
+/* Filas extra de CONSULTA: fases/vías que ya venían escritas en notas
+   de la tabla (o, en ketorolaco VO, en DailyMed) y que deben verse en
+   su propio grupo para no mezclar dosis. No entran a la calculadora. */
+const MD_EXTRA_ROWS = {
+"Ácido tranexámico":[
+ {via:"iv_infusion",t:"Hemorragia severa — mantenimiento",p:["adulto"],rng:"1 g en infusión en 8 h",nota:"Después de la dosis inicial de 1 g en 100 mL en 10 min."},
+ {via:"iv_infusion",t:"Trauma <12 años — mantenimiento",p:["pediatrico"],rng:"2 mg/kg/h × 8 h",nota:"Después del bolo pediátrico de 15 mg/kg IV en 10 min."}],
+"Hidrocortisona":[
+ {via:"iv_infusion",t:"Crisis suprarrenal — mantenimiento",p:["adulto"],rng:"200 mg/24 h en infusión",nota:"Después de 100 mg IV inmediato. Alternativa de la tabla: 50 mg IV c/6 h."}],
+"Ketorolaco":[
+ {via:"vo",pres:"Tabletas 10 mg",t:"Continuación tras IV/IM — adulto 17–64 años",p:["adulto"],rng:"20 mg VO una vez · luego 10 mg c/4–6 h",nota:"Solo continuación tras IV/IM; no es dosis inicial. Máx 40 mg/día · total combinado IV/IM + VO máx 5 días. Fuente: DailyMed."},
+ {via:"vo",pres:"Tabletas 10 mg",t:"Continuación tras IV/IM — ≥65 años, <50 kg o daño renal",p:["adulto","mayor"],rng:"10 mg VO una vez · luego 10 mg c/4–6 h",nota:"Solo continuación tras IV/IM; no es dosis inicial. Máx 40 mg/día · total combinado IV/IM + VO máx 5 días. Fuente: DailyMed."}],
+"Midazolam":[
+ {via:"iv_bolo",t:"Sedoanalgesia — bolos",p:["adulto"],rng:"0.5–5 mg IV en ≥2 min",nota:"Bolos de sedoanalgesia; la infusión va en su grupo."}],
+"Naloxona":[
+ {via:"iv_infusion",t:"Sobredosis de opioides — infusión",p:["adulto"],rng:"⅔ de la dosis que revirtió, por hora",nota:"Titular a ventilación adecuada."}],
+"Pantoprazol":[
+ {via:"iv_infusion",t:"Úlcera de alto riesgo post-hemostasia — hospitalario",p:["adulto"],rng:"8 mg/h × 72 h",nota:"Tras 80 mg IV. No retrasa el traslado."}],
+"Pralidoxima":[
+ {via:"iv_infusion",t:"Organofosforados — pediátrico, mantenimiento",p:["pediatrico"],rng:"5–10 mg/kg/h",nota:"Después de la carga IV y tras atropina."}],
+"Procainamida":[
+ {via:"iv_infusion",t:"Arritmia con pulso — mantenimiento",p:["adulto"],rng:"1–4 mg/min",nota:"Después de la carga de 20–50 mg/min. Evitar en QT prolongado e IC."}],
+"Salbutamol":[
+ {via:"neb",t:"Hiperkalemia — adyuvante",p:["adulto"],rng:"10–20 mg neb",nota:"Adyuvante; no sustituye el tratamiento principal."}]
+};
+function mdPresLabels(d){
+  if(PRES_EXTRA[d.n]) return PRES_EXTRA[d.n].map(o=>o.label);
+  return d.pres && d.pres!=="—" ? [d.pres] : [];
+}
+function mdPresSummary(d){
+  const labels=mdPresLabels(d);
+  return labels.length? labels.join(" · ") : "Presentación por verificar";
+}
+function mdPresFor(d, via){
+  const labels=mdPresLabels(d);
+  const solid=labels.filter(x=>/tableta|cápsula/i.test(x));
+  const neb=labels.filter(x=>/neb/i.test(x));
+  const par=labels.filter(x=>!/tableta|cápsula|neb/i.test(x));
+  const special={
+    "Ketorolaco|vo":"Tabletas 10 mg",
+    "Nitroglicerina|sl":"Tableta/aerosol SL · presentación por verificar",
+    "Bromuro de ipratropio|mdi":"Inhalador MDI · presentación por verificar",
+    "Salbutamol|mdi":"Inhalador MDI · presentación por verificar",
+    "Naloxona|in":(par.join(" · ")||"Solución inyectable")+" · dispositivo intranasal por verificar",
+    "Midazolam|in":(par.join(" · ")||"Solución inyectable")+" · presentación intranasal por verificar",
+    "Midazolam|bucal":(par.join(" · ")||"Solución inyectable")+" · presentación bucal por verificar",
+    "Diazepam|rectal":"Solución rectal · presentación por verificar",
+    "Pantoprazol|vo":"Tabletas de liberación retardada · presentación por verificar",
+    "Dexametasona|vo":"Presentación oral por verificar",
+    "Metamizol|vo":"Presentación oral por verificar",
+    "Paracetamol|vo":"Presentación oral por verificar",
+    "Sotalol|vo":"Presentación por verificar · retirado del algoritmo",
+    "Terlipresina|iv_bolo":"1 mg (polvo + diluyente) · concentración por verificar",
+    "Vecuronio|iv_bolo":"Amp. 4 mg (polvo) · concentración por verificar"
+  };
+  if(special[d.n+"|"+via]) return special[d.n+"|"+via];
+  if(via==="vo"||via==="sl") return solid.length? solid.join(" · ") : "Presentación por verificar";
+  if(via==="neb") return neb.length? neb.join(" · ") : (labels.join(" · ")||"Presentación por verificar");
+  if(via==="mdi") return "Inhalador MDI · presentación por verificar";
+  return par.length? par.join(" · ") : "Presentación por verificar";
+}
+function mdNotaRuta(nota, via){
+  if(!nota) return "";
+  const tokens={iv_bolo:/\b(IV|IO)\b/i,iv_infusion:/\b(IV|IO|infusi)/i,im:/\bIM\b/i,vo:/\b(VO|oral)\b/i,
+    neb:/neb/i,mdi:/\bMDI\b|disparos/i,sl:/\bSL\b|sublingual/i,in:/\bIN\b|intranasal/i,sc:/\bSC\b/i,
+    rectal:/rectal/i,bucal:/bucal/i,otra:/./};
+  const frases=String(nota).replace(/(\d)\.(\d)/g,"$1\u0001$2").split(/\.\s+/).map(f=>f.replace(/\u0001/g,"."));
+  const quedan=frases.filter(f=>{
+    const conDosis=/\d/.test(f);
+    const otraVia=/\b(VO|oral|IM|SC|SL|IN|nebuliz|rectal|bucal|MDI)\b/i.test(f);
+    const infusion=/infusi|mantenimiento/i.test(f);
+    if(conDosis && via!=="iv_infusion" && (infusion || /\/\s*(min|h)\b|mg\/kg\/h/i.test(f)) && !/bolo|carga/i.test(f)) return false;
+    if(conDosis && via==="iv_infusion" && /\bbolo\b|carga/i.test(f) && !infusion) return false;
+    if(conDosis && otraVia && !(tokens[via]&&tokens[via].test(f)) && !/nunca|evitar|no usar|no es|no dar/i.test(f)) return false;
+    return true;
+  });
+  return quedan.join(". ").replace(/\.+$/,"")+(quedan.length?".":"");
+}
+function mdRowText(d, ind, via){
+  const k=d.n+"|"+ind.t+"|"+via;
+  const exact={
+    "Bromuro de ipratropio|Asma / EPOC — nebulizado|neb":{rng:"0.5 mg neb c/20 min ×3 (asma) · EPOC: 0.5 mg neb c/6–8 h",nota:"Siempre añadido al SABA, nunca solo de primera línea."},
+    "Bromuro de ipratropio|Asma / EPOC — nebulizado|mdi":{rng:"MDI 2 disparos ×4/día (EPOC)",nota:"Siempre añadido al SABA, nunca solo de primera línea."},
+    "Diazepam|Estado epiléptico — pediátrico|iv_bolo":{rng:"0.15–0.2 mg/kg IV/IO",nota:"Máx 10 mg/dosis."},
+    "Diazepam|Estado epiléptico — pediátrico|rectal":{rng:"0.5 mg/kg rectal",nota:"Máx 20 mg."},
+    "Ketorolaco|Adulto ≥50 kg y <65 años|iv_bolo":{rng:"30 mg IV bolo lento c/6 h",nota:"Bolo IV lento, al menos 15 s. Máx 120 mg/día · máx 5 días."},
+    "Ketorolaco|Adulto ≥50 kg y <65 años|im":{rng:"30 mg IM c/6 h",nota:"Máx 120 mg/día · máx 5 días."},
+    "Ketorolaco|Adulto mayor, <50 kg o daño renal|iv_bolo":{rng:"15 mg IV bolo lento c/6 h",nota:"Bolo IV lento, al menos 15 s. Máx 60 mg/día · máx 5 días."},
+    "Ketorolaco|Adulto mayor, <50 kg o daño renal|im":{rng:"15 mg IM c/6 h",nota:"Máx 60 mg/día · máx 5 días."},
+    "Ketorolaco|Pediátrico ≥2 años|iv_bolo":{rng:"0.5 mg/kg IV",nota:"Máx 15 mg IV por dosis."},
+    "Ketorolaco|Pediátrico ≥2 años|im":{rng:"0.5 mg/kg IM",nota:"Máx 30 mg IM por dosis."},
+    "Midazolam|Estado epiléptico — pediátrico|im":{rng:"0.2 mg/kg IM (máx 10 mg)",nota:""},
+    "Midazolam|Estado epiléptico — pediátrico|in":{rng:"0.2 mg/kg IN (máx 10 mg)",nota:""},
+    "Midazolam|Estado epiléptico — pediátrico|iv_bolo":{rng:"0.1 mg/kg IV/IO (máx 5 mg)",nota:""},
+    "Midazolam|Estado epiléptico — pediátrico|bucal":{rng:"0.5 mg/kg bucal (máx 10 mg)",nota:""},
+    "Misoprostol|Tratamiento de HPP|sl":{t:"Tratamiento de HPP",rng:"800 mcg SL ×1",nota:"Sin oxitocina disponible o sin respuesta."},
+    "Misoprostol|Tratamiento de HPP|vo":{t:"Prevención de HPP sin inyectable",rng:"600 mcg VO ×1",nota:"Prevención cuando no hay inyectable."},
+    "Naloxona|Sobredosis de opioides — adulto|iv_bolo":{rng:"0.4–2 mg IV",nota:"Repetir c/2–3 min titulando a ventilación adecuada."},
+    "Naloxona|Sobredosis de opioides — adulto|im":{rng:"0.4–2 mg IM",nota:"Repetir c/2–3 min titulando a ventilación adecuada."},
+    "Naloxona|Sobredosis de opioides — adulto|sc":{rng:"0.4–2 mg SC",nota:"Repetir c/2–3 min titulando a ventilación adecuada."},
+    "Naloxona|Sobredosis de opioides — adulto|in":{rng:"2–4 mg IN",nota:"Repetir c/2–3 min titulando a ventilación adecuada."},
+    "Ondansetrón|Antiemético — adulto|iv_bolo":{rng:"4 mg IV",nota:"Vigilar QT."},
+    "Ondansetrón|Antiemético — adulto|im":{rng:"4 mg IM",nota:"Vigilar QT."},
+    "Ondansetrón|Antiemético — adulto|vo":{rng:"8 mg VO/ODT",nota:"Alternativa oral. Vigilar QT."},
+    "Ondansetrón|Antiemético IV — pediátrico|iv_bolo":{t:"Antiemético — pediátrico",rng:"0.15 mg/kg IV",nota:"Máx 8 mg."},
+    "Ondansetrón|Antiemético IV — pediátrico|vo":{t:"Antiemético oral — gastroenteritis pediátrica",rng:"8–15 kg: 2 mg VO · 15–30 kg: 4 mg VO · >30 kg: 8 mg VO",nota:""},
+    "Salbutamol|Asma / EPOC — adulto|neb":{rng:"Neb 2.5–5 mg c/20 min ×3",nota:""},
+    "Salbutamol|Asma / EPOC — adulto|mdi":{rng:"MDI 4–8 disparos",nota:""},
+    "Succinilcolina|SRI — pediátrico <10 años|iv_bolo":{rng:"2 mg/kg IV",nota:""},
+    "Succinilcolina|SRI — pediátrico <10 años|im":{rng:"4 mg/kg IM",nota:""},
+    "Succinilcolina|SRI — pediátrico >10 años|iv_bolo":{rng:"1.5 mg/kg IV",nota:""},
+    "Succinilcolina|SRI — pediátrico >10 años|im":{rng:"4 mg/kg IM",nota:""}
+  };
+  if(exact[k]) return exact[k];
+  let rng=ind.rng||"Sin dato";
+  const corto={iv_bolo:"IV",im:"IM",vo:"VO",sc:"SC",sl:"SL",in:"IN"};
+  if(corto[via]){
+    rng=rng.replace(/\bIV\/IM\/SC\/IN\b/g,corto[via]).replace(/\bIV\/IM\/SC\b/g,corto[via])
+      .replace(/\bIV\/IM\/VO\b/g,corto[via]).replace(/\bVO\/IM\/IV\b/g,corto[via])
+      .replace(/\bIV\/IM\b/g,corto[via]).replace(/\bIM\/IV\b/g,corto[via])
+      .replace(/\bVO\/IV\b/g,corto[via]).replace(/\bIV\/VO\b/g,corto[via])
+      .replace(/\bIM\/SC\/IV\b/g,corto[via]).replace(/\bIM o IV lento\b/g,via==="im"?"IM":"IV lento");
+  }
+  return {rng:rng, nota:mdNotaRuta(ind.nota||"",via)};
+}
+function mdRows(m){
+  const d=m.d, rows=[];
+  d.inds.forEach((ind,ix)=>{
+    rutasIndicacion(d,ind).forEach(r=>{
+      const via=viaBase(r), tx=mdRowText(d,ind,via);
+      rows.push({via:via,io:rutaTieneIO(r),pres:mdPresFor(d,via),t:tx.t||ind.t,p:ind.p||[],
+        rng:tx.rng,nota:tx.nota||"",orden:ix});
+    });
+  });
+  (MD_EXTRA_ROWS[d.n]||[]).forEach((x,ix)=>{
+    rows.push({via:x.via,io:!!x.io,pres:x.pres||mdPresFor(d,x.via),t:x.t,p:x.p||[],
+      rng:x.rng,nota:x.nota||"",orden:100+ix});
+  });
+  return rows.sort((a,b)=> VIA_ORDER.indexOf(a.via)-VIA_ORDER.indexOf(b.via) || a.orden-b.orden);
+}
+function mdGroups(m){
+  const map=new Map();
+  mdRows(m).forEach(r=>{
+    if(!map.has(r.via)) map.set(r.via,{via:r.via,io:false,rows:[],pres:[]});
+    const g=map.get(r.via); g.io=g.io||r.io; g.rows.push(r);
+    if(r.pres && !g.pres.includes(r.pres)) g.pres.push(r.pres);
+  });
+  return [...map.values()].sort((a,b)=>VIA_ORDER.indexOf(a.via)-VIA_ORDER.indexOf(b.via));
+}
+function mdBadge(via, io){
+  const label=via==="iv_bolo"?(io?"IV/IO · BOLO":"IV · BOLO")
+    : via==="iv_infusion"?(io?"IV/IO · INFUSIÓN":"IV · INFUSIÓN") : (VIA_LABEL[via]||VIA_LABEL.otra);
+  return '<span class="md-route '+via+'">'+esc(label)+'</span>';
+}
+function mdRouteBadges(m){
+  return '<span class="md-route-badges">'+mdGroups(m).map(g=>mdBadge(g.via,g.io)).join("")+'</span>';
+}
+function mdGrupoTxt(p){
+  return (p||[]).map(x=>GRUPOS[x]||x).join(" · ");
+}
+function mdGroupsHTML(m, compact){
+  let groups=mdGroups(m);
+  if(mdViaFilter==="io") groups=groups.filter(g=>g.io);
+  else if(mdViaFilter!=="todas") groups=groups.filter(g=>g.via===mdViaFilter);
+  if(!groups.length) groups=mdGroups(m);
+  return groups.map(g=>{
+    const pres=g.pres.map(x=>/por verificar/i.test(x)
+      ? '<span class="porver">'+esc(x)+'</span>' : esc(x)).join(" · ");
+    const rows=g.rows.map(r=>
+      '<div class="md-dose-row">'
+      + '<div class="md-dose-meta">'+(mdGrupoTxt(r.p)?'<span class="md-meta">'+esc(mdGrupoTxt(r.p))+'</span>':"")+'</div>'
+      + '<div class="md-dose-big">'+esc(r.rng)+'</div>'
+      + '<div class="md-dose-ind">'+esc(r.t)+'</div>'
+      + (r.nota?'<div class="md-dose-note">'+esc(r.nota)+'</div>':"")
+      + '</div>').join("");
+    return '<div class="md-route-group'+(compact?" md-quick-route":"")+(mdViaFilter===g.via||(mdViaFilter==="io"&&g.io)?" sel":"")+'">'
+      + '<div class="md-route-head">'+mdBadge(g.via,g.io)
+      + '<span class="md-route-pres">Presentación: '+pres+'</span></div>'
+      + rows+'</div>';
+  }).join("");
+}
+function mdHaystack(m){
+  const alias={iv_bolo:"iv intravenosa bolo intraosea io",iv_infusion:"iv intravenosa infusion intraosea io",
+    im:"im intramuscular",vo:"vo oral tableta capsula",neb:"nebulizada nebulizacion",mdi:"mdi inhalador disparos",
+    sl:"sl sublingual",in:"in intranasal",sc:"sc subcutanea",rectal:"rectal",bucal:"bucal",otra:"otra"};
+  const rows=mdRows(m).map(r=>[alias[r.via]||"",r.io?"io intraosea":"",r.pres,r.t,r.rng,r.nota,mdGrupoTxt(r.p)].join(" ")).join(" ");
+  return normTxt([m.d.n,m.uso,mdPresSummary(m.d),rows,m.r?m.r.ind:""].join(" "));
+}
+let mdViaFilter="todas";
 function openMdHome(){ renderMeds(); $("mdHome").hidden = false; }
 function closeMdHome(){ $("mdHome").hidden = true; }
 $("mdhBack").addEventListener("click", closeMdHome);
@@ -7320,19 +7694,39 @@ function mdFind(name){ return MEDS.find(m=>m.d.n===name) || null; }
 function mdMainHTML(m){
   return '<button class="md-main" data-mdopen="'+esc(m.d.n)+'">'
     + '<span class="md-name">'+esc(m.d.n)+'</span>'
-    + '<span class="md-sub">'+esc(m.uso||m.d.pres)+'</span></button>';
+    + '<span class="md-sub">'+esc(m.uso||"")+'</span>'
+    + mdRouteBadges(m)
+    + '<span class="md-presline">'+esc(mdPresSummary(m.d))+'</span></button>';
+}
+function mdRenderViaChips(){
+  const counts={todas:MEDS.length,io:0};
+  MEDS.forEach(m=>{ const gs=mdGroups(m); if(gs.some(g=>g.io)) counts.io++;
+    gs.forEach(g=>{ counts[g.via]=(counts[g.via]||0)+1; }); });
+  const opts=[["todas","Todas"],...VIA_ORDER.filter(v=>counts[v]).map(v=>[v,VIA_LABEL[v]])];
+  if(counts.io) opts.splice(3,0,["io","IO"]);
+  $("mdVias").innerHTML=opts.map(([v,label])=>
+    '<button type="button" class="md-via-chip'+(mdViaFilter===v?" on":"")+'" data-mdvia="'+v+'" aria-pressed="'+(mdViaFilter===v)+'">'
+    +esc(label)+' <span>'+counts[v]+'</span></button>').join("");
+}
+function mdMatchesVia(m){
+  if(mdViaFilter==="todas") return true;
+  const gs=mdGroups(m);
+  return mdViaFilter==="io" ? gs.some(g=>g.io) : gs.some(g=>g.via===mdViaFilter);
 }
 function mdQuickBtnHTML(m){
   return '<button class="md-quick" data-mdquick="'+esc(m.d.n)+'" aria-label="Vista rápida de '+esc(m.d.n)+'">'+ic("zap")+'<span>Rápida</span></button>';
 }
 function renderMeds(){
   const q = normTxt(($("mdBuscar").value||"").trim());
-  const list = MEDS.filter(m=> !q || normTxt(m.d.n).indexOf(q)>=0 || normTxt(m.uso).indexOf(q)>=0);
-  $("mdCount").textContent = list.length + (list.length===1? " medicamento" : " medicamentos") + (!q? " · orden alfabético" : "");
+  const tokens=q? q.split(/\s+/) : [];
+  const list = MEDS.filter(m=> mdMatchesVia(m) && tokens.every(t=>mdHaystack(m).indexOf(t)>=0));
+  mdRenderViaChips();
+  $("mdCount").textContent = list.length + (list.length===1? " medicamento" : " medicamentos")
+    + (mdViaFilter!=="todas" ? " · "+(mdViaFilter==="io"?"IO":VIA_LABEL[mdViaFilter]) : (!q? " · orden alfabético" : ""));
   const rail = $("mdRail");
-  if(q){ rail.innerHTML=""; }
+  if(q || mdViaFilter!=="todas"){ rail.innerHTML=""; }
   else {
-    const letters = [...new Set(MEDS.map(m=>mdLetter(m.d.n)))].sort();
+    const letters = [...new Set(list.map(m=>mdLetter(m.d.n)))].sort();
     rail.innerHTML = letters.map(Lt=>'<button class="md-rail-b" data-letter="'+Lt+'">'+Lt+'</button>').join("");
   }
   const btn = $("mdVistaBtn");
@@ -7341,7 +7735,7 @@ function renderMeds(){
   const L = $("mdList");
   if(!list.length){
     L.className = "md-list";
-    L.innerHTML = '<div class="vacio">Sin resultados para esa búsqueda. Prueba con el nombre del medicamento, ej. «fenta».</div>';
+    L.innerHTML = '<div class="vacio">Sin resultados. Prueba «ketorolaco tableta», «amiodarona infusión» o cambia el filtro de vía.</div>';
     return;
   }
   if(mdVista==="grid"){
@@ -7359,6 +7753,11 @@ function renderMeds(){
   }
 }
 $("mdBuscar").addEventListener("input", renderMeds);
+$("mdVias").addEventListener("click", e=>{
+  const b=e.target.closest("[data-mdvia]"); if(!b) return;
+  mdViaFilter=b.dataset.mdvia;
+  renderMeds();
+});
 $("mdVistaBtn").addEventListener("click", ()=>{
   mdVista = mdVista==="grid"? "lista" : "grid";
   store.set("mdVista", mdVista);
@@ -7381,11 +7780,11 @@ function mdOpenQuick(name){
   mdCur = m;
   const r = m.r;
   $("mdsTit").textContent = m.d.n;
-  $("mdsPres").textContent = m.d.pres + (m.uso? " · "+m.uso : "");
-  $("mdsDose").innerHTML = r? r.d : "Sin dato";
+  $("mdsPres").textContent = mdPresSummary(m.d) + (m.uso? " · "+m.uso : "");
+  $("mdsDose").innerHTML = mdGroupsHTML(m,true);
   const dn = $("mdsDn");
-  dn.innerHTML = (r && r.dn)? r.dn : "";
-  dn.style.display = (r && r.dn)? "" : "none";
+  dn.innerHTML = "";
+  dn.style.display = "none";
   $("mdsCon").innerHTML = r? r.con : "Sin dato";
   $("mdSheet").hidden = false;
 }
@@ -7404,25 +7803,14 @@ function mdOpenFull(name){
   const d = m.d, r = m.r;
   const pk = (typeof GG5!=="undefined" && GG5[d.n]) || null;
   $("mdvTit").textContent = d.n;
-  let h = '<div class="mdv-pres">'+esc(d.pres)+(m.uso? " · "+esc(m.uso) : "")+'</div>';
+  let h = '<div class="mdv-pres">'+esc(mdPresSummary(d))+(m.uso? " · "+esc(m.uso) : "")+'</div>';
+  h += mdSec("Dosis por vía y presentación", "syringe", mdGroupsHTML(m,false), "dose");
   h += mdSec("Indicaciones", "check", r? '<p>'+r.ind+'</p>' : mdSinDato(), "ok");
   h += mdSec("Contraindicaciones", "ban", r? '<p>'+r.con+'</p>' : mdSinDato(), "no");
   h += mdSec("Efectos adversos y secundarios", "zap", r? '<p>'+r.efx+'</p>' : mdSinDato(), "ef");
-  let dosis = "";
-  if(r){
-    dosis += '<div class="mdv-dose">'+r.d+'</div>';
-    if(r.dn) dosis += '<div class="mdv-dn">'+r.dn+'</div>';
-  } else dosis += mdSinDato();
-  dosis += '<div class="mdv-sub">Dosis por indicación · el efecto esperado va en la nota de cada una</div>';
-  dosis += d.inds.map(i=>
-    '<div class="mdv-ind"><div class="mdv-ind-t">'+esc(i.t)+'</div>'
-    + '<div class="mdv-ind-r">'+esc(i.rng||"Sin dato")+'</div>'
-    + (i.nota? '<div class="mdv-ind-n">'+esc(i.nota)+'</div>' : "")
-    + '</div>').join("");
-  h += mdSec("Dosis", "syringe", dosis, "dose");
   const mdPk = k => (pk && pk[k])? '<p>'+esc(pk[k])+'</p>' : mdSinDato();
   h += mdSec("Inicio de acción", "clock", mdPk("ini"));
-  h += mdSec("Vía de administración", "droplet", mdPk("via"));
+  h += mdSec("Vías en monografía (sin dosis si no están arriba)", "droplet", mdPk("via"));
   h += mdSec("Vida media", "timer", mdPk("vm"));
   h += mdSec("Duración del efecto", "timer", mdPk("dur"));
   h += mdSec("Mecanismo de acción", "target", mdPk("mec"));
