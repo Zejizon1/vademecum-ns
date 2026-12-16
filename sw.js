@@ -1,12 +1,12 @@
-/* SAFP-NS — service worker v49.
+/* SAFP-NS — service worker v50.
    HTML (navegación/index): red primero para que el formulario de registro
    siempre sea el vigente (el cache-first dejaba instalaciones viejas sin
    el campo de WhatsApp en Android/iOS); sin internet cae al caché.
    Resto de assets: caché primero. */
-const VERSION = "vademecum-ns-v49";
+const VERSION = "vademecum-ns-v50";
 const ASSETS = ["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./icon-180.png"];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u=>new Request(u,{cache:"reload"})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(ASSETS.map(u=>c.add(new Request(u,{cache:"reload"}))))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
@@ -24,6 +24,7 @@ self.addEventListener("fetch", (e) => {
     // no-cache: revalida contra GitHub (su caché HTTP es de 10 min y
     // dejaba la versión anterior aunque ya hubiera una nueva).
     e.respondWith(fetch(req.url,{cache:"no-cache",credentials:"same-origin"}).then(res => {
+      if(!res.ok) return caches.match("./index.html").then(hit=>hit||res);
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put("./index.html", copy)).catch(() => {});
       return res;
