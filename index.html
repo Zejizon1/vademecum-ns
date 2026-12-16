@@ -2501,7 +2501,7 @@ const INTENTS = [
  {id:"bomba",    ic:"pump",    q:"Quiero iniciar una infusión en bomba",      f:"Velocidad (mL/h) = Dosis × Peso × 60 ÷ Concentración"},
  {id:"goteo",    ic:"droplet", q:"Quiero infundir por gravedad (goteo)",      f:"Velocidad (gt/min) = Dosis × Peso × Factor de goteo × Volumen aforado ÷ Cantidad en la dilución"},
  {id:"liquidos", ic:"flask",   q:"Líquidos por tiempo (sin fármaco)", f:"Volumen y tiempo → bomba (mL/h), gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland"},
- {id:"inverso",  ic:"gauge",   q:"Quiero saber qué dosis estoy dando",        f:"Dosis = Velocidad (mL/h) × Concentración ÷ (Peso × 60)"},
+ {id:"inverso",  ic:"gauge",   q:"Quiero saber qué dosis estoy dando",        f:"Medicamento → dilución → goteo o bomba → peso: la dosis que ya está recibiendo"},
  {id:"duracion", ic:"timer",   q:"Quiero saber cuánto tarda en pasar",        f:"Duración (min) = Volumen × Factor de goteo ÷ Velocidad (gt/min)"},
  {id:"meds",     ic:"pill",    q:"Quiero consultar un medicamento",          f:"Fichas de los 75 medicamentos: dosis, contraindicaciones, inicio de acción, vía, vida media, duración y mecanismo"}
 ];
@@ -2509,6 +2509,7 @@ const GRUPOS = {adulto:"Adulto", pediatrico:"Pediátrico", mayor:"Adulto mayor",
 const S = {peso:0, talla:"", edad:"", sexo:"", intent:null, drug:null, ind:null, factor:20, equipo:"normo", factores:{normo:20, macro:15, micro:60, metriset:60}, letra:"A",
   presSel:0, presCustom:{amt:"",vol:""}, pres:null, presDrug:null, hrOK:null,
   liqMode:"simple", liqVolU:"mL", liqTimeU:"h", liqVol:"", liqT:"", pkPeso:"", pkScq:"",
+  invMode:"bomba", invVel:"", invAmt:"", invVol:"", invKey:"",
   cat:null};
 
 /* ---------- Guardado en el dispositivo ----------
@@ -2846,6 +2847,7 @@ function vitales(){
 ["tas","tad","fc"].forEach(id=>$(id).addEventListener("input", vitales));
 $("sigPx").addEventListener("click", ()=>{
   if(S.intent==="liquidos" || S.intent==="duracion"){ openCalc(); }
+  else if(S.intent==="inverso"){ renderDrugs(); gotoStep(2); }
   else if(S.drug){ renderInds(); gotoStep(3); }
   else { gotoStep(2); renderDrugs(); }
 });
@@ -2882,6 +2884,13 @@ $("ints").addEventListener("click", e=>{
     $("sumDrug").innerHTML="Fármaco: <b>—</b>"; $("sumDrug").disabled=true;
     $("sumInd").innerHTML="Indicación: <b>—</b>"; $("sumInd").disabled=true;
     gotoStep(1);
+    return;
+  }
+  /* v40 · «¿Qué dosis estoy dando?» NUNCA salta al final: aunque ya
+     hubiera un fármaco elegido de un cálculo anterior, se pasa por
+     Medicamento para confirmar cuál es el que está corriendo. */
+  if(S.intent==="inverso"){
+    if(S.peso>0){ renderDrugs(); gotoStep(2); } else gotoStep(1);
     return;
   }
   /* Saltos: con el paciente ya capturado no se repite su paso — se entra
@@ -2950,7 +2959,7 @@ function renderDrugs(){
   }
   /* Lista de UNA columna en orden alfabético fijo: cada tarjeta se lee
      completa (nombre, para qué es, presentación y etiqueta) sin salirse. */
-  $("drugSub").textContent = "Alfabético · dosis según edad"+(S.sexo? " y sexo":"")+".";
+  $("drugSub").textContent = S.intent==="inverso" ? "Elige el medicamento que YA está corriendo." : "Alfabético · dosis según edad"+(S.sexo? " y sexo":"")+".";
   $("dgrid").innerHTML = list.length ? list.map(d=>{
     const inds = indsPara(d);
     const bolo = inds.some(i=>BOLO_KINDS.includes(i.k)), inf = inds.some(i=>INF_KINDS.includes(i.k));
@@ -2982,8 +2991,11 @@ $("rapido").addEventListener("click", e=>{
 /* ---------- Paso 3 · Indicación ---------- */
 function renderInds(){
   if(!S.drug) return;
-  $("indTit").innerHTML = `<span class="ptic">${ic("target")}</span>4 · Indicación — `+S.drug.n+
-    `<small>${S.drug.pres} · Toca una indicación.</small>`;
+  $("indTit").innerHTML = S.intent==="inverso"
+    ? `<span class="ptic">${ic("target")}</span>4 · ¿Para qué se la están pasando? — `+S.drug.n+
+      `<small>${S.drug.pres} · Toca la indicación de referencia; después capturas la dilución, el goteo o la bomba y el peso.</small>`
+    : `<span class="ptic">${ic("target")}</span>4 · Indicación — `+S.drug.n+
+      `<small>${S.drug.pres} · Toca una indicación.</small>`;
   const inds = indsPara(S.drug);
   if(!inds.length){
     /* NINGÚN fármaco termina en pantalla vacía: sin indicación calculable
@@ -3130,6 +3142,27 @@ function bindLiq(){
     S.liqTimeU=b.dataset.tu; openCalc();
   });
 }
+function bindInv(){
+  const seg=$("segInv"); if(!seg) return;
+  const save=()=>{
+    const v=$("f_vel"); if(v) S.invVel=v.value;
+    const a=$("f_invAmt"); if(a) S.invAmt=a.value;
+    const vol=$("f_invVol"); if(vol) S.invVol=vol.value;
+    const p=$("f_peso"); if(p && parseFloat(p.value)>0) S.peso=parseFloat(p.value);
+  };
+  ["f_vel","f_invAmt","f_invVol","f_peso"].forEach(id=>{
+    const e=$(id); if(e) e.addEventListener("input", save);
+  });
+  seg.addEventListener("click", e=>{
+    const b=e.target.closest("button"); if(!b || b.dataset.im===S.invMode) return;
+    save();
+    /* Al cambiar de modo la velocidad se convierte: el ritmo real
+       no cambia (mL/h ↔ gt/min con el factor del equipo). */
+    const vel=parseFloat(S.invVel);
+    if(vel>0 && S.factor>0) S.invVel = b.dataset.im==="goteo"? String(Math.round(vel*S.factor/60*100)/100) : String(Math.round(vel*60/S.factor*100)/100);
+    S.invMode=b.dataset.im; openCalc();
+  });
+}
 function prepCampos(){
   const amp = parseAmp(S.drug);
   return campo("f_nAmp","Nº de ampolletas que ocupas de la DM",1,"amp")
@@ -3167,6 +3200,44 @@ function openCalc(){
     html = segFactor() + campo("f_vol","Volumen que falta",500,"mL") + campo("f_vel","Velocidad actual",20,"gt/min");
   } else if(!S.ind){
     return;
+  } else if(S.intent==="inverso"){
+    /* v40 · Flujo real del cálculo inverso, para CUALQUIER indicación
+       (infusión continua, tiempo fijo tipo tranexámico, bolo…):
+       medicamento (paso 3) → indicación de referencia (paso 4) →
+       aquí se captura la dilución que trae la bolsa, la velocidad
+       real (bomba mL/h o goteo gt/min con su equipo) y el peso, y
+       la tarjeta dice la dosis que está recibiendo. Antes, si la
+       indicación no era infusión continua, esta intención se
+       ignoraba y salía el cálculo directo de la indicación. */
+    const per = S.ind.k==="infkgmin"||S.ind.k==="infkgh";
+    const key = S.drug.n+"|"+S.ind.t;
+    if(S.invKey!==key){
+      S.invKey=key; S.invVel="";
+      const amp0=parseAmp(S.drug);
+      if(S.ind.k==="ft"){
+        const a0=convAmt(S.ind.d, S.ind.u, S.drug.cu);
+        S.invAmt = a0!=null? a0 : (amp0? amp0.amt : "");
+        S.invVol = S.ind.vol||250;
+      } else {
+        S.invAmt = amp0? amp0.amt : "";
+        S.invVol = 250;
+      }
+    }
+    const got = S.invMode==="goteo";
+    MODO={tipo:"inverso", goteo:got,
+      formula:"Concentración = Cantidad en la dilución ÷ Volumen aforado · Dosis/min = Velocidad (mL/h) × Concentración ÷ 60"+(per?" ÷ Peso":"")+(got?" · Bomba (mL/h) = Gotas/min × 60 ÷ Factor de goteo":""),
+      indicacion:"Captura lo que trae la bolsa y a qué velocidad va: la tarjeta te dice la dosis que está recibiendo el paciente."};
+    html = `<div class="campo" style="grid-column:1/-1"><label>¿Cómo va pasando? — elige</label>
+      <div class="seg" id="segInv">
+        <button data-im="bomba" class="${got?"":"sel"}">En bomba (mL/h)</button>
+        <button data-im="goteo" class="${got?"sel":""}">Por goteo (gt/min)</button>
+      </div></div>`
+      + (got? segFactor() : "")
+      + campo("f_vel", got? "Goteo actual — cuenta las gotas en 1 min" : "Velocidad actual de la bomba", S.invVel, got? "gt/min" : "mL/h")
+      + campo("f_invAmt","Cantidad total de medicamento en la dilución", S.invAmt, S.drug.cu)
+      + campo("f_invVol","Volumen aforado de la dilución (la bolsa)", S.invVol, "mL")
+      + campo("f_peso","Peso del paciente", S.peso||"", "kg")
+      + `<div class="hint" style="grid-column:1/-1">Verifica la dilución contra la bolsa real que está corriendo (cantidad total ÷ volumen aforado = concentración). Los valores precargados son solo la referencia de la tabla.</div>`;
   } else if(S.ind.k==="ref"){
     MODO={tipo:"ref", formula:"Dosis de referencia — sin cálculo de volumen", indicacion:"Esta indicación se da tal cual viene en la tabla (vía oral, nebulizada o dosis fija de referencia)."};
     html = "";
@@ -3209,12 +3280,6 @@ function openCalc(){
          + campo("f_dosis","Dosis",S.ind.d,S.ind.u)
          + (per? campo("f_peso","Peso del paciente",S.peso||"","kg"):"")
          + prepCampos();
-  } else if(S.intent==="inverso"){
-    const per = S.ind.k==="infkgmin"||S.ind.k==="infkgh";
-    MODO={tipo:"inverso", formula:"Dosis = Velocidad (mL/h) × Concentración ÷ "+(per?"(Peso × 60)":"60"), indicacion:"¿Qué dosis estoy dando con la infusión que ya está corriendo?"};
-    html = campo("f_vel","Velocidad actual de la bomba",6,"mL/h")
-         + (per? campo("f_peso","Peso del paciente",S.peso||"","kg"):"")
-         + prepCampos();
   }
   /* LO ESENCIAL DE LA FICHA SALE SOLO: en el cálculo se ven sin abrir
      nada la dosis de urgencias (con su mín–máx) y la contraindicación
@@ -3228,12 +3293,13 @@ function openCalc(){
   } else { es.hidden=true; es.innerHTML=""; }
   $("fTxt").textContent = MODO.formula;
   $("fInd").textContent = MODO.indicacion + (S.ind? " · "+S.drug.n+" — "+S.ind.t+": "+S.ind.rng : " · "+it.q);
-  if(S.drug && ["bolo-fija","bolo-kg","bolo-mlkg","fija-tiempo","infusion","inverso"].indexOf(MODO.tipo)>-1) html = presHTML()+html;
+  if(S.drug && ["bolo-fija","bolo-kg","bolo-mlkg","fija-tiempo","infusion"].indexOf(MODO.tipo)>-1) html = presHTML()+html;
   $("campos").innerHTML = html;
   $("campos").querySelectorAll("input").forEach(i=>i.addEventListener("input", calc));
   bindFactor();
   bindPres();
   bindLiq();
+  bindInv();
   $("resultado").classList.remove("over","showSust"); setRes._on=false;
   $("sustToggle").textContent="Ver detalle ▾"; $("sustToggle").setAttribute("aria-expanded","false");
   /* El catéter es opcional y vive en el cálculo: se ofrece en bolos,
@@ -3427,30 +3493,68 @@ function calc(){
     }
     return;
   }
-  if(MODO.tipo==="infusion" || MODO.tipo==="inverso"){
+  if(MODO.tipo==="inverso"){
+    const amt=val("f_invAmt"), V=val("f_invVol"), vel=val("f_vel"), p=val("f_peso");
+    const perKg = ind.k==="infkgmin"||ind.k==="infkgh";
+    const falta=[];
+    if(!(vel>0)) falta.push(MODO.goteo? "el goteo actual (gt/min)" : "la velocidad de la bomba (mL/h)");
+    if(MODO.goteo && !(S.factor>0)) falta.push("el factor de goteo del equipo");
+    if(!(amt>0)) falta.push("la cantidad total en la dilución");
+    if(!(V>0)) falta.push("el volumen aforado");
+    if(perKg && !(p>0)) falta.push("el peso");
+    if(falta.length){ setRes("—","", "Falta capturar: "+falta.join(" · "), "", "", null); return; }
+    const conc=amt/V;                                   // cu/mL
+    const mlh = MODO.goteo? vel*60/S.factor : vel;      // mL/h reales
+    const gt  = mlh*S.factor/60;                        // gt/min con el equipo
+    const micro = mlh;                                  // microgt/min (60 gt/mL)
+    const rateCuMin = mlh*conc/60;                      // cu/min que recibe
+    const tTotal = V/mlh*60;                            // min para terminar la bolsa
+    const velTxt = MODO.goteo
+      ? fmt(vel)+" gt/min con el "+equipoNombre()+" ("+fmt(S.factor)+" gt/mL) = "+fmt(mlh)+" mL/h"
+      : fmt(mlh)+" mL/h en bomba = "+fmt(Math.round(gt))+" gt/min con el "+equipoNombre()+" ("+fmt(S.factor)+" gt/mL)";
+    const concTxt = "Dilución: "+fmt(amt)+" "+S.drug.cu+" en "+fmt(V)+" mL → concentración "+fmt(conc)+" "+S.drug.cu+"/mL · Va a "+velTxt+" · A este ritmo la bolsa termina en "+fmt(tTotal)+" min.";
+    const tiles = MODO.goteo
+      ? {gt:fmt(mlh), micro:fmt(Math.round(micro)), gtL:"Bomba · mL/h", microL:"Microgotas/min · Microgotero (60 gt/mL)"}
+      : {gt:fmt(Math.round(gt)), micro:fmt(Math.round(micro)), gtL:"Gotas/min · "+equipoNombre()+" ("+fmt(S.factor)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"};
+    if(INF_KINDS.includes(ind.k)){
+      const baseU=ind.u.split("/")[0];
+      const rateBase=convAmt(rateCuMin, S.drug.cu, baseU);
+      if(rateBase==null){ setRes("—","","","Unidades incompatibles entre la dilución y la dosis de la tabla.","","",null); return; }
+      let dosis;
+      if(ind.k==="infkgmin") dosis=rateBase/p;
+      else if(ind.k==="infmin") dosis=rateBase;
+      else if(ind.k==="infh") dosis=rateBase*60;
+      else dosis=rateBase*60/p;
+      let alerta=null, over=false;
+      if(ind.dm && dosis>ind.dm){ alerta={cls:"err", txt:"⚠ FRENO — dosis máxima: la dosis que está recibiendo ("+fmt(dosis)+" "+ind.u+") supera el tope de la tabla ("+ind.rng+"). Verifica dilución y velocidad antes de seguir."}; over=true; }
+      setRes(fmt(dosis), ind.u,
+        "Eso está recibiendo el paciente"+(p>0&&!perKg? " · "+fmt(rateCuMin/p)+" "+S.drug.cu+"/kg/min":"")+" · la bolsa termina en "+fmt(tTotal)+" min",
+        concTxt+`<br />Sustitución: ${fmt(mlh)} mL/h × ${fmt(conc)} ${S.drug.cu}/mL ÷ ${perKg? "("+fmt(p)+" kg × 60)":"60"} = <b>${fmt(dosis)} ${ind.u}</b>`,
+        "Referencia de la tabla: "+ind.rng+(ind.nota? " · "+ind.nota : ""), alerta, tiles, over);
+      return;
+    }
+    /* Indicación de tiempo fijo / bolo / referencia: la dosis que va
+       recibiendo se expresa en cantidad por minuto (y por hora y por
+       kilo), y se contrasta con lo que manda la tabla. */
+    let alerta=null, over=false, nota="Referencia de la tabla: "+ind.rng+(ind.nota? " · "+ind.nota : "");
+    if(ind.k==="ft" && ind.vol>0 && ind.tiempo>0){
+      const mlhEsp=ind.vol*60/ind.tiempo;
+      nota="La tabla manda pasar "+fmt(ind.d)+" "+ind.u+" en "+fmt(ind.vol)+" mL en "+fmt(ind.tiempo)+" min = "+fmt(mlhEsp)+" mL/h ("+fmt(Math.round(mlhEsp*S.factor/60))+" gt/min con el "+equipoNombre()+"). "+nota;
+      if(mlh>mlhEsp*1.05){ alerta={cls:"err", txt:"⚠ Va MÁS RÁPIDO de lo indicado: la tabla manda "+fmt(mlhEsp)+" mL/h y va a "+fmt(mlh)+" mL/h — la bolsa terminaría en "+fmt(tTotal)+" min en vez de "+fmt(ind.tiempo)+" min. Verifica antes de seguir."}; over=true; }
+      else if(mlh<mlhEsp*0.95){ alerta={cls:"warn", txt:"Va más lento de lo indicado: la tabla manda "+fmt(mlhEsp)+" mL/h y va a "+fmt(mlh)+" mL/h — la bolsa terminaría en "+fmt(tTotal)+" min en vez de "+fmt(ind.tiempo)+" min."}; }
+    }
+    setRes(fmt(rateCuMin), S.drug.cu+"/min",
+      "Eso está recibiendo el paciente · = "+fmt(rateCuMin*60)+" "+S.drug.cu+"/h"+(p>0? " · "+fmt(rateCuMin/p)+" "+S.drug.cu+"/kg/min":" · captura el peso para verlo por kilo")+" · la bolsa termina en "+fmt(tTotal)+" min",
+      concTxt+`<br />Sustitución: ${fmt(mlh)} mL/h × ${fmt(conc)} ${S.drug.cu}/mL ÷ 60 = <b>${fmt(rateCuMin)} ${S.drug.cu}/min</b>`,
+      nota, alerta, tiles, over);
+    return;
+  }
+  if(MODO.tipo==="infusion"){
     const nAmp=val("f_nAmp"), amtAmp=val("f_amtAmp"), V=val("f_volAfor");
     if(!(nAmp>0&&amtAmp>0&&V>0)){ setRes("—","","","Anota ampolletas, contenido por ampolleta y volumen aforado.","","",null); return; }
     const DM = nAmp*amtAmp, conc = DM/V;
     const baseU = ind.u.split("/")[0];
     const concTxt = "Presentación elegida: "+presLabel()+" · Dilución: ocupas de la DM "+fmt(nAmp)+" amp × "+fmt(amtAmp)+" "+S.drug.cu+" = "+fmt(DM)+" "+S.drug.cu+" · Concentración de la dilución = "+fmt(DM)+" ÷ "+fmt(V)+" mL = "+fmt(conc)+" "+S.drug.cu+"/mL";
-    if(MODO.tipo==="inverso"){
-      const vel=val("f_vel"), p=val("f_peso");
-      const perKg = ind.k==="infkgmin"||ind.k==="infkgh";
-      if(!(vel>0) || (perKg && !(p>0))){ setRes("—","","",concTxt,"",null); return; }
-      let rateMinCu = vel*conc/60;
-      let rateBase = convAmt(rateMinCu, S.drug.cu, baseU);
-      let dosis;
-      if(ind.k==="infkgmin") dosis = rateBase/p;
-      else if(ind.k==="infmin") dosis = rateBase;
-      else if(ind.k==="infh") dosis = rateBase*60;
-      else dosis = rateBase*60/p;
-      let alerta=null, overInv=false;
-      if(ind.dm && dosis>ind.dm){ alerta={cls:"err", txt:"⚠ FRENO — dosis máxima: la dosis resultante ("+fmt(dosis)+" "+ind.u+") supera el tope de la tabla ("+ind.rng+"). Verifica la dilución y la velocidad."}; overInv=true; }
-      setRes(fmt(dosis), ind.u, "Eso es lo que está recibiendo el paciente",
-        concTxt+`<br />Sustitución: ${fmt(vel)} mL/h × ${fmt(conc)} ${S.drug.cu}/mL ÷ ${perKg? "("+fmt(p)+" kg × 60)":"60"} = <b>${fmt(dosis)} ${ind.u}</b>`,
-        ind.nota||"", alerta, null, overInv);
-      return;
-    }
     const d=val("f_dosis"), p=val("f_peso");
     const perKg = ind.k==="infkgmin"||ind.k==="infkgh";
     if(!(d>0) || (perKg && !(p>0))){ setRes("—","","",concTxt,"",null); return; }
@@ -6929,6 +7033,7 @@ function saveUiSnap(){
       presSel:S.presSel, presCustom:S.presCustom, presDrug:S.presDrug, hrOK:S.hrOK,
       liqMode:S.liqMode, liqVolU:S.liqVolU, liqTimeU:S.liqTimeU,
       liqVol:S.liqVol, liqT:S.liqT, pkPeso:S.pkPeso, pkScq:S.pkScq,
+      invMode:S.invMode, invVel:S.invVel, invAmt:S.invAmt, invVol:S.invVol, invKey:S.invKey,
       cat:S.cat, campos:campos,
       vit:{tas:$("tas").value,tad:$("tad").value,fc:$("fc").value},
       buscar:$("buscar")?$("buscar").value:""
@@ -6951,6 +7056,7 @@ function restoreUiSnap(){
     S.liqVolU=snap.liqVolU||"mL"; S.liqTimeU=snap.liqTimeU||"h";
     S.liqVol=snap.liqVol||""; S.liqT=snap.liqT||"";
     S.pkPeso=snap.pkPeso||""; S.pkScq=snap.pkScq||""; S.cat=snap.cat||null;
+    S.invMode=snap.invMode||"bomba"; S.invVel=snap.invVel||""; S.invAmt=snap.invAmt==null?"":snap.invAmt; S.invVol=snap.invVol==null?"":snap.invVol; S.invKey=snap.invKey||"";
     S.drug=snap.drug?DRUGS.find(d=>d.n===snap.drug)||null:null;
     S.ind=null;
     if(S.drug&&snap.ind){
