@@ -1643,6 +1643,30 @@ body.sol #resetPx{color:#000; border-color:#000;}
   #paso6 .acls-start,#paso6 .acls-pause{min-height:2.85rem; padding:.55rem .4rem;}
 }
 </style>
+
+<style id="v49-help">
+/* v49 · Explicaciones largas tras «?» desplegable, ocultas por defecto.
+   No se ocultan dosis, rangos, alertas, contraindicaciones, errores,
+   estados de pago ni notas clínicas cortas: solo textos explicativos. */
+.help-wrap{display:flex;align-items:flex-start;gap:.4rem;min-width:0;margin:.15rem 0;}
+.help-wrap>.help-body{flex:1;min-width:0;}
+.help-body[hidden],.ibtn .f[hidden],.indbtn .in[hidden],.dbtn .du[hidden],.md-sub[hidden]{display:none !important;}
+.help-q{
+  flex:0 0 auto;width:28px;height:28px;border-radius:50%;padding:0;
+  border:1.5px solid var(--vino,#7a1f2b);background:var(--panel,#fff);
+  color:var(--vino,#7a1f2b);font:900 .95rem/1 system-ui,sans-serif;
+  display:grid;place-items:center;cursor:pointer;
+}
+.help-q[aria-expanded="true"]{background:var(--vino,#7a1f2b);color:#fff;}
+.help-label{font-size:.68rem;font-weight:800;color:var(--ink2,#666);line-height:28px;white-space:nowrap;}
+.help-row{display:flex;justify-content:flex-end;align-items:center;gap:.35rem;margin:.05rem 0 .35rem;flex:0 0 auto;}
+.help-row[hidden]{display:none !important;}
+.ptit.help-title{position:relative;padding-right:2.15rem;}
+.ptit.help-title>.help-q{position:absolute;right:0;top:0;width:26px;height:26px;}
+#lockscreen .help-q{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.65);}
+#lockscreen .help-q[aria-expanded="true"]{background:#fff;color:var(--vino-osc,#57121d);}
+#lockscreen .help-label{color:#f3cdd2;}
+</style>
 </head>
 <body>
 
@@ -7425,7 +7449,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=48;
+var APP_VER=49;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
@@ -7535,6 +7559,151 @@ var APP_VER=48;
     var i=tabs.findIndex(function(b){return b.classList.contains("act")||b.getAttribute("aria-selected")==="true";});
     if(i<0)return;var n=tabs[i+(dx<0?1:-1)];if(n)n.click();
   },{passive:true});
+})();
+</script>
+
+<script>
+/* v49 · Textos de explicación largos tras «?» en toda la app.
+   Se aplica también al contenido que se genera al momento (indicaciones,
+   cálculo, registros, fuentes) con un observador ligero. Lo clínico
+   esencial —dosis, rangos, alertas, contraindicaciones, errores y
+   estados— nunca se esconde; las notas cortas quedan visibles. */
+(function(){
+  "use strict";
+  var seq=0, groupOpen={}, scheduled=false;
+  var STANDALONE=[
+    [".hint:not(#tuboNota)",62],
+    [".catnota",62],[".sri-src",50],[".fx-honesta",50],
+    [".rp-src",50],[".mdv-src",50],[".cc-det",75],[".vacio",75],
+    [".lk-hint:not([id])",75],[".acc-note:not([id])",115]
+  ];
+  var GROUPS=[
+    {id:"ints", box:"#ints", item:".ibtn .f", min:55, before:true,
+     label:"Explicaciones de las tarjetas"},
+    {id:"inds", box:"#inds", item:".indbtn .in", min:90, before:false,
+     label:"Notas largas de indicaciones"},
+    {id:"drugs", box:"#dgrid", item:".dbtn .du", min:52, before:true,
+     label:"Usos de los fármacos"},
+    {id:"meds", box:"#mdList", item:".md-sub", min:52, before:true,
+     beforeSel:".md-scrollwrap", label:"Usos de los medicamentos"}
+  ];
+  function txt(el){ return (el.textContent||"").replace(/\s+/g," ").trim(); }
+  function makeQ(label){
+    var q=document.createElement("button");
+    q.type="button"; q.className="help-q"; q.textContent="?";
+    q.setAttribute("aria-expanded","false");
+    q.setAttribute("aria-label","Mostrar explicación: "+label);
+    q.title="Mostrar explicación";
+    return q;
+  }
+  function wire(q, body, label){
+    if(body.id) q.setAttribute("aria-controls",body.id);
+    q.addEventListener("click",function(ev){
+      ev.preventDefault(); ev.stopPropagation();
+      body.hidden=!body.hidden;
+      q.setAttribute("aria-expanded",String(!body.hidden));
+      q.setAttribute("aria-label",(body.hidden?"Mostrar":"Ocultar")+" explicación: "+label);
+      q.title=body.hidden?"Mostrar explicación":"Ocultar explicación";
+    });
+  }
+  function wrap(el){
+    if(!el || el.dataset.helpDone || el.closest(".help-wrap") || el.closest("button")) return;
+    el.dataset.helpDone="1";
+    if(!el.id) el.id="helpBody"+(++seq);
+    var wrap=document.createElement("div");
+    wrap.className="help-wrap";
+    var style=el.getAttribute("style");
+    if(style){ wrap.setAttribute("style",style); el.removeAttribute("style"); }
+    el.parentNode.insertBefore(wrap,el);
+    var q=makeQ("texto de ayuda");
+    var lab=document.createElement("span");
+    lab.className="help-label"; lab.textContent="Explicación";
+    el.classList.add("help-body"); el.hidden=true;
+    wrap.appendChild(q); wrap.appendChild(lab); wrap.appendChild(el);
+    wire(q,el,"texto de ayuda");
+  }
+  function titles(){
+    document.querySelectorAll(".ptit > small").forEach(function(el){
+      if(el.dataset.helpDone || txt(el).length<80) return;
+      el.dataset.helpDone="1";
+      if(!el.id) el.id="helpBody"+(++seq);
+      el.classList.add("help-body"); el.hidden=true;
+      el.parentNode.classList.add("help-title");
+      var q=makeQ("esta sección");
+      el.parentNode.appendChild(q);
+      wire(q,el,"esta sección");
+    });
+  }
+  function groupItems(def){
+    var box=document.querySelector(def.box);
+    if(!box) return [];
+    return Array.prototype.filter.call(box.querySelectorAll(def.item),function(el){
+      return txt(el).length>=def.min;
+    });
+  }
+  function groups(){
+    GROUPS.forEach(function(def){
+      var box=document.querySelector(def.box);
+      if(!box) return;
+      var items=groupItems(def);
+      var row=document.querySelector('[data-help-group="'+def.id+'"]');
+      if(!items.length){ if(row) row.hidden=true; return; }
+      if(!row){
+        row=document.createElement("div");
+        row.className="help-row"; row.dataset.helpGroup=def.id;
+        var lab=document.createElement("span");
+        lab.className="help-label"; lab.textContent=def.label;
+        var q=makeQ(def.label);
+        row.appendChild(lab); row.appendChild(q);
+        q.addEventListener("click",function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          groupOpen[def.id]=!groupOpen[def.id];
+          scan();
+        });
+        if(def.before){
+          var anchor=def.beforeSel?document.querySelector(def.beforeSel):box;
+          anchor.parentNode.insertBefore(row,anchor);
+        }else{
+          box.insertBefore(row,box.firstChild);
+        }
+      }
+      row.hidden=false;
+      var open=!!groupOpen[def.id];
+      var btn=row.querySelector(".help-q");
+      btn.setAttribute("aria-expanded",String(open));
+      btn.setAttribute("aria-label",(open?"Ocultar":"Mostrar")+" explicación: "+def.label);
+      btn.title=open?"Ocultar explicación":"Mostrar explicación";
+      items.forEach(function(el){ el.hidden=!open; });
+    });
+  }
+  function scan(){
+    scheduled=false;
+    titles();
+    STANDALONE.forEach(function(pair){
+      document.querySelectorAll(pair[0]).forEach(function(el){
+        if(txt(el).length>=pair[1]) wrap(el);
+      });
+    });
+    groups();
+  }
+  function schedule(){
+    if(scheduled) return;
+    scheduled=true;
+    setTimeout(scan,60);
+  }
+  scan();
+  var relevant=".ptit,.hint,.catnota,.sri-src,.fx-honesta,.rp-src,.mdv-src,.cc-det,.vacio,.lk-hint,.acc-note,#ints,#inds,#dgrid,#mdList";
+  new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var added=muts[i].addedNodes;
+      for(var j=0;j<added.length;j++){
+        var n=added[j];
+        if(n.nodeType===1 && (n.matches(relevant) || n.querySelector(relevant))){
+          schedule(); return;
+        }
+      }
+    }
+  }).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
