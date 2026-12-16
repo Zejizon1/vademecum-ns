@@ -2497,10 +2497,10 @@ function refPanelHTML(d){
    La intención elige la fórmula; el usuario nunca la escoge por nombre.
    ============================================================ */
 const INTENTS = [
- {id:"bolo",     ic:"syringe", q:"Quiero dar un bolo",                        f:"Volumen = (Dosis deseada ÷ Contenido por ampolleta) × Volumen de la ampolleta · o Dosis (mg/kg) × Peso ÷ Concentración"},
- {id:"bomba",    ic:"pump",    q:"Quiero iniciar una infusión en bomba",      f:"Velocidad (mL/h) = Dosis × Peso × 60 ÷ Concentración"},
- {id:"goteo",    ic:"droplet", q:"Quiero infundir por gravedad (goteo)",      f:"Velocidad (gt/min) = Dosis × Peso × Factor de goteo × Volumen aforado ÷ Cantidad en la dilución"},
- {id:"liquidos", ic:"flask",   q:"Líquidos por tiempo (sin fármaco)", f:"Volumen y tiempo → bomba (mL/h), gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland"},
+ {id:"bolo",     ic:"syringe", q:"Quiero dar un bolo",                        f:"Medicamento → indicación de bolo → dosis y peso: mL a cargar en la jeringa"},
+ {id:"bomba",    ic:"pump",    q:"Quiero iniciar una infusión en bomba",      f:"Medicamento → indicación de infusión → dilución y peso: velocidad en mL/h"},
+ {id:"goteo",    ic:"droplet", q:"Quiero infundir por gravedad (goteo)",      f:"Medicamento → indicación de infusión → dilución, equipo y peso: gotas/min"},
+ {id:"liquidos", ic:"flask",   q:"Líquidos por tiempo (sin fármaco)", f:"Volumen y tiempo → bomba, gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland"},
  {id:"inverso",  ic:"gauge",   q:"Quiero saber qué dosis estoy dando",        f:"Medicamento → dilución → goteo o bomba → peso: la dosis que ya está recibiendo"},
  {id:"duracion", ic:"timer",   q:"Quiero saber cuánto tarda en pasar",        f:"Volumen que falta → bomba o goteo → tiempo que falta y hora en que termina"},
  {id:"meds",     ic:"pill",    q:"Quiero consultar un medicamento",          f:"Fichas de los 75 medicamentos: dosis, contraindicaciones, inicio de acción, vía, vida media, duración y mecanismo"}
@@ -2662,6 +2662,24 @@ function indsPara(drug){
     ind.p.includes(g)
     || (g==="mayor" && ind.p.includes("adulto"))
     || (S.sexo!=="hombre" && ind.p.includes("embarazada")));
+}
+
+/* v42 · Auditoría de intenciones: cada tarjeta solo ofrece las
+   indicaciones de SU fórmula. Antes bolo/bomba/goteo mostraban todas
+   y se podía terminar en un cálculo distinto al elegido (ej. tocar
+   «bolo» y acabar en infusión). Inverso acepta cualquiera, porque
+   lo que ya está corriendo puede ser de cualquier tipo. */
+function kindsCompatibles(){
+  if(S.intent==="bolo") return BOLO_KINDS.concat(["ref"]);
+  if(S.intent==="bomba"||S.intent==="goteo") return INF_KINDS.concat(["ft"]);
+  return null; // inverso / sin intención: todas
+}
+function indsCompatibles(drug){
+  const base=indsPara(drug), kinds=kindsCompatibles();
+  return kinds? base.filter(i=>kinds.includes(i.k)) : base;
+}
+function intentNombre(){
+  return {bolo:"bolo",bomba:"infusión en bomba",goteo:"infusión por goteo",inverso:"qué dosis estoy dando"}[S.intent]||"esta intención";
 }
 
 /* ---------- Presentaciones ----------
@@ -2848,9 +2866,7 @@ function vitales(){
 ["tas","tad","fc"].forEach(id=>$(id).addEventListener("input", vitales));
 $("sigPx").addEventListener("click", ()=>{
   if(S.intent==="liquidos" || S.intent==="duracion"){ openCalc(); }
-  else if(S.intent==="inverso"){ renderDrugs(); gotoStep(2); }
-  else if(S.drug){ renderInds(); gotoStep(3); }
-  else { gotoStep(2); renderDrugs(); }
+  else { renderDrugs(); gotoStep(2); }
 });
 
 /* ---------- Perfil: el sexo es el único filtro del perfil ----------
@@ -2884,25 +2900,16 @@ $("ints").addEventListener("click", e=>{
     S.drug=null;
     $("sumDrug").innerHTML="Fármaco: <b>—</b>"; $("sumDrug").disabled=true;
     $("sumInd").innerHTML="Indicación: <b>—</b>"; $("sumInd").disabled=true;
-    /* v41 · Duración entra directo a su apartado: volumen que falta →
-       bomba o goteo → tiempo. Sin pasar por paciente. */
-    if(S.intent==="duracion") openCalc(); else gotoStep(1);
+    /* v41/v42 · Duración y Líquidos entran directo a su apartado:
+       no necesitan paciente (Parkland captura su peso ahí mismo). */
+    openCalc();
     return;
   }
-  /* v40 · «¿Qué dosis estoy dando?» NUNCA salta al final: aunque ya
-     hubiera un fármaco elegido de un cálculo anterior, se pasa por
-     Medicamento para confirmar cuál es el que está corriendo. */
-  if(S.intent==="inverso"){
-    if(S.peso>0){ renderDrugs(); gotoStep(2); } else gotoStep(1);
-    return;
-  }
-  /* Saltos: con el paciente ya capturado no se repite su paso — se entra
-     directo al medicamento (o a la indicación si el fármaco sigue elegido).
-     El paciente NUNCA se borra al cambiar de fármaco ni al navegar. */
-  if(S.peso>0){
-    if(S.drug){ renderInds(); gotoStep(3); }
-    else { renderDrugs(); gotoStep(2); }
-  } else gotoStep(1);
+  /* v42 · Ninguna intención con fármaco salta al final: aunque ya
+     hubiera un medicamento elegido de un cálculo anterior, se pasa
+     por Medicamento para confirmar cuál es. El paciente capturado
+     no se repite ni se borra al navegar. */
+  if(S.peso>0){ renderDrugs(); gotoStep(2); } else gotoStep(1);
 });
 
 /* ---------- Paso 2 · Medicamento ---------- */
@@ -2962,14 +2969,17 @@ function renderDrugs(){
   }
   /* Lista de UNA columna en orden alfabético fijo: cada tarjeta se lee
      completa (nombre, para qué es, presentación y etiqueta) sin salirse. */
-  $("drugSub").textContent = S.intent==="inverso" ? "Elige el medicamento que YA está corriendo." : "Alfabético · dosis según edad"+(S.sexo? " y sexo":"")+".";
+  $("drugSub").textContent = S.intent==="inverso" ? "Elige el medicamento que YA está corriendo."
+    : S.intent==="bolo" ? "Solo se calculan sus indicaciones de bolo."
+    : (S.intent==="bomba"||S.intent==="goteo") ? "Solo se calculan sus indicaciones de infusión."
+    : "Alfabético · dosis según edad"+(S.sexo? " y sexo":"")+".";
   $("dgrid").innerHTML = list.length ? list.map(d=>{
-    const inds = indsPara(d);
-    const bolo = inds.some(i=>BOLO_KINDS.includes(i.k)), inf = inds.some(i=>INF_KINDS.includes(i.k));
+    const inds = indsPara(d), compat = indsCompatibles(d);
+    const bolo = inds.some(i=>BOLO_KINDS.includes(i.k)), inf = inds.some(i=>INF_KINDS.includes(i.k)||i.k==="ft");
     const tags = (bolo?'<span class="tag bolo">BOLO</span> ':"")+(inf?'<span class="tag inf">INFUSIÓN</span>':"");
-    const noInd = !inds.length? `<span class="dp">Sin indicación para ${GRUPOS[grupoDerivado()]} en la tabla</span>`:"";
+    const noInd = !compat.length? `<span class="dp">Sin indicación de ${intentNombre()} para ${GRUPOS[grupoDerivado()]} en la tabla — toca para ver su ficha</span>`:"";
     const hr = ALTO_RIESGO[d.n]? '<span class="al">ALTO RIESGO</span>':"";
-    return `<div class="dwrap"><button class="dbtn${inds.length?"":" dim"}" data-n="${d.n}"><span class="dic">${ic("pill")}</span><span class="dmain"><span class="dn">${d.n}</span>${USO[d.n]?`<span class="du">${USO[d.n]}</span>`:""}<span class="dp">${d.pres}</span>${noInd}${tags}${hr}</span></button><button class="starbtn${esFav(d.n)?" fav":""}" data-star="${d.n}" aria-label="Marcar ${d.n} como favorito" aria-pressed="${esFav(d.n)}">${ic("star")}</button></div>`;
+    return `<div class="dwrap"><button class="dbtn${compat.length?"":" dim"}" data-n="${d.n}"><span class="dic">${ic("pill")}</span><span class="dmain"><span class="dn">${d.n}</span>${USO[d.n]?`<span class="du">${USO[d.n]}</span>`:""}<span class="dp">${d.pres}</span>${noInd}${tags}${hr}</span></button><button class="starbtn${esFav(d.n)?" fav":""}" data-star="${d.n}" aria-label="Marcar ${d.n} como favorito" aria-pressed="${esFav(d.n)}">${ic("star")}</button></div>`;
   }).join("") : '<div class="vacio">Sin fármacos con esa letra o búsqueda.</div>';
 }
 function selectDrug(n){
@@ -2994,17 +3004,21 @@ $("rapido").addEventListener("click", e=>{
 /* ---------- Paso 3 · Indicación ---------- */
 function renderInds(){
   if(!S.drug) return;
-  $("indTit").innerHTML = S.intent==="inverso"
-    ? `<span class="ptic">${ic("target")}</span>4 · ¿Para qué se la están pasando? — `+S.drug.n+
-      `<small>${S.drug.pres} · Toca la indicación de referencia; después capturas la dilución, el goteo o la bomba y el peso.</small>`
-    : `<span class="ptic">${ic("target")}</span>4 · Indicación — `+S.drug.n+
-      `<small>${S.drug.pres} · Toca una indicación.</small>`;
-  const inds = indsPara(S.drug);
+  const titulos = {
+    inverso:["¿Para qué se la están pasando?","Toca la indicación de referencia; después capturas la dilución, el goteo o la bomba y el peso."],
+    bolo:["¿Qué bolo vas a dar?","Solo indicaciones de bolo · toca una y capturas dosis y peso."],
+    bomba:["¿Qué infusión vas a iniciar en bomba?","Solo indicaciones de infusión · toca una y capturas dilución y peso."],
+    goteo:["¿Qué infusión vas a pasar por goteo?","Solo indicaciones de infusión · toca una y capturas dilución, equipo y peso."]
+  };
+  const tt = titulos[S.intent]||["Indicación","Toca una indicación."];
+  $("indTit").innerHTML = `<span class="ptic">${ic("target")}</span>4 · ${tt[0]} — `+S.drug.n+
+    `<small>${S.drug.pres} · ${tt[1]}</small>`;
+  const inds = indsCompatibles(S.drug);
   if(!inds.length){
-    /* NINGÚN fármaco termina en pantalla vacía: sin indicación calculable
-       para la edad/sexo, se muestra de todos modos la ficha de referencia
-       completa del fármaco, con la nota de por qué no hay cálculo. */
-    $("inds").innerHTML = '<div class="vacio">Sin indicación calculable para la edad (y sexo) de este paciente en la Tabla 2026 — pero la ficha del fármaco sí está:</div>'
+    /* NINGÚN fármaco termina en pantalla vacía: sin indicación de esta
+       intención para la edad/sexo, se muestra la ficha completa y se
+       dice cómo salir (otro medicamento u otra intención). */
+    $("inds").innerHTML = `<div class="vacio">Este medicamento no tiene indicación de ${intentNombre()} para ${GRUPOS[grupoDerivado()]} en la Tabla 2026. Toca «← Medicamento» para elegir otro, o «⌂ Inicio» para cambiar de intención. Su ficha sí está:</div>`
       + refPanelHTML(S.drug);
     return;
   }
@@ -3108,10 +3122,10 @@ function liqCamposHTML(){
   const vu=S.liqVolU, tu=S.liqTimeU;
   return segFactor()
    + `<div class="campo"><label for="f_vol">Volumen a infundir</label>
-      <div class="fila"><input id="f_vol" class="chico" type="number" inputmode="decimal" step="any" value="${S.liqVol||1000}" /><span class="un">${vu==="L"?"L":"mL"}</span></div>
+      <div class="fila"><input id="f_vol" class="chico" type="number" inputmode="decimal" step="any" value="${S.liqVol||""}" placeholder="0" /><span class="un">${vu==="L"?"L":"mL"}</span></div>
       <div class="seg" id="segVolU" style="margin-top:.35rem"><button data-vu="mL" class="${vu==="mL"?"sel":""}">mL</button><button data-vu="L" class="${vu==="L"?"sel":""}">Litros (L)</button></div></div>`
    + `<div class="campo"><label for="f_tiempo">Tiempo para pasarlo</label>
-      <div class="fila"><input id="f_tiempo" class="chico" type="number" inputmode="decimal" step="any" value="${S.liqT||1}" /><span class="un">${tu==="min"?"min":"h"}</span></div>
+      <div class="fila"><input id="f_tiempo" class="chico" type="number" inputmode="decimal" step="any" value="${S.liqT||""}" placeholder="0" /><span class="un">${tu==="min"?"min":"h"}</span></div>
       <div class="seg" id="segTU" style="margin-top:.35rem"><button data-tu="h" class="${tu==="h"?"sel":""}">Horas</button><button data-tu="min" class="${tu==="min"?"sel":""}">Minutos</button></div></div>`;
 }
 function parkCamposHTML(){
@@ -3191,8 +3205,8 @@ function prepCampos(){
 let MODO = null; // {tipo, formula, indicacion}
 function openCalc(){
   const it = INTENTS.find(x=>x.id===S.intent);
-  $("volverCalc").dataset.goto = S.intent==="duracion" ? "0" : (S.intent==="liquidos" ? "1":"3");
-  $("volverCalc").textContent = S.intent==="duracion" ? "← ¿Qué quieres lograr?" : (S.intent==="liquidos" ? "← Paciente":"← Indicación");
+  $("volverCalc").dataset.goto = (S.intent==="duracion"||S.intent==="liquidos") ? "0":"3";
+  $("volverCalc").textContent = (S.intent==="duracion"||S.intent==="liquidos") ? "← ¿Qué quieres lograr?":"← Indicación";
   if(S.drug && S.presDrug!==S.drug.n){
     /* Al cambiar de fármaco, la presentación vuelve a la de la tabla
        (o a la opción cuya concentración coincide con la de la tabla). */
@@ -3234,6 +3248,12 @@ function openCalc(){
       + `<div class="hint" style="grid-column:1/-1">El volumen es lo que FALTA por pasar, no el total de la bolsa. Si cambias entre bomba y goteo, la velocidad se convierte sola y el tiempo no cambia.</div>`;
   } else if(!S.ind){
     return;
+  } else if(kindsCompatibles() && !kindsCompatibles().includes(S.ind.k)){
+    /* Indicación de un cálculo anterior que no va con esta intención:
+       de vuelta a elegir indicación, nunca calcular otra fórmula. */
+    S.ind=null;
+    $("sumInd").innerHTML="Indicación: <b>—</b>"; $("sumInd").disabled=true;
+    renderInds(); gotoStep(3); return;
   } else if(S.intent==="inverso"){
     /* v40 · Flujo real del cálculo inverso, para CUALQUIER indicación
        (infusión continua, tiempo fijo tipo tranexámico, bolo…):
