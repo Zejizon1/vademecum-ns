@@ -1529,6 +1529,17 @@ body.sol #resetPx{color:#000; border-color:#000;}
   .px-actions .sig,#resetPx{min-height:3rem;}
 }
 </style>
+<style id="v46-chips">
+/* v46 · Chips de pasos (Intención · Px · Fármaco · Indicación) con tamaño
+   limpio y consistente, tocables para cambiar de paso: misma altura,
+   mismo radio que los demás botones y zona de toque cómoda. */
+#resumen{padding:.3rem .5rem; gap:.35rem;}
+.sumchip{
+  min-height:2.3rem; padding:.3rem .45rem; border-radius:12px;
+  font-size:clamp(.68rem,2vw,.8rem); line-height:1.15; font-weight:700;
+}
+.sumchip:active{transform:scale(.97);}
+</style>
 </head>
 <body>
 
@@ -2852,6 +2863,15 @@ function bindPres(){
 
 /* ---------- Navegación ---------- */
 let lastCalcStep = 0;
+/* v46 · Chips tocables para cambiar de paso: cada chip se habilita en
+   cuanto su paso ya se puede visitar (Fármaco al tener intención y peso,
+   Indicación al tener fármaco), no hasta completar la selección. */
+function updSumChips(){
+  const sinPx = S.intent==="liquidos"||S.intent==="duracion"||S.intent==="paso";
+  $("sumPx").disabled = !S.intent;
+  $("sumDrug").disabled = !(S.intent && !sinPx && S.peso>0);
+  $("sumInd").disabled = !S.drug;
+}
 function gotoStep(n){
   for(let i=0;i<=8;i++){ const p=$("paso"+i); if(p) p.classList.toggle("on", i===n); }
   document.querySelectorAll(".sumchip").forEach((c,i)=>c.classList.toggle("act", i===n));
@@ -2863,6 +2883,7 @@ function gotoStep(n){
   if(n<=4) lastCalcStep = n;
   const tab = n<=4? "calc" : n===5? "regs" : n===6? "acls" : n===8? "fichas" : "sri";
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("act", b.dataset.tab===tab));
+  updSumChips();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>{
@@ -2870,6 +2891,8 @@ document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",(
   if(n===3 && !S.drug) return;
   if(n===2 && !S.intent) return;
   if(n===1 && !S.intent) return;
+  if(n===2) renderDrugs();
+  if(n===3) renderInds();
   gotoStep(n);
 }));
 
@@ -2882,6 +2905,7 @@ function sumPxTxt(){
   p.push(GRUPOS[grupoDerivado()]);
   if(S.sexo) p.push(S.sexo==="mujer"?"Mujer":"Hombre");
   $("sumPx").innerHTML = "Px: <b>"+p.join(" · ")+"</b>";
+  updSumChips();
 }
 $("peso").addEventListener("input", e=>{
   S.peso = parseFloat(e.target.value)||0;
@@ -2915,6 +2939,7 @@ $("resetPx").addEventListener("click", ()=>{
   S.peso=0; S.talla=""; S.edad=""; S.sexo=""; S.ind=null;
   ["peso","talla","edad","tas","tad","fc"].forEach(id=>{ $(id).value=""; });
   $("segSexo").querySelectorAll("button").forEach(x=>x.classList.remove("sel"));
+  $("sumInd").innerHTML="Indicación: <b>—</b>";
   vitales(); sumPxTxt();
   $("sigPx").disabled = S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
   if(S.drug) renderInds();
@@ -7289,7 +7314,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=45;
+var APP_VER=46;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
