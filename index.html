@@ -129,6 +129,12 @@
     align-self:flex-start; border:none; background:transparent; color:var(--vino);
     font-weight:800; font-size:.9rem; padding:.3rem .2rem; min-height:2.25rem;
   }
+  .navrow{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .volver-inicio{
+    align-self:flex-start; border:2px solid var(--vino); background:var(--vino); color:#fff;
+    font-weight:900; font-size:.9rem; padding:.45rem .85rem; min-height:2.5rem; border-radius:99px;
+  }
+  .volver-inicio:active{transform:scale(.97)}
   @media (prefers-color-scheme: dark){ .volver{color:#e79aa4;} }
 
   /* Intenciones */
@@ -1629,7 +1635,7 @@
 <main>
   <!-- PASO 1 · PACIENTE -->
   <section class="paso" id="paso1">
-    <button class="volver" data-goto="0">← Intención</button>
+    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio · ¿Qué quieres lograr?</button></div>
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6 8-6s8 2.1 8 6"/></svg></span>2 · Datos del paciente<small>Peso, talla, edad y sexo.</small></h2>
     <div class="grid-peso">
       <div class="campo">
@@ -1675,7 +1681,7 @@
 
   <!-- PASO 2 · MEDICAMENTO -->
   <section class="paso" id="paso2">
-    <button class="volver" data-goto="1">← Paciente</button>
+    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio</button><button class="volver" data-goto="1">← Paciente</button></div>
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg></span>3 · Medicamento<small id="drugSub">Orden alfabético · Tabla 2026.</small></h2>
     <div class="busca"><input id="buscar" type="search" placeholder="Buscar fármaco…" autocomplete="off" /></div>
     <div id="rapido"></div>
@@ -1685,14 +1691,14 @@
 
   <!-- PASO 3 · INDICACIÓN -->
   <section class="paso" id="paso3">
-    <button class="volver" data-goto="2">← Medicamento</button>
+    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio</button><button class="volver" data-goto="2">← Medicamento</button></div>
     <h2 class="ptit" id="indTit">4 · Indicación</h2>
     <div class="inds" id="inds"></div>
   </section>
 
   <!-- PASO 4 · CÁLCULO -->
   <section class="paso" id="paso4">
-    <button class="volver" id="volverCalc" data-goto="3">← Indicación</button>
+    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio · ¿Qué quieres lograr?</button><button class="volver" id="volverCalc" data-goto="3">← Indicación</button></div>
     <div id="notaRapida" role="note">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M12 11v5"/></svg>
       <span><b>Nota rápida:</b> en infusión usa siempre <b>llave de tres vías</b> y <b>extensión</b> cuando vayas a administrar medicamento IV.</span>
@@ -3528,6 +3534,7 @@ $("btnAdmin").addEventListener("click", ()=>{
     });
     try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
     toast("✓ Registrado a las "+ahora.toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})+" — queda en el caso activo.");
+    gotoStep(0); /* v35: Administrado registra, cierra el apartado y regresa al menú */
   };
   /* Sin caso abierto no se registra nada suelto: se ofrece abrirlo
      con el paciente actual y, al abrirlo, la administración se guarda. */
@@ -3701,7 +3708,7 @@ function endCase(){
   CASE=null; REGS=[];
   saveCase(); updRegCount(); updCaseBar();
   $("closeModal").hidden=true;
-  if($("paso5").classList.contains("on")) renderRegs();
+  gotoStep(0); /* v35: cerrar caso regresa al menú ¿Qué quieres lograr? */
 }
 $("clSave").addEventListener("click", ()=>{
   if(!CASE) return;
@@ -3736,7 +3743,7 @@ $("sustToggle").addEventListener("click", ()=>{
 $("tabbar").addEventListener("click", e=>{
   const b=e.target.closest("[data-tab]"); if(!b) return;
   const t=b.dataset.tab;
-  if(t==="calc") gotoStep(lastCalcStep);
+  if(t==="calc") gotoStep(document.querySelector("#paso0.on,#paso1.on,#paso2.on,#paso3.on,#paso4.on") ? 0 : lastCalcStep);
   else if(t==="acls") gotoStep(6);
   else if(t==="sri"){ renderSRI(); gotoStep(7); }
   else if(t==="regs"){ renderRegs(); gotoStep(5); }
