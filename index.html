@@ -2500,8 +2500,9 @@ const S = {peso:0, talla:"", edad:"", sexo:"", intent:null, drug:null, ind:null,
 /* ---------- Guardado en el dispositivo ----------
    Favoritos, recientes y ajustes (modo sol) viven SOLO en este teléfono
    (localStorage): la app funciona 100 % sin internet y nada sale del equipo.
-   El PACIENTE nunca se guarda ni se borra: vive en memoria mientras la app
-   está abierta y persiste al cambiar de fármaco o navegar entre pasos. */
+   El cálculo en curso se guarda SOLO en este equipo (v37, foto de
+   estado con caducidad de 12 h) para restaurarlo si Android cierra la
+   ventana por accidente; nada sale del teléfono. */
 const store = {
   get(k, def){ try{ const v=localStorage.getItem("vj_"+k); return v==null? def : JSON.parse(v); }catch(e){ return def; } },
   set(k, v){ try{ localStorage.setItem("vj_"+k, JSON.stringify(v)); }catch(e){} }
@@ -6785,6 +6786,109 @@ $("mdvClose").addEventListener("click", mdCloseFull);
 renderMeds();
 
 renderFichas();
+
+/* ---------- v37 · Restaurar caso/cálculo tras cierre accidental ----------
+   Android puede matar la ventana (memoria, gesto, actualización): el
+   CASO ya vivía en localStorage, pero el cálculo (paciente, intención,
+   fármaco, indicación, campos y paso) vivía solo en memoria y la app
+   reiniciaba en el menú. Ahora se guarda una foto del estado en cada
+   toque/tecla y al ocultar/cerrar (pagehide), y al reabrir se restaura
+   tal cual — también hace segura la recarga por actualización en pleno
+   cálculo. Caduca a las 12 h para no resucitar un paciente viejo, y al
+   restaurar avisa que se verifique el paciente. Nada sale del equipo. */
+const UI_SNAP_KEY="uiSnap", UI_SNAP_MAX=12*60*60*1000;
+let uiRestoring=false;
+function uiStep(){ for(let i=0;i<=8;i++){ const el=$("paso"+i); if(el&&el.classList.contains("on")) return i; } return 0; }
+function saveUiSnap(){
+  if(uiRestoring) return;
+  try{
+    const campos={};
+    document.querySelectorAll("#campos input,#campos select").forEach(el=>{ if(el.id) campos[el.id]=el.value; });
+    store.set(UI_SNAP_KEY,{
+      v:1, ts:Date.now(), step:uiStep(), lastCalcStep:lastCalcStep,
+      peso:S.peso, talla:S.talla, edad:S.edad, sexo:S.sexo, intent:S.intent,
+      drug:S.drug?S.drug.n:null,
+      ind:S.ind?{t:S.ind.t,k:S.ind.k,rng:S.ind.rng}:null,
+      factor:S.factor, equipo:S.equipo, factores:S.factores, letra:S.letra,
+      presSel:S.presSel, presCustom:S.presCustom, presDrug:S.presDrug, hrOK:S.hrOK,
+      liqMode:S.liqMode, liqVolU:S.liqVolU, liqTimeU:S.liqTimeU,
+      liqVol:S.liqVol, liqT:S.liqT, pkPeso:S.pkPeso, pkScq:S.pkScq,
+      cat:S.cat, campos:campos,
+      vit:{tas:$("tas").value,tad:$("tad").value,fc:$("fc").value},
+      buscar:$("buscar")?$("buscar").value:""
+    });
+  }catch(e){}
+}
+function restoreUiSnap(){
+  const snap=store.get(UI_SNAP_KEY,null);
+  if(!snap||snap.v!==1||!snap.ts||Date.now()-snap.ts>UI_SNAP_MAX) return;
+  if(snap.step===0&&!snap.intent&&!(snap.peso>0)&&!CASE) return;
+  uiRestoring=true;
+  try{
+    S.peso=snap.peso||0; S.talla=snap.talla||""; S.edad=snap.edad==null?"":snap.edad;
+    S.sexo=snap.sexo||""; S.intent=snap.intent||null;
+    S.factor=snap.factor||20; S.equipo=snap.equipo||"normo";
+    if(snap.factores) S.factores=snap.factores;
+    S.letra=snap.letra||"A"; S.presSel=snap.presSel==null?0:snap.presSel;
+    S.presCustom=snap.presCustom||{amt:"",vol:""}; S.presDrug=snap.presDrug||null;
+    S.hrOK=snap.hrOK||null; S.liqMode=snap.liqMode||"simple";
+    S.liqVolU=snap.liqVolU||"mL"; S.liqTimeU=snap.liqTimeU||"h";
+    S.liqVol=snap.liqVol||""; S.liqT=snap.liqT||"";
+    S.pkPeso=snap.pkPeso||""; S.pkScq=snap.pkScq||""; S.cat=snap.cat||null;
+    S.drug=snap.drug?DRUGS.find(d=>d.n===snap.drug)||null:null;
+    S.ind=null;
+    if(S.drug&&snap.ind){
+      const pool=indsPara(S.drug).concat(S.drug.inds||[]);
+      S.ind=pool.find(i=>i.t===snap.ind.t&&i.k===snap.ind.k&&i.rng===snap.ind.rng)
+        ||pool.find(i=>i.t===snap.ind.t&&i.k===snap.ind.k)||null;
+    }
+    /* Paciente en sus campos */
+    $("peso").value=S.peso>0?S.peso:""; $("talla").value=S.talla; $("edad").value=S.edad;
+    if(snap.vit){ $("tas").value=snap.vit.tas||""; $("tad").value=snap.vit.tad||""; $("fc").value=snap.vit.fc||""; vitales(); }
+    $("segSexo").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x.dataset.s===S.sexo));
+    sumPxTxt();
+    const CORTOS={bolo:"Bolo",bomba:"Bomba",goteo:"Goteo",liquidos:"Líquidos por tiempo",inverso:"¿Qué dosis doy?",duracion:"Duración"};
+    if(S.intent){ $("sumInt").innerHTML="Intención: <b>"+(CORTOS[S.intent]||S.intent)+"</b>"; $("sumPx").disabled=false; }
+    $("sigPx").disabled=!(S.peso>0)&&S.intent!=="liquidos"&&S.intent!=="duracion";
+    if(S.drug){ $("sumDrug").innerHTML="Fármaco: <b>"+S.drug.n+"</b>"; $("sumDrug").disabled=false; }
+    if(S.ind){ $("sumInd").innerHTML="Indicación: <b>"+S.ind.t+"</b>"; $("sumInd").disabled=false; }
+    document.querySelectorAll(".lbtn").forEach(x=>x.classList.toggle("sel",x.dataset.l===S.letra));
+    if(snap.buscar) $("buscar").value=snap.buscar;
+    renderCats(); renderDrugs(); if(S.drug) renderInds();
+    let step=(typeof snap.step==="number")?snap.step:0;
+    if(step===4){
+      if(S.intent==="liquidos"||S.intent==="duracion"||(S.drug&&S.ind)){
+        openCalc();
+        /* Reponer los valores capturados en los campos del cálculo */
+        const campos=snap.campos||{};
+        Object.keys(campos).forEach(id=>{ const el=$(id); if(el) el.value=campos[id]; });
+        const sel=$("f_pres");
+        if(sel){ sel.value=String(S.presSel); const pc=$("presCustom"); if(pc) pc.style.display=S.presSel==="otra"?"block":"none"; }
+        if(S.presSel==="otra"){ if($("p_amt"))$("p_amt").value=S.presCustom.amt||""; if($("p_vol"))$("p_vol").value=S.presCustom.vol||""; }
+        calc();
+      } else step=S.drug?3:(S.intent?2:0);
+    }
+    if(step!==4){
+      if(step===3&&!S.drug) step=2;
+      if((step===1||step===2)&&!S.intent) step=0;
+      if(step===5) renderRegs();
+      if(step===7) renderSRI();
+      if(step===8) renderFichas();
+      gotoStep(step);
+    }
+    lastCalcStep=(typeof snap.lastCalcStep==="number")?snap.lastCalcStep:lastCalcStep;
+    updCaseBar(); updRegCount();
+    setTimeout(()=>toast("Se restauró donde ibas"+(CASE?" · caso activo":"")+" — verifica que sea el mismo paciente."),700);
+  }catch(e){}
+  uiRestoring=false;
+}
+restoreUiSnap();
+["input","change","click"].forEach(t=>document.addEventListener(t,()=>setTimeout(saveUiSnap,0),true));
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) saveUiSnap(); });
+window.addEventListener("pagehide",saveUiSnap);
+window.addEventListener("beforeunload",saveUiSnap);
+setInterval(saveUiSnap,15000);
+saveUiSnap();
 </script>
 <script>
 /* Bloqueo de zoom por gestos en TODA la app (pedido de Jonathan):
@@ -6799,10 +6903,11 @@ renderFichas();
 <script>
 /* Actualización automática SIN cerrar la app: busca versión nueva al
    abrir, al volver a primer plano, al recuperar internet y cada 60 s.
-   Cuando entra, avisa y recarga sola SOLO en momento seguro (menú,
-   sin caso activo, sin modal y sin estar escribiendo); si Jonathan
-   está en un cálculo/caso, deja un aviso tocable y recarga en cuanto
-   vuelva al menú o cierre el caso. Guardia anti-bucle de 60 s. */
+   v37: como el estado del caso/cálculo ya se restaura al reabrir, la
+   recarga es segura también en pleno cálculo; solo se espera si hay un
+   modal abierto, se está escribiendo o la RCP (ACLS) está en curso.
+   Busca cada 30 s y al volver a primer plano (pageshow incluido).
+   Guardia anti-bucle de 60 s. */
 if('serviceWorker' in navigator){
   var swHad=!!navigator.serviceWorker.controller, swReloading=false, swPending=false;
   function swBanner(txt){
@@ -6812,13 +6917,12 @@ if('serviceWorker' in navigator){
     b.textContent=txt; b.hidden=false; return b;
   }
   function swSafe(){
-    var menu=document.querySelector('#paso0.on');
-    var casebar=document.getElementById('casebar');
-    var casoActivo=casebar && !casebar.hidden;
     var modal=document.querySelector('.hrmodal:not([hidden])');
     var ae=document.activeElement;
     var escribiendo=ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');
-    return !!menu && !casoActivo && !modal && !escribiendo;
+    var rcp=document.getElementById('btnAclsStart');
+    var rcpEnCurso=rcp && rcp.disabled;
+    return !modal && !escribiendo && !rcpEnCurso;
   }
   function swReloadNow(){
     if(swReloading) return; swReloading=true;
@@ -6831,7 +6935,7 @@ if('serviceWorker' in navigator){
     var last=0; try{ last=+sessionStorage.getItem('lkSwReloadAt')||0; }catch(e){}
     if(Date.now()-last<60000){ setTimeout(swTryApply,65000-(Date.now()-last)); return; }
     if(swSafe()) swReloadNow();
-    else { swBanner('Nueva versión lista · se aplica al volver al menú (toca para actualizar ahora)'); setTimeout(swTryApply,4000); }
+    else { swBanner('Nueva versión lista · se aplica en cuanto sea seguro (toca para actualizar ahora)'); setTimeout(swTryApply,4000); }
   }
   navigator.serviceWorker.addEventListener('controllerchange',function(){
     if(!swHad){ swHad=true; return; }
@@ -6844,7 +6948,8 @@ if('serviceWorker' in navigator){
       document.addEventListener('visibilitychange',function(){ if(!document.hidden){ check(); swTryApply(); } });
       window.addEventListener('focus',check);
       window.addEventListener('online',check);
-      setInterval(check,60000);
+      window.addEventListener('pageshow',function(){ check(); swTryApply(); });
+      setInterval(check,30000);
     }).catch(function(){});
   });
 }
