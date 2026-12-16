@@ -1540,6 +1540,41 @@ body.sol #resetPx{color:#000; border-color:#000;}
 }
 .sumchip:active{transform:scale(.97);}
 </style>
+<style id="v47-acls-registros-fijos">
+/* v47 · ACLS y Registros sin perder la parte superior (reporte de
+   Jonathan): los tiempos y botones principales de ACLS —reloj total,
+   ciclo, compresiones, epinefrina, Inicio/Pausa— y la tarjeta del caso
+   en Registros quedan fijos arriba; el único scroll con el dedo es la
+   lista inferior (controles + bitácora / registros + historial). */
+#paso5,#paso6{overflow-y:hidden;}
+.fixed-top{flex:0 0 auto; background:var(--bg);}
+.scrollzone{
+  flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin; scrollbar-color:rgba(122,31,43,.4) transparent;
+  padding:.45rem .05rem .25rem;
+}
+.acls-top{padding-bottom:.1rem; border-bottom:1.5px solid var(--linea);}
+.regs-top{padding-bottom:.15rem; border-bottom:1.5px solid var(--linea);}
+.regs-top .casecard{margin-bottom:0;}
+/* Cabecera ACLS compacta para que la zona inferior conserve espacio
+   útil en el celular sin achicar los tiempos que mandan. */
+#paso6 .ptit{margin-bottom:.25rem;}
+#paso6 .ptit small{display:none;}
+#paso6 .acls-clock{padding:.38rem .5rem .34rem; margin-bottom:.4rem;}
+#paso6 #aclsTotal{font-size:clamp(2.35rem,10.5vw,3.5rem);}
+#paso6 .acls-stats{gap:.4rem; margin-bottom:.4rem;}
+#paso6 .acls-stats .mini-res{padding:.38rem .3rem;}
+#paso6 .acls-stats .mini-res .v{font-size:1.22rem;}
+#paso6 #aclsPauseBox{margin-bottom:.4rem; padding:.34rem .6rem;}
+#paso6 .acls-main-btns{margin-bottom:.35rem;}
+#paso6 .acls-start,#paso6 .acls-pause{padding:.68rem .4rem; min-height:3.15rem;}
+@media (max-height:700px){
+  #paso6 #aclsTotal{font-size:clamp(2rem,9vw,2.8rem);}
+  #paso6 .acls-stats .mini-res .l{font-size:.58rem;}
+  #paso6 .acls-start,#paso6 .acls-pause{min-height:2.85rem; padding:.55rem .4rem;}
+}
+</style>
 </head>
 <body>
 
@@ -1828,15 +1863,20 @@ body.sol #resetPx{color:#000; border-color:#000;}
 
   <!-- PASO 5 · REGISTROS DE ADMINISTRACIÓN -->
   <section class="paso" id="paso5">
+   <div class="fixed-top regs-top">
     <button class="volver" data-goto="0">← Inicio</button>
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Registros<small>Por caso: abre un caso con el paciente, registra dentro de él — calculadora y bitácora ACLS — y al cerrarlo elige guardarlo en el historial o descartarlo.</small></h2>
     <div id="caseZone"></div>
+   </div>
+   <div class="scrollzone regs-scroll">
     <div id="regList"></div>
     <div id="savedZone"></div>
+   </div>
   </section>
 
   <!-- PASO 6 · ACLS — ventana de reanimación -->
   <section class="paso" id="paso6">
+   <div class="fixed-top acls-top">
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg></span>ACLS · Reanimación<small>Cronómetro del evento, metrónomo y bitácora — estilo AHA.</small></h2>
     <div id="aclsBanner" hidden></div>
     <div class="acls-clock">
@@ -1853,6 +1893,8 @@ body.sol #resetPx{color:#000; border-color:#000;}
       <button id="btnAclsStart" class="acls-start">INICIO DE RCP</button>
       <button id="btnAclsPause" class="acls-pause" disabled>PAUSA</button>
     </div>
+   </div>
+   <div class="scrollzone acls-scroll">
     <div class="acls-card">
       <div class="acls-card-t">Metrónomo <span id="metroDot"></span></div>
       <div class="metro-row">
@@ -1892,6 +1934,7 @@ body.sol #resetPx{color:#000; border-color:#000;}
     </div>
     <h3 class="acls-log-t">Bitácora del evento</h3>
     <div id="aclsLog"></div>
+   </div>
   </section>
 
   <!-- PASO 7 · SRI — secuencia rápida de intubación -->
@@ -7314,7 +7357,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=46;
+var APP_VER=47;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
