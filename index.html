@@ -110,21 +110,16 @@
   .vitales .campo input{font-size:1.15rem;}
   #pamIs{margin-top:.5rem; display:none; gap:.5rem;}
   #pamIs.on{display:flex;}
-  /* v53 · Recomendación por signos: panel compacto bajo PAM/IS */
+  /* v55 · Recomendación por signos SIN ventana en Datos del paciente
+     (causaba scroll): solo etiqueta RECOMENDADO en Medicamento y las
+     notas dentro de la indicación recomendada. */
   #gastoRow{margin-top:.5rem;}
-  #recoSignos{margin-top:.5rem; border:1.5px solid var(--vino); border-radius:14px; padding:.55rem .65rem; background:var(--panel);}
-  #recoSignos .reco-t{font-weight:900; color:var(--vino); font-size:.95rem;}
-  @media (prefers-color-scheme: dark){ #recoSignos .reco-t{color:#e79aa4;} }
-  #recoSignos .reco-nota{font-size:.78rem; color:var(--ink2); margin:.2rem 0 .45rem; line-height:1.35;}
-  #recoSignos .reco-grupo{font-weight:800; font-size:.82rem; margin:.45rem 0 .3rem;}
-  .reco-chip{display:block; width:100%; text-align:left; border:1.5px solid var(--linea); background:transparent; color:var(--ink);
-    border-radius:12px; padding:.45rem .6rem; margin-bottom:.35rem; font:inherit; cursor:pointer;}
-  .reco-chip:active{border-color:var(--vino);}
-  .reco-chip .rc-n{font-weight:900;}
-  .reco-chip .rc-r{color:var(--vino); font-weight:700; font-size:.85rem;}
-  @media (prefers-color-scheme: dark){ .reco-chip .rc-r{color:#e79aa4;} }
-  .reco-chip .rc-c{display:block; font-size:.74rem; color:var(--ink2); margin-top:.15rem; line-height:1.3;}
-  #recoSignos .reco-fuente{font-size:.7rem; color:var(--ink2); margin-top:.4rem; line-height:1.35;}
+  .tag.reco{background:var(--vino); color:#fff; font-size:.6rem; font-weight:800; letter-spacing:.04em; padding:.05rem .35rem; border-radius:99px; display:inline-block; vertical-align:middle;}
+  .indbtn.reco{border-color:var(--vino); border-width:2px;}
+  .indbtn .reco-in{display:block; font-size:.76rem; color:var(--ink2); margin-top:.3rem; line-height:1.35;
+    border-top:1px dashed var(--linea); padding-top:.3rem;}
+  .indbtn .reco-in b{color:var(--vino);}
+  @media (prefers-color-scheme: dark){ .indbtn .reco-in b{color:#e79aa4;} }
   .mini-res{
     flex:1; min-width:0; background:var(--panel); border:1.5px solid var(--vino); border-radius:12px;
     padding:.35rem .6rem; text-align:center;
@@ -2027,7 +2022,6 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
         <button data-g="" type="button" class="sel">No sé</button>
       </div>
     </div>
-    <div id="recoSignos" hidden aria-live="polite"></div>
     <div class="px-actions">
       <button id="resetPx" type="button">↺ Reiniciar<br><small>datos en 0</small></button>
       <button class="sig" id="sigPx" disabled>Continuar →</button>
@@ -3407,7 +3401,7 @@ $("peso").addEventListener("input", e=>{
 $("talla").addEventListener("input", e=>{ S.talla=e.target.value; sumPxTxt(); });
 $("edad").addEventListener("input", e=>{
   S.edad=e.target.value; S.ind=null;
-  sumPxTxt(); limpiarSeleccionIncompatible(); renderRapido(); renderDrugs(); renderReco();
+  sumPxTxt(); limpiarSeleccionIncompatible(); renderRapido(); renderDrugs();
   if(S.drug) renderInds();
 });
 function vitales(){
@@ -3416,15 +3410,16 @@ function vitales(){
   $("pamIs").classList.toggle("on", !!hay);
   if(tas>0&&tad>0) $("pamV").textContent = fmt((tas+2*tad)/3);
   if(tas>0&&fc>0) $("isV").textContent = fmt(fc/tas);
-  renderReco();
 }
 ["tas","tad","fc"].forEach(id=>$(id).addEventListener("input", vitales));
 
-/* v53 · Recomendación por signos (pedido de Jonathan): con FC, TA, PAM,
-   índice de shock y gasto cardiaco (si lo sabe) se sugieren fármacos de
-   la PROPIA Tabla 2026. Solo recomendación: cada chip muestra la
-   contraindicación clave de REF y al tocarlo se va a la indicación exacta
-   para que él confirme; nunca calcula ni administra solo. Fuentes MX:
+/* v53/v55 · Recomendación por signos (pedido de Jonathan): con FC, TA,
+   PAM, índice de shock y gasto cardiaco (si lo sabe) se sugieren fármacos
+   de la PROPIA Tabla 2026. Solo recomendación y SIN ventana en Datos del
+   paciente (causaba scroll, corrección v55): en el paso Medicamento el
+   fármaco lleva solo la etiqueta RECOMENDADO (y va primero), y al entrar
+   a su indicación salen las notas con la contraindicación clave de REF.
+   Nunca calcula ni administra solo. Fuentes MX:
    crisis hipertensiva GPC SS-155-20, insuficiencia cardiaca SS-219-18;
    bradi/taquiarritmia sin GPC mexicana directa (AHA adaptada, marco
    NOM-034-SSA3-2013), como quedó en la auditoría de fuentes. */
@@ -3496,51 +3491,25 @@ function recoCandidatos(){
   }
   return {grupos};
 }
-function renderReco(){
-  const box=$("recoSignos"); if(!box) return;
-  const {grupos, nota}=recoCandidatos();
-  if(!grupos.length && !nota){ box.hidden=true; box.innerHTML=""; return; }
-  const vistos=new Set();
-  let h='<div class="reco-t">Según los signos — recomendación, tú decides</div>'
-    +'<div class="reco-nota">Solo sugerencia de la Tabla 2026: verifica contraindicaciones, causa y protocolo local antes de darlo. Toca un fármaco para ir a su indicación exacta.</div>';
-  if(nota) h+='<div class="reco-nota">'+nota+'</div>';
-  grupos.forEach(gr=>{
-    h+='<div class="reco-grupo">'+gr.t+'</div><div class="reco-nota">'+gr.nota+'</div>';
-    gr.c.forEach(([n,indT,rol])=>{
-      const d=DRUGS.find(x=>x.n===n); if(!d) return;
-      const ind=indsPara(d).find(i=>i.t.includes(indT)); if(!ind) return;
-      const key=n+"|"+ind.t; if(vistos.has(key)) return; vistos.add(key);
-      const via=viaIndicacion(ind,d);
-      const con=(REF[n]&&REF[n].con&&REF[n].con!=="—")?REF[n].con:"";
-      h+='<button type="button" class="reco-chip" data-reco-drug="'+n+'" data-reco-ind="'+ind.t+'" data-reco-via="'+(via||"")+'">'
-        +'<span class="rc-n">'+n+'</span> <span class="rc-r">'+ind.t+' · '+rngVia(d,ind,via)
-        +(via?' · '+(via==="bolo"?"BOLO":"INFUSIÓN"):"")+'</span>'
-        +'<span class="rc-c">'+rol+(con?' · ⚠ '+con:"")+'</span></button>';
-    });
-    if(gr.fuente) h+='<div class="reco-fuente">Fuente: '+gr.fuente+' · Tabla de Fármacos 2026</div>';
-  });
-  box.innerHTML=h; box.hidden=false;
+/* Mapa fármaco -> recomendaciones compatibles con la intención actual
+   (bolo solo bolo, infusión solo infusión): lo usan la etiqueta
+   RECOMENDADO de Medicamento y las notas de la indicación. */
+function recoPorFarmaco(){
+  const {grupos}=recoCandidatos(), map=new Map();
+  grupos.forEach(gr=>gr.c.forEach(([n,indT,rol])=>{
+    const d=DRUGS.find(x=>x.n===n); if(!d) return;
+    const ind=indsCompatibles(d).find(i=>i.t.includes(indT)); if(!ind) return;
+    if(!map.has(n)) map.set(n,[]);
+    if(map.get(n).some(x=>x.ind.t===ind.t)) return;
+    const con=(REF[n]&&REF[n].con&&REF[n].con!=="—")?REF[n].con:"";
+    map.get(n).push({gr, rol, ind, con});
+  }));
+  return map;
 }
-$("recoSignos").addEventListener("click", e=>{
-  const b=e.target.closest("[data-reco-drug]"); if(!b) return;
-  if(!(S.peso>0)){ toast("Captura el peso primero para calcular la dosis."); $("peso").focus(); return; }
-  const via=b.dataset.recoVia;
-  if(via==="bolo" && S.intent!=="bolo") S.intent="bolo";
-  if(via==="infusion" && !["bomba","goteo","inverso"].includes(S.intent)) S.intent="bomba";
-  const CORTOS={bolo:"Bolo",bomba:"Bomba",goteo:"Goteo",inverso:"¿Qué dosis doy?"};
-  $("sumInt").innerHTML="Intención: <b>"+(CORTOS[S.intent]||S.intent)+"</b>";
-  limpiarSeleccionIncompatible();
-  selectDrug(b.dataset.recoDrug);
-  /* Resalta la indicación recomendada; la confirma Jonathan tocándola. */
-  document.querySelectorAll("#inds .indbtn").forEach(x=>{
-    if(x.textContent.includes(b.dataset.recoInd)) x.style.outline="3px solid var(--vino)";
-  });
-});
 $("segGasto").addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   S.gasto=b.dataset.g;
   $("segGasto").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));
-  renderReco();
 });
 
 /* v54 · Dato del paciente en ventana emergente (pedido de Jonathan): al
@@ -3715,16 +3684,22 @@ function renderDrugs(){
     list = exactaOculta ? [] : aplicables.map(d=>({d, s:puntajeBusca(d,q)})).filter(x=>x.s>=0)
       .sort((a,b)=> b.s-a.s || a.d.n.localeCompare(b.d.n,"es")).map(x=>x.d);
   } else {
-    list = aplicables.filter(d=> normTxt(d.n)[0].toUpperCase()===S.letra);
+    /* v55: los RECOMENDADO según signos van primero (sin ventana previa),
+       luego la letra elegida sin duplicarlos. */
+    const reco=recoPorFarmaco();
+    const recoDrugs=[...reco.keys()].map(n=>aplicables.find(d=>d.n===n)).filter(Boolean);
+    list = recoDrugs.concat(aplicables.filter(d=> normTxt(d.n)[0].toUpperCase()===S.letra && !reco.has(d.n)));
   }
   const via=viaIntencion();
   $("drugSub").textContent = S.intent==="inverso" ? "Solo medicamentos con infusión para "+GRUPOS[grupoDerivado()]+"."
     : via==="bolo" ? "Solo medicamentos con indicación de bolo para "+GRUPOS[grupoDerivado()]+"."
     : via==="infusion" ? "Solo medicamentos con indicación de infusión para "+GRUPOS[grupoDerivado()]+"."
     : "Alfabético · dosis según edad"+(S.sexo? " y sexo":"")+".";
+  const recoMap=recoPorFarmaco();
   $("dgrid").innerHTML = list.length ? list.map(d=>{
-    const tag = via==="infusion" ? '<span class="tag inf">INFUSIÓN</span>'
-      : via==="bolo" ? '<span class="tag bolo">BOLO</span>' : "";
+    const tag = (recoMap.has(d.n) ? '<span class="tag reco">RECOMENDADO</span> ' : "")
+      + (via==="infusion" ? '<span class="tag inf">INFUSIÓN</span>'
+      : via==="bolo" ? '<span class="tag bolo">BOLO</span>' : "");
     const hr = ALTO_RIESGO[d.n]? '<span class="al">ALTO RIESGO</span>':"";
     return `<div class="dwrap"><button class="dbtn" data-n="${d.n}"><span class="dic">${ic("pill")}</span><span class="dmain"><span class="dn">${d.n}</span>${USO[d.n]?`<span class="du">${USO[d.n]}</span>`:""}<span class="dp">${d.pres}</span>${tag}${hr}</span></button><button class="starbtn${esFav(d.n)?" fav":""}" data-star="${d.n}" aria-label="Marcar ${d.n} como favorito" aria-pressed="${esFav(d.n)}">${ic("star")}</button></div>`;
   }).join("") : '<div class="vacio">Sin medicamentos de '+(via==="infusion"?"infusión":via==="bolo"?"bolo":"esta intención")+' para '+GRUPOS[grupoDerivado()]+' con esa letra o búsqueda.</div>';
@@ -3776,12 +3751,19 @@ function renderInds(){
   const MODO_TAG = ind => viaIndicacion(ind)==="infusion"
     ? '<span class="tag inf">INFUSIÓN'+(ind.k==="ft"?" · TIEMPO FIJO":"")+'</span>'
     : '<span class="tag bolo">BOLO</span>';
-  $("inds").innerHTML = inds.map((ind,i)=>
-    `<button class="indbtn${ind.k==="ref"?" no":""}" data-i="${i}">
-       <span class="it">${ind.t} ${MODO_TAG(ind)}</span>
+  const recoInd=recoPorFarmaco().get(S.drug.n)||[];
+  const recoDe=ind=>recoInd.filter(x=>x.ind.t===ind.t);
+  $("inds").innerHTML = inds.map((ind,i)=>({ind,i}))
+    .sort((a,b)=>(recoDe(b.ind).length?1:0)-(recoDe(a.ind).length?1:0))
+    .map(({ind,i})=>{
+      const r=recoDe(ind);
+      return `<button class="indbtn${ind.k==="ref"?" no":""}${r.length?" reco":""}" data-i="${i}">
+       <span class="it">${ind.t} ${MODO_TAG(ind)}${r.length?' <span class="tag reco">RECOMENDADO</span>':""}</span>
        <span class="id">${rngVia(S.drug,ind,viaIntencion())}</span>
        ${notaIntencion(ind)?`<span class="in">${notaIntencion(ind)}</span>`:""}
-     </button>`).join("")
+       ${r.map(x=>`<span class="reco-in"><b>Según los signos — recomendación, tú decides:</b> ${x.gr.t}. ${x.gr.nota} ${x.rol}.${x.con?" ⚠ Contraindicaciones: "+x.con:""} <small>Fuente: ${x.gr.fuente} · Tabla de Fármacos 2026</small></span>`).join("")}
+     </button>`;
+    }).join("")
     + `<div class="refwrap"><button class="refbtn" id="refBtn">${ic("file")} Ficha de referencia — solo dosis de ${viaIntencion()==="infusion"?"infusión":"bolo"}</button><div id="refSlot"></div></div>`;
   $("inds").querySelectorAll(".indbtn").forEach(b=>b.addEventListener("click", ()=>{
     const ind = inds[+b.dataset.i];
@@ -8324,7 +8306,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=54;
+var APP_VER=55;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
