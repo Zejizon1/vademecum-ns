@@ -1391,7 +1391,7 @@
   .md-vias{flex:0 0 auto; display:flex; gap:.38rem; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:.45rem .05rem .05rem;}
   .md-vias::-webkit-scrollbar{display:none;}
   .md-via-chip{flex:0 0 auto; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:99px; padding:.42rem .68rem; font-weight:900; font-size:.76rem; line-height:1;}
-  .md-via-chip.sel{background:var(--vino); border-color:var(--vino); color:#fff;}
+  .md-via-chip.sel,.md-via-chip.on{background:var(--vino); border-color:var(--vino); color:#fff; box-shadow:0 3px 10px rgba(122,31,43,.25);}
   .md-via-chip:active{transform:scale(.96);}
   .md-route-badges{display:flex; flex-wrap:wrap; gap:.28rem; margin-top:.28rem;}
   .md-route{display:inline-flex; align-items:center; border-radius:99px; padding:.22rem .5rem; font-size:.68rem; font-weight:950; letter-spacing:.035em; line-height:1; border:1.5px solid currentColor; background:var(--panel);}
@@ -1417,6 +1417,24 @@
   .md-dose-note{font-size:.79rem; color:var(--ink2); font-weight:650; line-height:1.38; margin-top:.14rem;}
   .md-quick-route{margin-bottom:.45rem;}
   .md-quick-route .md-dose-big{font-size:.98rem;}
+
+  /* Consulta por pestañas: una vía / una dosis a la vez, sin amontonar. */
+  .md-tabs{position:sticky; top:-.7rem; z-index:5; display:flex; gap:.38rem; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:.55rem .05rem .45rem; margin:-.15rem 0 .15rem; background:var(--bg);}
+  .md-tabs::-webkit-scrollbar{display:none;}
+  .md-tab{flex:0 0 auto; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink); border-radius:99px; padding:.58rem .82rem; font-weight:950; font-size:.82rem; line-height:1; min-height:2.55rem;}
+  .md-tab.on{background:var(--vino); border-color:var(--vino); color:#fff; box-shadow:0 4px 12px rgba(122,31,43,.28);}
+  .md-tab:active{transform:scale(.96);}
+  .md-subtabs{display:flex; gap:.35rem; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:.15rem .05rem .45rem;}
+  .md-subtabs::-webkit-scrollbar{display:none;}
+  .md-subtab{flex:0 0 auto; border:1.5px solid var(--linea); background:var(--panel); color:var(--ink2); border-radius:99px; padding:.45rem .68rem; font-weight:900; font-size:.76rem; line-height:1.15; min-height:2.3rem;}
+  .md-subtab.on{border-color:var(--oro); background:rgba(201,162,39,.16); color:var(--vino); box-shadow:inset 0 0 0 1px var(--oro);}
+  .md-subtab:active{transform:scale(.96);}
+  .md-panel{display:flex; flex-direction:column; gap:.5rem;}
+  .md-dose-card{border:2px solid var(--linea); border-radius:16px; padding:.75rem .8rem; background:var(--panel); box-shadow:var(--sombra-p);}
+  .md-dose-card .md-dose-big{font-size:1.35rem; line-height:1.22;}
+  .md-pres-card{border:1.5px solid var(--linea); border-radius:14px; padding:.65rem .75rem; background:var(--panel);}
+  .md-pres-card .big{font-size:1.05rem; font-weight:950; color:var(--vino); line-height:1.3;}
+  .mds-box .md-tabs{top:-.8rem; background:var(--panel);}
   .md-scrollwrap{flex:1 1 auto; min-height:0; position:relative; display:flex;}
   .md-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding-right:1.4rem;}
   .md-list{display:flex; flex-direction:column; gap:.45rem; padding-bottom:.7rem;}
@@ -2227,11 +2245,8 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <div class="mds-hmain"><div class="mds-name" id="mdsTit">—</div><div class="mds-pres" id="mdsPres"></div></div>
       <button class="mds-close" id="mdsClose" aria-label="Cerrar vista rápida">✕</button>
     </div>
-    <div class="mds-sec">
-      <div class="mds-l">Dosis · resumen de memoria</div>
-      <div class="mds-dose" id="mdsDose"></div>
-      <div class="mds-dn" id="mdsDn"></div>
-    </div>
+    <div id="mdsTabs"></div>
+    <div id="mdsDose"></div>
     <div class="mds-sec no">
       <div class="mds-l">Contraindicaciones</div>
       <p id="mdsCon"></p>
@@ -7655,26 +7670,81 @@ function mdRouteBadges(m){
 function mdGrupoTxt(p){
   return (p||[]).map(x=>GRUPOS[x]||x).join(" · ");
 }
+let mdDetail={via:null,pres:null,row:0,tab:"dosis",datos:"indicaciones"};
+function mdRouteLabel(g){
+  return g.via==="iv_bolo"?(g.io?"IV/IO · BOLO":"IV · BOLO")
+    : g.via==="iv_infusion"?(g.io?"IV/IO · INFUSIÓN":"IV · INFUSIÓN") : (VIA_LABEL[g.via]||VIA_LABEL.otra);
+}
+function mdPresOptions(g){
+  const out=[];
+  g.pres.forEach(x=>String(x).split(" · ").forEach(y=>{ y=y.trim(); if(y && !out.includes(y)) out.push(y); }));
+  return out.length?out:["Presentación por verificar"];
+}
+function mdEnsureDetail(m, preferredVia){
+  const groups=mdGroups(m);
+  let via=preferredVia && groups.some(g=>g.via===preferredVia) ? preferredVia
+    : (mdDetail.via && groups.some(g=>g.via===mdDetail.via) ? mdDetail.via : groups[0].via);
+  if(mdDetail.name!==m.d.n || mdDetail.via!==via){
+    mdDetail={name:m.d.n,via:via,pres:null,row:0,tab:mdDetail.name===m.d.n?mdDetail.tab:"dosis",datos:"indicaciones"};
+  }
+  const g=groups.find(x=>x.via===via);
+  const pres=mdPresOptions(g);
+  if(!pres.includes(mdDetail.pres)) mdDetail.pres=pres[0];
+  if(mdDetail.row>=g.rows.length) mdDetail.row=0;
+  return {groups:groups,group:g,pres:pres};
+}
+function mdViaFromQuery(m){
+  const q=normTxt(($("mdBuscar").value||"").trim());
+  if(!q) return mdViaFilter!=="todas" && mdViaFilter!=="io" ? mdViaFilter : null;
+  const groups=mdGroups(m), has=v=>groups.some(g=>g.via===v);
+  const rules=[
+    [/tableta|capsula|oral|\bvo\b/,"vo"],
+    [/infusion|goteo|bomba|mantenimiento/,"iv_infusion"],
+    [/nebuliz|neb\b/,"neb"],
+    [/inhalador|mdi|disparos/,"mdi"],
+    [/sublingual|\bsl\b/,"sl"],
+    [/intranasal|\bin\b/,"in"],
+    [/intramuscular|\bim\b/,"im"],
+    [/subcutanea|\bsc\b/,"sc"],
+    [/rectal/,"rectal"],[/bucal/,"bucal"],
+    [/ampolleta|ampula|bolo|intravenosa|\biv\b/,"iv_bolo"]
+  ];
+  for(const [re,via] of rules){ if(re.test(q) && has(via)) return via; }
+  return mdViaFilter!=="todas" && mdViaFilter!=="io" && has(mdViaFilter) ? mdViaFilter : null;
+}
+function mdRouteTabsHTML(m, ctx){
+  return '<div class="md-tabs" role="tablist" aria-label="Vía de administración">'
+    + ctx.groups.map(g=>'<button type="button" role="tab" aria-selected="'+(g.via===mdDetail.via)+'" class="md-tab'+(g.via===mdDetail.via?" on":"")+'" data-mdroute="'+g.via+'">'+esc(mdRouteLabel(g))+'</button>').join("")
+    + '</div>';
+}
+function mdDosePanelHTML(m, ctx){
+  const g=ctx.group;
+  let h=mdRouteTabsHTML(m,ctx);
+  if(ctx.pres.length>1){
+    h+='<div class="md-subtabs" role="tablist" aria-label="Presentación">'
+      +ctx.pres.map(x=>'<button type="button" role="tab" aria-selected="'+(x===mdDetail.pres)+'" class="md-subtab'+(x===mdDetail.pres?" on":"")+'" data-mdpres="'+esc(x)+'">'+esc(x)+'</button>').join("")
+      +'</div>';
+  }
+  if(g.rows.length>1){
+    h+='<div class="md-subtabs" role="tablist" aria-label="Grupo e indicación">'
+      +g.rows.map((r,i)=>'<button type="button" role="tab" aria-selected="'+(i===mdDetail.row)+'" class="md-subtab'+(i===mdDetail.row?" on":"")+'" data-mdrow="'+i+'">'+esc((mdGrupoTxt(r.p)?mdGrupoTxt(r.p)+" · ":"")+r.t)+'</button>').join("")
+      +'</div>';
+  }
+  const r=g.rows[mdDetail.row]||g.rows[0];
+  const pres=/por verificar/i.test(mdDetail.pres)
+    ? '<span class="porver">'+esc(mdDetail.pres)+'</span>' : esc(mdDetail.pres);
+  h+='<div class="md-dose-card">'
+    +'<div class="md-route-head">'+mdBadge(g.via,g.io)+'<span class="md-route-pres">Presentación: '+pres+'</span></div>'
+    +(mdGrupoTxt(r.p)?'<div class="md-dose-meta"><span class="md-meta">'+esc(mdGrupoTxt(r.p))+'</span></div>':"")
+    +'<div class="md-dose-big">'+esc(r.rng)+'</div>'
+    +'<div class="md-dose-ind">'+esc(r.t)+'</div>'
+    +(r.nota?'<div class="md-dose-note">'+esc(r.nota)+'</div>':"")
+    +'</div>';
+  return h;
+}
 function mdGroupsHTML(m, compact){
-  let groups=mdGroups(m);
-  if(mdViaFilter==="io") groups=groups.filter(g=>g.io);
-  else if(mdViaFilter!=="todas") groups=groups.filter(g=>g.via===mdViaFilter);
-  if(!groups.length) groups=mdGroups(m);
-  return groups.map(g=>{
-    const pres=g.pres.map(x=>/por verificar/i.test(x)
-      ? '<span class="porver">'+esc(x)+'</span>' : esc(x)).join(" · ");
-    const rows=g.rows.map(r=>
-      '<div class="md-dose-row">'
-      + '<div class="md-dose-meta">'+(mdGrupoTxt(r.p)?'<span class="md-meta">'+esc(mdGrupoTxt(r.p))+'</span>':"")+'</div>'
-      + '<div class="md-dose-big">'+esc(r.rng)+'</div>'
-      + '<div class="md-dose-ind">'+esc(r.t)+'</div>'
-      + (r.nota?'<div class="md-dose-note">'+esc(r.nota)+'</div>':"")
-      + '</div>').join("");
-    return '<div class="md-route-group'+(compact?" md-quick-route":"")+(mdViaFilter===g.via||(mdViaFilter==="io"&&g.io)?" sel":"")+'">'
-      + '<div class="md-route-head">'+mdBadge(g.via,g.io)
-      + '<span class="md-route-pres">Presentación: '+pres+'</span></div>'
-      + rows+'</div>';
-  }).join("");
+  const ctx=mdEnsureDetail(m, mdDetail.via);
+  return mdDosePanelHTML(m,ctx);
 }
 function mdHaystack(m){
   const alias={iv_bolo:"iv intravenosa bolo intraosea io",iv_infusion:"iv intravenosa infusion intraosea io",
@@ -7775,16 +7845,20 @@ $("mdRail").addEventListener("click", e=>{
   if(t) t.scrollIntoView({block:"start"});
 });
 /* ----- Vista rápida: el resumen de memoria sin salir de la lista ----- */
+function mdRenderQuick(){
+  const m=mdCur; if(!m) return;
+  const ctx=mdEnsureDetail(m, mdDetail.via);
+  $("mdsTabs").innerHTML="";
+  $("mdsDose").innerHTML=mdDosePanelHTML(m,ctx);
+}
 function mdOpenQuick(name){
   const m = mdFind(name); if(!m) return;
   mdCur = m;
+  mdDetail={name:m.d.n,via:mdViaFromQuery(m),pres:null,row:0,tab:"dosis",datos:"indicaciones"};
   const r = m.r;
   $("mdsTit").textContent = m.d.n;
-  $("mdsPres").textContent = mdPresSummary(m.d) + (m.uso? " · "+m.uso : "");
-  $("mdsDose").innerHTML = mdGroupsHTML(m,true);
-  const dn = $("mdsDn");
-  dn.innerHTML = "";
-  dn.style.display = "none";
+  $("mdsPres").textContent = (m.uso||"") + " · elige la vía";
+  mdRenderQuick();
   $("mdsCon").innerHTML = r? r.con : "Sin dato";
   $("mdSheet").hidden = false;
 }
@@ -7797,31 +7871,74 @@ function mdSec(tit, icon, bodyHTML, cls){
   return '<div class="mdv-sec '+(cls||"")+'"><div class="mdv-l">'+ic(icon)+' '+tit+'</div>'+bodyHTML+'</div>';
 }
 function mdSinDato(){ return '<p class="md-sindato">Sin dato</p>'; }
+function mdRenderFull(){
+  const m=mdCur; if(!m) return;
+  const d=m.d, r=m.r;
+  const pk=(typeof GG5!=="undefined" && GG5[d.n]) || null;
+  const ctx=mdEnsureDetail(m, mdDetail.via);
+  const mainTabs=[["dosis","Dosis"],["presentaciones","Presentaciones"],["seguridad","Seguridad"],["datos","Datos"]];
+  let h='<div class="mdv-pres">'+esc(m.uso||"")+' · elige una pestaña</div>';
+  h+='<div class="md-tabs" role="tablist" aria-label="Ficha del medicamento">'
+    +mainTabs.map(([v,label])=>'<button type="button" role="tab" aria-selected="'+(mdDetail.tab===v)+'" class="md-tab'+(mdDetail.tab===v?" on":"")+'" data-mdtab="'+v+'">'+label+'</button>').join("")
+    +'</div><div class="md-panel">';
+  if(mdDetail.tab==="dosis"){
+    h+=mdDosePanelHTML(m,ctx);
+  } else if(mdDetail.tab==="presentaciones"){
+    h+=mdRouteTabsHTML(m,ctx);
+    h+=ctx.pres.map(x=>'<div class="md-pres-card"><div class="md-route-head">'+mdBadge(ctx.group.via,ctx.group.io)+'</div><div class="big">'+esc(x)+'</div></div>').join("");
+  } else if(mdDetail.tab==="seguridad"){
+    h+=mdSec("Contraindicaciones", "ban", r? '<p>'+r.con+'</p>' : mdSinDato(), "no");
+    h+=mdSec("Efectos adversos y secundarios", "zap", r? '<p>'+r.efx+'</p>' : mdSinDato(), "ef");
+  } else {
+    const datosTabs=[["indicaciones","Indicaciones"],["farmaco","Farmacología"],["fuente","Fuente"]];
+    h+='<div class="md-subtabs" role="tablist" aria-label="Datos del medicamento">'
+      +datosTabs.map(([v,label])=>'<button type="button" role="tab" aria-selected="'+(mdDetail.datos===v)+'" class="md-subtab'+(mdDetail.datos===v?" on":"")+'" data-mddatos="'+v+'">'+label+'</button>').join("")
+      +'</div>';
+    const mdPk=k=>(pk && pk[k])? '<p>'+esc(pk[k])+'</p>' : mdSinDato();
+    if(mdDetail.datos==="indicaciones"){
+      h+=mdSec("Indicaciones", "check", r? '<p>'+r.ind+'</p>' : mdSinDato(), "ok");
+    } else if(mdDetail.datos==="farmaco"){
+      h+=mdSec("Inicio de acción", "clock", mdPk("ini"));
+      h+=mdSec("Vías en monografía (sin dosis si no están en Dosis)", "droplet", mdPk("via"));
+      h+=mdSec("Vida media", "timer", mdPk("vm"));
+      h+=mdSec("Duración del efecto", "timer", mdPk("dur"));
+      h+=mdSec("Mecanismo de acción", "target", mdPk("mec"));
+    } else {
+      if(r && r.gg) h+='<div class="mdv-gg">'+ic("book")+'<span>Monografía enriquecida desde Goodman &amp; Gilman, 13ª ed. · '+( /^cap\./i.test(r.gg)? esc(r.gg) : (/^sin cobertura/i.test(r.gg)? "sin cobertura de este fármaco" : "Cap. "+esc(r.gg)) )+'</span></div>';
+      h+='<div class="mdv-src">Fuentes: Tabla de Fármacos 2026 (base de la app) · Goodman &amp; Gilman, 13ª ed. y fichas técnicas oficiales (DailyMed/FDA · AEMPS-CIMA · EMA) para inicio de acción, vía, vida media, duración y mecanismo. Lo que ninguna fuente trae se muestra como «Sin dato».</div>';
+    }
+  }
+  h+='</div>';
+  $("mdvBody").innerHTML=h;
+}
 function mdOpenFull(name){
   const m = mdFind(name); if(!m) return;
   mdCur = m;
-  const d = m.d, r = m.r;
-  const pk = (typeof GG5!=="undefined" && GG5[d.n]) || null;
-  $("mdvTit").textContent = d.n;
-  let h = '<div class="mdv-pres">'+esc(mdPresSummary(d))+(m.uso? " · "+esc(m.uso) : "")+'</div>';
-  h += mdSec("Dosis por vía y presentación", "syringe", mdGroupsHTML(m,false), "dose");
-  h += mdSec("Indicaciones", "check", r? '<p>'+r.ind+'</p>' : mdSinDato(), "ok");
-  h += mdSec("Contraindicaciones", "ban", r? '<p>'+r.con+'</p>' : mdSinDato(), "no");
-  h += mdSec("Efectos adversos y secundarios", "zap", r? '<p>'+r.efx+'</p>' : mdSinDato(), "ef");
-  const mdPk = k => (pk && pk[k])? '<p>'+esc(pk[k])+'</p>' : mdSinDato();
-  h += mdSec("Inicio de acción", "clock", mdPk("ini"));
-  h += mdSec("Vías en monografía (sin dosis si no están arriba)", "droplet", mdPk("via"));
-  h += mdSec("Vida media", "timer", mdPk("vm"));
-  h += mdSec("Duración del efecto", "timer", mdPk("dur"));
-  h += mdSec("Mecanismo de acción", "target", mdPk("mec"));
-  if(r && r.gg) h += '<div class="mdv-gg">'+ic("book")+'<span>Monografía enriquecida desde Goodman &amp; Gilman, 13ª ed. · '+( /^cap\./i.test(r.gg)? esc(r.gg) : (/^sin cobertura/i.test(r.gg)? "sin cobertura de este fármaco" : "Cap. "+esc(r.gg)) )+'</span></div>';
-  h += '<div class="mdv-src">Fuentes: Tabla de Fármacos 2026 (base de la app) · Goodman &amp; Gilman, 13ª ed. y fichas técnicas oficiales (DailyMed/FDA · AEMPS-CIMA · EMA) para inicio de acción, vía, vida media, duración y mecanismo. Lo que ninguna fuente trae se muestra como «Sin dato».</div>';
-  $("mdvBody").innerHTML = h;
+  mdDetail={name:m.d.n,via:mdViaFromQuery(m),pres:null,row:0,tab:"dosis",datos:"indicaciones"};
+  $("mdvTit").textContent = m.d.n;
+  mdRenderFull();
   $("mdViewer").hidden = false;
   $("mdvBody").scrollTop = 0;
 }
 function mdCloseFull(){ $("mdViewer").hidden = true; }
 $("mdvClose").addEventListener("click", mdCloseFull);
+
+function mdHandleDetailClick(e, rerender){
+  const route=e.target.closest("[data-mdroute]");
+  const pres=e.target.closest("[data-mdpres]");
+  const row=e.target.closest("[data-mdrow]");
+  const tab=e.target.closest("[data-mdtab]");
+  const datos=e.target.closest("[data-mddatos]");
+  if(route){ mdDetail.via=route.dataset.mdroute; mdDetail.pres=null; mdDetail.row=0; }
+  else if(pres){ mdDetail.pres=pres.dataset.mdpres; }
+  else if(row){ mdDetail.row=parseInt(row.dataset.mdrow,10)||0; }
+  else if(tab){ mdDetail.tab=tab.dataset.mdtab; }
+  else if(datos){ mdDetail.datos=datos.dataset.mddatos; }
+  else return;
+  rerender();
+}
+$("mdSheet").addEventListener("click", e=>mdHandleDetailClick(e, mdRenderQuick));
+$("mdvBody").addEventListener("click", e=>mdHandleDetailClick(e, mdRenderFull));
 renderMeds();
 
 renderFichas();
