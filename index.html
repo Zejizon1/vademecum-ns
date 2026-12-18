@@ -8347,7 +8347,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=56;
+var APP_VER=57;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
@@ -8435,12 +8435,17 @@ var APP_VER=56;
   window.addEventListener("online",net);window.addEventListener("offline",net);
   window.addEventListener("load",net);
   // Pantalla despierta mientras corre la RCP (ACLS)
-  var wl=null;
+  var wl=null, wlPending=false;
   function wake(){var b=document.getElementById("btnAclsStart");var running=b&&b.disabled;
-    if(running&&!wl&&navigator.wakeLock){navigator.wakeLock.request("screen").then(function(x){wl=x;x.addEventListener("release",function(){wl=null;});}).catch(function(){});}
+    if(running&&!wl&&!wlPending&&navigator.wakeLock){wlPending=true;
+      navigator.wakeLock.request("screen").then(function(x){wlPending=false;wl=x;
+        x.addEventListener("release",function(){if(wl===x)wl=null;});}).catch(function(){wlPending=false;});}
     if(!running&&wl){try{wl.release();}catch(e){}wl=null;}}
   setInterval(wake,3000);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)wake();});
+  /* Algunos navegadores solo conceden el wake lock tras un gesto:
+     cada toque mientras la RCP corre vuelve a pedirlo si aún no está. */
+  document.addEventListener("pointerdown",function(){wake();},true);
   // Háptica suave al cambiar de pestaña (solo instalada)
   document.addEventListener("click",function(e){
     if(standalone&&navigator.vibrate&&e.target.closest&&e.target.closest("#tabbar button")){try{navigator.vibrate(8);}catch(x){}}
@@ -8967,7 +8972,9 @@ var APP_VER=56;
       var args={license:L.license, deviceId:lkDeviceId(), stars:stars, notes:[recomienda?"¿Recomienda SAFP-NS? "+(recomienda==="si"?"Sí":"No"):"",el("svAreas").value.trim()?"Áreas de oportunidad / mejoras: "+el("svAreas").value.trim():"",el("svErrores").value.trim()?"Errores que noté: "+el("svErrores").value.trim():"",el("svNotes").value.trim()?"Nota libre: "+el("svNotes").value.trim():""].filter(Boolean).join("\n").slice(0,1000)};
       if(campaignId) args.campaignId=campaignId;
       var d=await nsAction("respondMyVademecumSurvey",args);
-      if(d && d.ok){
+      if(d && (d.ok || d.alreadyResponded)){ /* alreadyResponded = la
+        respuesta SÍ llegó al servidor (p. ej. un reintento): cuenta
+        como enviada, no como error. */
         if(typeof toast==="function") toast("¡Gracias por tu respuesta! Tu opinión ayuda a mejorar SAFP-NS.");
         el("svSend").textContent="Respuesta enviada ✓"; el("svLater").textContent="Cerrar";
         if(recomienda==="si"){
@@ -8987,22 +8994,32 @@ var APP_VER=56;
     if(checked) return;
     var L=(typeof lkLicense==="function")?lkLicense():null;
     if(!L||!L.license||!navigator.onLine) return;
-    if(!safeMoment()){ if((tries||0)<6) setTimeout(function(){check((tries||0)+1);},4000); return; }
+    if(!safeMoment()){ if((tries||0)<8) setTimeout(function(){check((tries||0)+1);},4000); return; }
     checked=true;
     try{
       var d=await nsAction("getMyVademecumSurvey",{license:L.license, deviceId:lkDeviceId()});
-      if(!d||!d.pending||!safeMoment()) return;
+      if(!d||!d.pending) return;
       campaignId=(d.manual&&d.manual.campaignId)?d.manual.campaignId:null;
       if(!d.manual) return; /* sin campaña manual no hay encuesta */
+      if(!safeMoment()){ /* Otra ventana se abrió mientras llegaba la
+        respuesta: NO se marca revisado (antes la encuesta se perdía
+        en silencio toda la sesión); se reintenta en unos segundos. */
+        checked=false;
+        if((tries||0)<8) setTimeout(function(){check((tries||0)+1);},4000);
+        return; }
       el("svQ").textContent=d.manual.question?d.manual.question:"¿Cómo va tu experiencia con SAFP-NS? Tu calificación y tus anotaciones las lee directamente el equipo de NutriSong para decidir las próximas mejoras.";
       stars=0; recomienda=""; refShare=null; el("svRefBox").hidden=true; el("svLater").textContent="Ahora no";
       el("svAreas").value=""; el("svErrores").value=""; el("svNotes").value=""; el("svErr").textContent=""; el("svSend").disabled=true; paintRec();
       paintStars();
       el("surveyModal").hidden=false;
-    }catch(e){ /* sin encuesta esta entrada; no estorbar */ }
+    }catch(e){ /* Fallo de red o del servidor al consultar: NO se marca
+      revisado (antes un solo fallo apagaba la encuesta toda la sesión
+      y «no enviaba»); se reintenta al volver a primer plano, al
+      recuperar internet o al volver a entrar. */ checked=false; }
   }
   window.__surveyCheck=function(){ setTimeout(function(){check(0);},1500); };
   window.addEventListener("load",function(){ setTimeout(function(){check(0);},2500); });
+  window.addEventListener("online",function(){ setTimeout(function(){check(0);},1200); });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) setTimeout(function(){check(0);},1200); });
 })();
 </script>
