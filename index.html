@@ -2335,8 +2335,11 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
   <div class="hrbox">
     <div class="hr-t" id="svTit">Tu opinión</div>
     <p class="sv-q" id="svQ">¿Cómo te ha funcionado SAFP-NS esta semana?</p>
+    <p class="sv-q" style="margin:0">Tu satisfacción en estrellas</p>
     <div class="sv-stars" id="svStars" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas"></div>
-    <textarea class="sv-notes" id="svNotes" rows="3" maxlength="1000" placeholder="Anotaciones (opcional): ¿qué te gustó, qué te estorbó, qué mejorarías?" aria-label="Anotaciones (opcional)"></textarea>
+    <textarea class="sv-notes" id="svAreas" rows="2" maxlength="400" placeholder="Áreas de oportunidad / mejoras (opcional): ¿qué mejorarías?" aria-label="Áreas de oportunidad o mejoras (opcional)"></textarea>
+    <textarea class="sv-notes" id="svErrores" rows="2" maxlength="300" placeholder="Errores que notaste (opcional): ¿algo falló o se vio mal? ¿Dónde?" aria-label="Errores que notaste (opcional)"></textarea>
+    <textarea class="sv-notes" id="svNotes" rows="2" maxlength="300" placeholder="Nota libre (opcional): ¿qué te gustó? ¿Algo más?" aria-label="Nota libre (opcional)"></textarea>
     <div class="sv-err" id="svErr" role="status" aria-live="polite"></div>
     <div class="hr-btns">
       <button id="svLater" type="button">Ahora no</button>
@@ -8930,7 +8933,7 @@ var APP_VER=56;
     if(!L||!L.license){ close(); return; }
     sending=true; el("svSend").disabled=true; el("svSend").textContent="Enviando…"; el("svErr").textContent="";
     try{
-      var args={license:L.license, deviceId:lkDeviceId(), stars:stars, notes:el("svNotes").value.trim()};
+      var args={license:L.license, deviceId:lkDeviceId(), stars:stars, notes:[el("svAreas").value.trim()?"Áreas de oportunidad / mejoras: "+el("svAreas").value.trim():"",el("svErrores").value.trim()?"Errores que noté: "+el("svErrores").value.trim():"",el("svNotes").value.trim()?"Nota libre: "+el("svNotes").value.trim():""].filter(Boolean).join("\n").slice(0,1000)};
       if(campaignId) args.campaignId=campaignId;
       var d=await nsAction("respondMyVademecumSurvey",args);
       if(d && d.ok){ close(); if(typeof toast==="function") toast("¡Gracias por tu respuesta! Tu opinión ayuda a mejorar SAFP-NS."); }
@@ -8951,7 +8954,7 @@ var APP_VER=56;
       if(!d||!d.pending||!safeMoment()) return;
       campaignId=(d.manual&&d.manual.campaignId)?d.manual.campaignId:null;
       el("svQ").textContent=(d.manual&&d.manual.question)?d.manual.question:"¿Cómo te ha funcionado SAFP-NS esta semana? Tu calificación y tus anotaciones las lee directamente el equipo de NutriSong para decidir las próximas mejoras.";
-      stars=0; el("svNotes").value=""; el("svErr").textContent=""; el("svSend").disabled=true;
+      stars=0; el("svAreas").value=""; el("svErrores").value=""; el("svNotes").value=""; el("svErr").textContent=""; el("svSend").disabled=true;
       paintStars();
       el("surveyModal").hidden=false;
     }catch(e){ /* sin encuesta esta entrada; no estorbar */ }
