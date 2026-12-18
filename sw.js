@@ -3,7 +3,7 @@
    siempre sea el vigente (el cache-first dejaba instalaciones viejas sin
    el campo de WhatsApp en Android/iOS); sin internet cae al caché.
    Resto de assets: caché primero. */
-const VERSION = "vademecum-ns-v55";
+const VERSION = "vademecum-ns-v56";
 const ASSETS = ["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./icon-180.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(ASSETS.map(u=>c.add(new Request(u,{cache:"reload"}))))).then(() => self.skipWaiting()));

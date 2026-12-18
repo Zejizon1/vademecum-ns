@@ -675,6 +675,14 @@
   .hrmodal.plain .hrbox{border-color:var(--vino);}
   .hrmodal.plain .hr-t{color:var(--vino);}
   @media (prefers-color-scheme: dark){ .hrmodal.plain .hr-t{color:#e79aa4;} }
+  /* Encuesta de satisfacción (semanal + manual del dueño, 17 Dic 2026) */
+  .sv-stars{display:flex;gap:2px;justify-content:center;margin:10px 0 4px;}
+  .sv-stars button{background:none;border:0;font-size:42px;line-height:1;min-width:52px;min-height:52px;color:var(--dim,#8a7f7a);cursor:pointer;padding:2px;}
+  .sv-stars button.on{color:#e8a13a;}
+  .sv-q{font-size:15px;line-height:1.45;margin:6px 0 0;}
+  .sv-notes{width:100%;box-sizing:border-box;margin-top:10px;border:1px solid var(--border,#ddd);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--surface,#fff);color:inherit;resize:vertical;}
+  .sv-err{color:#b3261e;font-size:13px;min-height:18px;margin-top:6px;}
+
   .hr-btns.col{flex-direction:column;}
   #cmOpen,#clSave{background:var(--vino); border-color:var(--vino); color:#fff;}
   #clDiscard{border-color:var(--err); color:var(--err);}
@@ -2319,6 +2327,21 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <button id="pxOk" type="button">✓ Confirmar</button>
     </div>
     <button id="pxNext" type="button" hidden>✓ Confirmar y siguiente →</button>
+  </div>
+</div>
+
+
+<div class="hrmodal plain" id="surveyModal" hidden role="dialog" aria-modal="true" aria-labelledby="svTit">
+  <div class="hrbox">
+    <div class="hr-t" id="svTit">Tu opinión</div>
+    <p class="sv-q" id="svQ">¿Cómo te ha funcionado SAFP-NS esta semana?</p>
+    <div class="sv-stars" id="svStars" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas"></div>
+    <textarea class="sv-notes" id="svNotes" rows="3" maxlength="1000" placeholder="Anotaciones (opcional): ¿qué te gustó, qué te estorbó, qué mejorarías?" aria-label="Anotaciones (opcional)"></textarea>
+    <div class="sv-err" id="svErr" role="status" aria-live="polite"></div>
+    <div class="hr-btns">
+      <button id="svLater" type="button">Ahora no</button>
+      <button id="svSend" type="button" disabled>Enviar mi opinión</button>
+    </div>
   </div>
 </div>
 
@@ -6031,6 +6054,7 @@ function lkGrantLicense(expMs){
     setTimeout(()=>{ lk.hidden=true; lk.classList.remove("out"); }, 430);
   }
   toast("Acceso activado · válido hasta el "+lkFmtFecha(expMs));
+  if(window.__surveyCheck) window.__surveyCheck();
 }
 let lkActivating=false;
 async function lkActivate(){
@@ -8306,7 +8330,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=55;
+var APP_VER=56;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
@@ -8863,6 +8887,78 @@ var APP_VER=55;
   /* Expuesto solo para pruebas locales con cuentas ficticias. */
   window.__lkInviteShareText=shareText;
   window.__lkInviteDiscountLine=discountLine;
+})();
+</script>
+
+<script>
+/* ============================================================
+   ENCUESTA DE SATISFACCIÓN — semanal + manual (17 Dic 2026)
+   El servidor NS+ decide si toca: semanal (una por semana) o
+   manual lanzada por Jonathan desde su panel (prioridad, una
+   respuesta por ronda). SAFP se autentica con licencia +
+   deviceId, igual que membresía/perfil. «Ahora no» pospone a
+   la siguiente entrada; nunca interrumpe cálculo/RCP: solo
+   sale sin candado y sin otra ventana abierta, un intento
+   por sesión. Sin conexión o error: no estorba.
+   ============================================================ */
+(function(){
+  var checked=false, stars=0, campaignId=null, sending=false;
+  function el(id){ return document.getElementById(id); }
+  function safeMoment(){
+    var lk=el("lockscreen"); if(lk && !lk.hidden) return false;
+    var open=document.querySelectorAll(".hrmodal:not([hidden])");
+    return open.length===0;
+  }
+  function paintStars(){
+    var box=el("svStars"); box.innerHTML="";
+    for(var n=1;n<=5;n++)(function(n){
+      var b=document.createElement("button");
+      b.type="button"; b.setAttribute("role","radio");
+      b.setAttribute("aria-checked", stars===n?"true":"false");
+      b.setAttribute("aria-label", n+(n===1?" estrella":" estrellas"));
+      b.textContent = n<=stars ? "\u2605" : "\u2606";
+      if(n<=stars) b.className="on";
+      b.addEventListener("click",function(){ stars=n; paintStars(); el("svSend").disabled=sending||stars===0; });
+      box.appendChild(b);
+    })(n);
+  }
+  function close(){ el("surveyModal").hidden=true; }
+  el("svLater").addEventListener("click",close);
+  el("svSend").addEventListener("click",async function(){
+    if(sending||stars===0) return;
+    var L=(typeof lkLicense==="function")?lkLicense():null;
+    if(!L||!L.license){ close(); return; }
+    sending=true; el("svSend").disabled=true; el("svSend").textContent="Enviando…"; el("svErr").textContent="";
+    try{
+      var args={license:L.license, deviceId:lkDeviceId(), stars:stars, notes:el("svNotes").value.trim()};
+      if(campaignId) args.campaignId=campaignId;
+      var d=await nsAction("respondMyVademecumSurvey",args);
+      if(d && d.ok){ close(); if(typeof toast==="function") toast("¡Gracias por tu respuesta! Tu opinión ayuda a mejorar SAFP-NS."); }
+      else el("svErr").textContent=(d&&d.error)||"No se pudo enviar. Inténtalo de nuevo.";
+    }catch(e){
+      el("svErr").textContent=(e&&e.srv)?"No se pudo enviar. Inténtalo de nuevo en un momento.":"Enviar necesita internet. Conéctate y vuelve a tocar Enviar.";
+    }
+    sending=false; el("svSend").textContent="Enviar mi opinión"; el("svSend").disabled=stars===0;
+  });
+  async function check(tries){
+    if(checked) return;
+    var L=(typeof lkLicense==="function")?lkLicense():null;
+    if(!L||!L.license||!navigator.onLine) return;
+    if(!safeMoment()){ if((tries||0)<6) setTimeout(function(){check((tries||0)+1);},4000); return; }
+    checked=true;
+    try{
+      var d=await nsAction("getMyVademecumSurvey",{license:L.license, deviceId:lkDeviceId()});
+      if(!d||!d.pending||!safeMoment()) return;
+      campaignId=(d.manual&&d.manual.campaignId)?d.manual.campaignId:null;
+      el("svQ").textContent=(d.manual&&d.manual.question)?d.manual.question:"¿Cómo te ha funcionado SAFP-NS esta semana? Tu calificación y tus anotaciones las lee directamente el equipo de NutriSong para decidir las próximas mejoras.";
+      stars=0; el("svNotes").value=""; el("svErr").textContent=""; el("svSend").disabled=true;
+      paintStars();
+      el("surveyModal").hidden=false;
+    }catch(e){ /* sin encuesta esta entrada; no estorbar */ }
+  }
+  window.__surveyCheck=function(){ setTimeout(function(){check(0);},1500); };
+  window.addEventListener("load",function(){ setTimeout(function(){check(0);},2500); });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) setTimeout(function(){check(0);},1200); });
 })();
 </script>
 </body>
