@@ -1150,6 +1150,10 @@
   .fx-chip[data-serie="avanzada"].sel{background:#b3261e; border-color:#b3261e;}
   .fx-chip[data-serie="clinico"].sel{background:#0e5a6d; border-color:#0e5a6d;}
   .fx-chip[data-serie="vademecum"].sel{background:#7a1f2b; border-color:#7a1f2b;}
+  /* Filtros por clasificación (segunda fila de chips): un solo acento
+     pizarra para distinguirlos de los chips de serie. */
+  .fx-chip[data-cls].sel{background:#3d4b57; border-color:#3d4b57;}
+  .fx-chip[data-cls="todas"].sel{background:var(--ink); border-color:var(--ink);}
   .fx-count{font-size:.8rem; font-weight:800; color:var(--ink2); margin:.25rem 0 .45rem;}
   .fx-list{display:flex; flex-direction:column; gap:.4rem; flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding-bottom:.3rem;}
   #paso8{overflow-y:hidden;}
@@ -2262,6 +2266,17 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <button class="fx-chip" data-serie="avanzada"><span class="dot" style="background:#b3261e"></span>Avanzada</button>
       <button class="fx-chip" data-serie="clinico"><span class="dot" style="background:#0e5a6d"></span>Clínico</button>
       <button class="fx-chip" data-serie="vademecum"><span class="dot" style="background:#7a1f2b"></span>Vademécum</button>
+    </div>
+    <div class="fx-chips" id="fxChipsCls" role="group" aria-label="Filtrar por clasificación">
+      <button class="fx-chip sel" data-cls="todas">Todas</button>
+      <button class="fx-chip" data-cls="acls">ACLS</button>
+      <button class="fx-chip" data-cls="bls">BLS</button>
+      <button class="fx-chip" data-cls="pediatrico">PEDIÁTRICO</button>
+      <button class="fx-chip" data-cls="gineco">GINECO</button>
+      <button class="fx-chip" data-cls="reneo">RENEO</button>
+      <button class="fx-chip" data-cls="geriatrico">GERIÁTRICO</button>
+      <button class="fx-chip" data-cls="clinico">CLÍNICO</button>
+      <button class="fx-chip" data-cls="trauma">TRAUMA</button>
     </div>
     <div class="fx-shoprow">
       <button class="fx-shopbtn" id="fxSelBtn" type="button" aria-pressed="false">Comprar varias</button>
@@ -7138,6 +7153,63 @@ function fxNorm(s){ return String(s).toLowerCase().normalize("NFD").replace(/[\u
 FICHAS.forEach(f=>{
   f.hay = fxNorm(f.code+" "+f.code.replace(/-/g,"")+" "+f.title+" "+f.kw+" "+FX_SERIES[f.serie]);
 });
+/* ===== CLASIFICACIONES — filtros por tema (chips bajo los de serie) =====
+   Cada ficha se etiqueta por su TEMA REAL (título del catálogo); una
+   ficha puede llevar varias clasificaciones. El mapeo es por código
+   (vale para todas las series donde la ficha se repite) más una regla
+   de serie para el módulo Clínico. Criterio por clasificación:
+   · ACLS — algoritmos, ritmos y farmacología del paro y el periparo
+     del ADULTO (ACLS paro, bradicardia/taquicardia, ritmos de paro,
+     avanzada de paro y el paro/taqui/bradi del Vademécum). El PALS
+     NO va aquí: es pediátrico.
+   · BLS — soporte vital básico: RCP y DEA, obstrucción de la vía
+     aérea, RCP pediátrico/neonatal y vía aérea básica con oxígeno.
+   · PEDIÁTRICO — fichas del niño y el recién nacido: PALS, triángulo
+     pediátrico, JumpSTART (en la ficha de triage), signos vitales por
+     edad, Apgar, RENEO y el crup.
+   · GINECO — obstetricia: hemorragia obstétrica y posparto, Código
+     Mater, hipertensión del embarazo y eclampsia.
+   · RENEO — reanimación y evaluación del recién nacido: RENEO
+     (F-88), sus dosis (F-89), el Apgar y la parte neonatal de F-09B.
+   · GERIÁTRICO — adulto mayor: hoy solo el Diamante GEMS (F-36);
+     las demás fichas geriátricas están en construcción.
+   · CLÍNICO — patologías médicas (valoración y manejo no traumático,
+     sin algoritmos de paro): TODA la serie Clínico salvo su índice y
+     sus fuentes, y los equivalentes temáticos de Básica/Avanzada
+     (IAM, ICC, abdomen agudo y sus causas, choque, EVC…) y del
+     Vademécum (fármacos por patología clínica).
+   · TRAUMA — lesiones traumáticas: evaluación primaria XABC/ABCDE y
+     sus secuencias, control de hemorragias, trauma de tórax, TCE,
+     restricción espinal, exploración DCAP-BLS/TIC, eFAST y la parte
+     de hemorragia por trauma de F-63. El triage NO se etiqueta
+     trauma: es un sistema de clasificación de víctimas, no una
+     ficha de lesión ni de su manejo. */
+const FX_CLS_LBL = {acls:"ACLS", bls:"BLS", pediatrico:"PEDIÁTRICO", gineco:"GINECO", reneo:"RENEO", geriatrico:"GERIÁTRICO", clinico:"CLÍNICO", trauma:"TRAUMA"};
+const FX_CLS_CODE = {
+"F-10A":["acls"],"F-10B":["acls"],"F-11":["acls"],"F-28":["acls"],"F-29":["acls"],"F-34A":["acls"],"F-34B":["acls"],
+"F-56":["acls"],"F-57":["acls"],"F-58":["acls"],
+"F-06":["bls"],"F-08A":["bls"],"F-08B":["bls"],
+"F-09A":["bls","pediatrico"],"F-09B":["bls","pediatrico","reneo"],
+"F-03":["pediatrico"],"F-05":["pediatrico"],"F-19":["pediatrico"],"F-27":["pediatrico"],
+"F-85":["pediatrico","reneo"],"F-88":["pediatrico","reneo"],"F-89":["pediatrico","reneo"],
+"F-66":["pediatrico","clinico"],
+"F-20A":["gineco"],"F-20B":["gineco"],"F-21":["gineco"],"F-71":["gineco"],"F-72":["gineco"],"F-73":["gineco"],
+"F-36":["geriatrico"],
+"F-02":["trauma"],"F-17":["trauma"],"F-12":["trauma"],"F-13A":["trauma"],"F-13B":["trauma"],"F-15":["trauma"],"F-18":["trauma"],
+"F-14A":["trauma"],"F-14B":["trauma"],"F-30":["trauma"],
+"F-22":["clinico"],"F-47":["clinico"],"F-48":["clinico"],"F-49":["clinico"],"F-50":["clinico"],"F-26":["clinico"],
+"F-87":["clinico"],"F-90":["clinico"],"F-23":["clinico"],"F-24":["clinico"],"F-25":["clinico"],"F-40":["clinico"],
+"F-37":["clinico"],"F-38":["clinico"],"F-39":["clinico"],"F-42":["clinico"],"F-43":["clinico"],"F-44":["clinico"],
+"F-45":["clinico"],"F-46":["clinico"],"F-41":["clinico"],
+"F-59":["clinico"],"F-60":["clinico"],"F-61":["clinico"],"F-62":["clinico"],"F-64":["clinico"],"F-65":["clinico"],
+"F-67":["clinico"],"F-68":["clinico"],"F-69":["clinico"],"F-70":["clinico"],"F-78":["clinico"],"F-79":["clinico"],
+"F-63":["clinico","trauma"]
+};
+FICHAS.forEach(f=>{
+  const cls = (FX_CLS_CODE[f.code] || []).slice();
+  if(f.serie==="clinico" && f.code!=="C-00" && f.code!=="C-44" && cls.indexOf("clinico")<0) cls.push("clinico");
+  f.cls = cls;
+});
 /* ===== TIENDA DE FICHAS — compra de PDF sueltos =====
    La tienda (catálogo, carrito, Mercado Pago y descargas con
    enlace firmado) vive en NutriSong+; la app solo abre la tienda
@@ -7183,17 +7255,27 @@ function fxUpdBuyBar(){
   $("fxBuyBar").hidden = !fxSelMode;
 }
 let fxSerie = "todas";
+let fxCls = "todas";
 function renderFichas(){
   const q = fxNorm(($("fxBuscar").value||"").trim());
   const list = FICHAS.filter(f=>{
     if(fxSerie!=="todas" && f.serie!==fxSerie) return false;
+    if(fxCls!=="todas" && f.cls.indexOf(fxCls)<0) return false;
     if(!q) return true;
     return q.split(/\s+/).every(tok=> f.hay.indexOf(tok)>=0);
   });
-  $("fxCount").textContent = list.length + (list.length===1? " ficha" : " fichas") + (fxSerie==="todas" && !q? " · índice completo" : "");
+  $("fxCount").textContent = list.length + (list.length===1? " ficha" : " fichas") + (fxSerie==="todas" && fxCls==="todas" && !q? " · índice completo" : "") + (fxCls!=="todas"? " · " + FX_CLS_LBL[fxCls] : "");
   const L = $("fxList");
   if(!list.length){
-    L.innerHTML = '<div class="vacio">Sin resultados para esa búsqueda. Prueba con el código (F-32), una palabra del título o una palabra clave como «parkland».</div>';
+    if(fxCls!=="todas" && !FICHAS.some(f=>f.cls.indexOf(fxCls)>=0)){
+      /* Estado vacío honesto: la clasificación aún no tiene fichas
+         (están en construcción); no se rellena con fichas ajenas. */
+      L.innerHTML = '<div class="vacio">Aún no hay fichas de esta clasificación: están en construcción.</div>';
+    } else if(fxCls!=="todas" && fxSerie!=="todas" && !FICHAS.some(f=>f.serie===fxSerie && f.cls.indexOf(fxCls)>=0)){
+      L.innerHTML = '<div class="vacio">En la serie '+FX_SERIES[fxSerie]+' aún no hay fichas de '+FX_CLS_LBL[fxCls]+'. Prueba con «Todas» las series.</div>';
+    } else {
+      L.innerHTML = '<div class="vacio">Sin resultados para esa búsqueda. Prueba con el código (F-32), una palabra del título o una palabra clave como «parkland».</div>';
+    }
     return;
   }
   L.innerHTML = list.map(f=>
@@ -7211,6 +7293,12 @@ $("fxChips").addEventListener("click", e=>{
   const b=e.target.closest("[data-serie]"); if(!b) return;
   fxSerie=b.dataset.serie;
   $("fxChips").querySelectorAll(".fx-chip").forEach(c=>c.classList.toggle("sel", c===b));
+  renderFichas();
+});
+$("fxChipsCls").addEventListener("click", e=>{
+  const b=e.target.closest("[data-cls]"); if(!b) return;
+  fxCls=b.dataset.cls;
+  $("fxChipsCls").querySelectorAll(".fx-chip").forEach(c=>c.classList.toggle("sel", c===b));
   renderFichas();
 });
 /* ----- Visor ----- */
