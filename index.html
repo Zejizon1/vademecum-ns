@@ -8857,6 +8857,8 @@ var APP_VER=59;
     box.innerHTML='<section class="acc-profile" aria-label="Datos de tu cuenta">'
       +'<h3>Datos de tu cuenta</h3>'
       +'<p class="acc-note">Estás usando una versión beta en desarrollo (acceso anticipado): puede haber cambios y ajustes en curso.</p>'
+      +'<button class="acc-copy" id="accSoporteBtn" type="button">Soporte por WhatsApp</button>'
+      +'<p class="acc-note">¿Algo no funciona en la app? Este botón abre el WhatsApp del consultorio con tu mensaje ya marcado como [SOPORTE SAFP], para que te atiendan como usuario de la app, aparte de los mensajes de los pacientes.</p>'
       +'<p class="acc-note">Aquí puedes corregir tu nombre y tu WhatsApp cuando cambien. El correo es la llave de tu cuenta: para cambiarlo te pedimos tu contraseña actual y un código que llega al correo nuevo, así nadie puede mover tu cuenta a otro correo sin tu permiso y tu acceso, tu membresía y tus dispositivos se conservan.</p>'
       +'<label class="acc-field">Nombre<input id="accProfName" type="text" autocomplete="name" value="'+escP(local.name||"")+'" placeholder="Tu nombre"></label>'
       +'<label class="acc-field">WhatsApp (10 dígitos)<input id="accProfPhone" type="tel" inputmode="numeric" autocomplete="tel" value="'+escP(local.phone||"")+'" placeholder="5512345678"></label>'
@@ -8869,6 +8871,11 @@ var APP_VER=59;
       +'<button class="acc-copy" id="accProfConfirm" type="button">Confirmar cambio de correo</button></div>'
       +'<div class="acc-prof-msg" id="accProfMsg" role="status" aria-live="polite">Cargando tus datos…</div></section>';
     var msg=document.getElementById("accProfMsg");
+    var sopBtn=document.getElementById("accSoporteBtn");
+    if(sopBtn)sopBtn.addEventListener("click",function(){
+      var texto="[SOPORTE SAFP] Hola, soy usuario de SAFP-NS y necesito soporte con la app.";
+      window.open("https://wa.me/5215670077642?text="+encodeURIComponent(texto),"_blank");
+    });
     function say(t){if(msg)msg.textContent=t;}
     function creds(){var L=typeof lkLicense==="function"?lkLicense():null;return L&&L.license?{license:L.license,deviceId:lkDeviceId()}:null;}
     function apply(d,okText){
