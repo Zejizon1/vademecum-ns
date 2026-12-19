@@ -2359,7 +2359,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <button id="svRecSi" type="button" role="radio" aria-checked="false">Sí, la recomiendo</button>
       <button id="svRecNo" type="button" role="radio" aria-checked="false">Todavía no</button>
     </div>
-    <p class="sv-q" id="svRecNote" hidden>Al enviar, aquí mismo te dejamos tu link personal de referido para que tu colega aproveche el descuento vigente de invitar colegas si se suscribe y su pago se confirma.</p>
+    <p class="sv-q" id="svRecNote" hidden>Al enviar, aquí mismo te dejamos tu link personal de referido: tu colega aprovecha el descuento vigente de invitar colegas si se suscribe y su pago se confirma, y a ti te dan el mismo descuento en tu siguiente mensualidad.</p>
     <div id="svRefBox" hidden>
       <p class="sv-q" style="margin:0"><b>Tu link de referido</b></p>
       <input class="inv-link" id="svRefLink" type="text" readonly aria-label="Tu link personal de referido">
@@ -8849,7 +8849,7 @@ var APP_VER=58;
     if(disc){
       return base+" Con mi link tienes "+disc.percent+"% de descuento"+priceExample(disc)
         +" en tus primeras "+disc.months+" mensualidades"+vigText(disc,true)
-        +". No se acumula con el precio fundador ni con otros descuentos: "+url;
+        +", y a mí me dan el mismo descuento en mi siguiente mensualidad cuando tu pago se confirme. No se acumula con el precio fundador ni con otros descuentos: "+url;
     }
     return base+" Entra con mi link personal: "+url;
   }
@@ -8859,7 +8859,7 @@ var APP_VER=58;
       return "Tu colega recibe <b>"+escI(disc.percent)+"% de descuento</b>"+escI(priceExample(disc))
         +" en SAFP-NS durante sus primeras <b>"+escI(disc.months)+" mensualidades</b>"
         +escI(vigText(disc,false))
-        +". Se aplica solo a su cuenta, una vez, y <b>no se acumula</b> con el precio fundador ni con códigos u otros descuentos.";
+        +". Se aplica solo a su cuenta, una vez, y <b>no se acumula</b> con el precio fundador ni con códigos u otros descuentos. Y a ti te dan el mismo descuento en tu siguiente mensualidad cuando el pago de tu colega se confirme, una vez por cada colega que se suscribe y paga.";
     }
     return "Comparte tu link personal con tus colegas para que entren a SAFP-NS identificados como invitados tuyos.";
   }
