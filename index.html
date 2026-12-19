@@ -7458,16 +7458,19 @@ FICHAS.forEach(f=>{
   f.cls = cls;
 });
 /* ===== TIENDA DE FICHAS — compra de PDF sueltos =====
-   La tienda (catálogo, carrito, Mercado Pago y descargas con
-   enlace firmado) vive en NutriSong+; la app solo abre la tienda
-   con la preselección por URL: ?fichas=<id,id,…>, con los ids de
-   entrada de FICHAS (serie-código-índice). Si el frente de la
-   tienda confirma otra ruta, se ajusta SOLO TIENDA_FICHAS_URL.
+   La tienda (catálogo, Mercado Pago y descargas con enlace
+   firmado) vive en NutriSong+; desde la app NO se pasea por la
+   vitrina: los botones de compra abren la ruta DIRECTA
+   /tienda-fichas/comprar?fichas=<id,id,…>, con los ids de
+   entrada de FICHAS (serie-código-índice). Esa ruta crea la
+   compra y redirige a Mercado Pago; la vitrina
+   (/tienda-fichas) sigue existiendo para paquetes y para
+   recuperar descargas, pero no es paso obligatorio aquí.
    El precio por ficha que muestra la app sale de FICHA_PRECIO_MXN
    (el mismo que cobra la tienda). Esto NO sustituye lo incluido
    en la suscripción/prueba de SAFP-NS: es la compra del PDF
    suelto, para quien no tiene suscripción o quiere el archivo. */
-const TIENDA_FICHAS_URL = "https://nutrisong-plus.netlify.app/tienda-fichas";
+const TIENDA_FICHAS_URL = "https://nutrisong-plus.netlify.app/tienda-fichas/comprar";
 const FICHA_PRECIO_MXN = 11;
 /* Descuento por volumen de la tienda: [mín. de fichas, %]. Aquí
    solo anuncia el gancho y estima el total de la barra de compra;
