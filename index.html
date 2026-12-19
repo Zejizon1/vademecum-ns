@@ -1163,6 +1163,23 @@
   .fx-note.has{color:var(--ok);}
   .fx-pill{flex:0 0 auto; font-size:.64rem; font-weight:900; letter-spacing:.03em; text-transform:uppercase; color:#fff; border-radius:99px; padding:.22rem .55rem; white-space:nowrap;}
   .fx-pill.basica{background:#1d6b3c;} .fx-pill.avanzada{background:#b3261e;} .fx-pill.clinico{background:#0e5a6d;} .fx-pill.vademecum{background:#7a1f2b;}
+  /* Tienda de fichas: compra de PDF sueltos (botón en el visor,
+     modo de selección por palomitas y barra de compra) */
+  .fx-shoprow{display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.1rem 0 .3rem;}
+  .fx-shopbtn{border:2px solid var(--oro); background:var(--panel); color:var(--ink); border-radius:999px; padding:.32rem .7rem; font-weight:800; font-size:.78rem; min-height:2rem;}
+  .fx-shopbtn.sel{background:var(--vino); border-color:var(--vino); color:#fff;}
+  .fx-shopnote{font-size:.74rem; font-weight:700; color:var(--ink2); line-height:1.35;}
+  .fx-shopnote[hidden]{display:none;}
+  .fx-card .fx-check{flex:0 0 auto; width:1.5rem; height:1.5rem; border:2px solid var(--linea); border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:1rem; line-height:1; color:#fff; background:transparent;}
+  .fx-card.picked{border-color:var(--vino); background:rgba(122,31,43,.07);}
+  .fx-card.picked .fx-check{background:var(--vino); border-color:var(--vino);}
+  #fxBuyBar{flex:0 0 auto; display:flex; align-items:center; gap:.5rem; background:var(--panel); border:1.5px solid var(--linea); border-radius:12px; padding:.5rem .55rem; margin-top:.35rem;}
+  #fxBuyBar[hidden]{display:none;}
+  .fxb-info{flex:1; min-width:0; font-weight:900; font-size:.92rem;}
+  .fxb-clear{border:1.5px solid var(--linea); background:transparent; color:var(--ink2); border-radius:10px; font-weight:800; font-size:.8rem; padding:.5rem .6rem;}
+  .fxb-buy{border:none; background:var(--vino); color:#fff; border-radius:10px; font-weight:900; font-size:.85rem; padding:.55rem .8rem;}
+  .fxb-buy:disabled{opacity:.45;}
+  .fxv-tools button.fxv-buy{border-color:var(--oro); color:#ffe9a8;}
   /* Visor de ficha a pantalla completa */
   #fxViewer{position:fixed; inset:0; z-index:65; background:#171210; color:#fff; display:flex; flex-direction:column;}
   #fxViewer[hidden]{display:none;}
@@ -2246,8 +2263,17 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <button class="fx-chip" data-serie="clinico"><span class="dot" style="background:#0e5a6d"></span>Clínico</button>
       <button class="fx-chip" data-serie="vademecum"><span class="dot" style="background:#7a1f2b"></span>Vademécum</button>
     </div>
+    <div class="fx-shoprow">
+      <button class="fx-shopbtn" id="fxSelBtn" type="button" aria-pressed="false">Comprar varias</button>
+      <span class="fx-shopnote" id="fxDescNote" hidden>Marca con la palomita las fichas que quieras y compra solo esas, de una en una o en paquete armado por ti. Desde 10 fichas hay descuento por volumen: 10 → −5% · 20 → −7% · 30 → −9% · 40 → −10% · 50 → −12% (se aplica en la tienda).</span>
+    </div>
     <div class="fx-count" id="fxCount" aria-live="polite"></div>
     <div class="fx-list" id="fxList"></div>
+    <div id="fxBuyBar" hidden>
+      <span class="fxb-info" id="fxbInfo">0 fichas · $0</span>
+      <button class="fxb-clear" id="fxbClear" type="button">Limpiar</button>
+      <button class="fxb-buy" id="fxbBuy" type="button" disabled>Comprar selección</button>
+    </div>
   </section>
 
 </main>
@@ -2284,6 +2310,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
   <div class="fxv-tools">
     <button id="fxvAnv" class="sel">Anverso</button>
     <button id="fxvRev">Reverso</button>
+    <button id="fxvBuy" class="fxv-buy">Comprar PDF</button>
   </div>
   <div class="fxv-parts" id="fxvParts" hidden role="group" aria-label="Parte de la ficha"></div>
   <div class="fxv-stage" id="fxvStage">
@@ -7111,6 +7138,50 @@ function fxNorm(s){ return String(s).toLowerCase().normalize("NFD").replace(/[\u
 FICHAS.forEach(f=>{
   f.hay = fxNorm(f.code+" "+f.code.replace(/-/g,"")+" "+f.title+" "+f.kw+" "+FX_SERIES[f.serie]);
 });
+/* ===== TIENDA DE FICHAS — compra de PDF sueltos =====
+   La tienda (catálogo, carrito, Mercado Pago y descargas con
+   enlace firmado) vive en NutriSong+; la app solo abre la tienda
+   con la preselección por URL: ?fichas=<id,id,…>, con los ids de
+   entrada de FICHAS (serie-código-índice). Si el frente de la
+   tienda confirma otra ruta, se ajusta SOLO TIENDA_FICHAS_URL.
+   El precio por ficha que muestra la app sale de FICHA_PRECIO_MXN
+   (el mismo que cobra la tienda). Esto NO sustituye lo incluido
+   en la suscripción/prueba de SAFP-NS: es la compra del PDF
+   suelto, para quien no tiene suscripción o quiere el archivo. */
+const TIENDA_FICHAS_URL = "https://nutrisong-plus.netlify.app/tienda-fichas";
+const FICHA_PRECIO_MXN = 11;
+/* Descuento por volumen de la tienda: [mín. de fichas, %]. Aquí
+   solo anuncia el gancho y estima el total de la barra de compra;
+   el cobro real lo calcula la tienda. */
+const FX_DESC_VOL = [[50,12],[40,10],[30,9],[20,7],[10,5]];
+function fxDescPct(n){ for(let i=0;i<FX_DESC_VOL.length;i++){ if(n>=FX_DESC_VOL[i][0]) return FX_DESC_VOL[i][1]; } return 0; }
+function fxTiendaAbrir(ids){
+  if(!ids || !ids.length) return;
+  window.open(TIENDA_FICHAS_URL + "?fichas=" + encodeURIComponent(ids.join(",")), "_blank");
+}
+/* Modo «Comprar varias»: selección por palomitas en el listado.
+   fxSel guarda los ids marcados y persiste al buscar o filtrar.
+   La compra se deduplica por imagen: la misma ficha repetida en
+   dos series (el mismo PDF) se cobra una sola vez. */
+let fxSelMode = false;
+const fxSel = new Set();
+function fxSelIds(){
+  const vistos = {}, out = [];
+  fxSel.forEach(id=>{
+    const f = FICHAS.find(x=>x.id===id); if(!f) return;
+    const k = f.img || f.id;
+    if(vistos[k]) return; vistos[k] = 1; out.push(id);
+  });
+  return out;
+}
+function fxUpdBuyBar(){
+  const ids = fxSelIds(), n = ids.length;
+  const pct = fxDescPct(n);
+  const tot = Math.round(n * FICHA_PRECIO_MXN * (100 - pct) / 100);
+  $("fxbInfo").textContent = n + (n===1? " ficha" : " fichas") + " · $" + tot + (pct? " (−" + pct + "%)" : "");
+  $("fxbBuy").disabled = n===0;
+  $("fxBuyBar").hidden = !fxSelMode;
+}
 let fxSerie = "todas";
 function renderFichas(){
   const q = fxNorm(($("fxBuscar").value||"").trim());
@@ -7126,10 +7197,11 @@ function renderFichas(){
     return;
   }
   L.innerHTML = list.map(f=>
-    '<button class="fx-card" data-fx="'+f.id+'">'
+    '<button class="fx-card'+(fxSelMode?" selmode":"")+(fxSel.has(f.id)?" picked":"")+'" data-fx="'+f.id+'">'
+    + (fxSelMode? '<span class="fx-check" aria-hidden="true">'+(fxSel.has(f.id)?"✓":"")+'</span>' : '')
     + '<span class="fx-code">'+f.code+'</span>'
     + '<span class="fx-main"><span class="fx-title">'+f.title+'</span>'
-    + '<span class="fx-note has">Con imagen · toca para abrir</span>'
+    + '<span class="fx-note has">'+(fxSelMode? "Toca para marcarla" : "Con imagen · toca para abrir")+'</span>'
     + '</span>'
     + '<span class="fx-pill '+f.serie+'">'+FX_SERIES[f.serie]+'</span>'
     + '</button>').join("");
@@ -7226,6 +7298,13 @@ function closeFicha(){
 }
 $("fxList").addEventListener("click", e=>{
   const b=e.target.closest("[data-fx]"); if(!b) return;
+  if(fxSelMode){
+    const id=b.dataset.fx;
+    if(fxSel.has(id)) fxSel.delete(id); else fxSel.add(id);
+    fxUpdBuyBar();
+    renderFichas();
+    return;
+  }
   openFicha(b.dataset.fx);
 });
 $("fxvClose").addEventListener("click", closeFicha);
@@ -7235,6 +7314,22 @@ $("fxvParts").addEventListener("click", e=>{
   const b=e.target.closest("[data-parte]"); if(!b) return;
   fxSetParte(+b.dataset.parte);
 });
+/* ----- Tienda de fichas: botones de compra ----- */
+/* En el visor: compra la ficha que se está viendo (junto a
+   Anverso/Reverso, sin sustituir ninguna función del visor). */
+$("fxvBuy").textContent = "Comprar PDF · $" + FICHA_PRECIO_MXN;
+$("fxvBuy").addEventListener("click", ()=>{ if(fxCur) fxTiendaAbrir([fxCur.id]); });
+/* En el listado: entra/sale del modo de selección por palomitas. */
+$("fxSelBtn").addEventListener("click", ()=>{
+  fxSelMode = !fxSelMode;
+  $("fxSelBtn").classList.toggle("sel", fxSelMode);
+  $("fxSelBtn").setAttribute("aria-pressed", String(fxSelMode));
+  $("fxDescNote").hidden = !fxSelMode;
+  fxUpdBuyBar();
+  renderFichas();
+});
+$("fxbClear").addEventListener("click", ()=>{ fxSel.clear(); fxUpdBuyBar(); renderFichas(); });
+$("fxbBuy").addEventListener("click", ()=> fxTiendaAbrir(fxSelIds()));
 /* Sin menú de guardar ni arrastre en la imagen del visor */
 $("fxvImg").addEventListener("contextmenu", e=>e.preventDefault());
 $("fxViewer").addEventListener("contextmenu", e=>{ if(e.target.closest(".fxv-frame")) e.preventDefault(); });
