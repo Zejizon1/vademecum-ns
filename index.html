@@ -546,6 +546,8 @@
   .catdot{width:16px;height:16px;border-radius:50%; border:1.5px solid rgba(0,0,0,.35); flex:0 0 auto; display:inline-block;}
   #catPanel{margin-top:.45rem;}
   #catPanel[hidden]{display:none;}
+  .algrupo{font-weight:800; font-size:.8rem; letter-spacing:.05em; text-transform:uppercase; color:var(--ink2); margin:.5rem 0 .3rem;}
+  .algrupo:first-child{margin-top:0;}
   .catgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:.45rem;}
   @media (max-width:380px){ .catgrid{grid-template-columns:repeat(2,1fr);} }
   .catchip{
@@ -2946,6 +2948,7 @@ const INTENTS = [
  {id:"bomba",    ic:"pump",    q:"Quiero iniciar una infusión en bomba",      f:"Medicamento → indicación de infusión → dilución y peso: velocidad en mL/h"},
  {id:"goteo",    ic:"droplet", q:"Quiero infundir por gravedad (goteo)",      f:"Medicamento → indicación de infusión → dilución, equipo y peso: gotas/min"},
  {id:"liquidos", ic:"flask",   q:"Líquidos por tiempo (sin fármaco)", f:"Volumen y tiempo → bomba, gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland"},
+ {id:"adminliq", ic:"droplet", q:"Administrar líquidos", f:"Solución y presentación → volumen y tiempo → dispositivo y catéter: goteo, mL/h y chequeo de flujo del catéter"},
  {id:"inverso",  ic:"gauge",   q:"Quiero saber qué dosis estoy dando",        f:"Medicamento → dilución → goteo o bomba → peso: la dosis que ya está recibiendo"},
  {id:"duracion", ic:"timer",   q:"Quiero saber cuánto me va a durar el medicamento", f:"Volumen que queda en la bolsa → velocidad actual → cuánto dura y hora en que se acaba"},
  {id:"paso",     ic:"clock",   q:"Quiero saber en cuánto tiempo va a pasar",   f:"Volumen que quieres pasar → bomba o goteo → tiempo de paso y hora en que termina"},
@@ -2958,6 +2961,7 @@ const S = {peso:0, talla:"", edad:"", sexo:"", gasto:"", intent:null, drug:null,
   invMode:"bomba", invVel:"", invAmt:"", invVol:"", invKey:"",
   durMode:"bomba", durVol:"", durVel:"",
   pasoMode:"bomba", pasoVol:"", pasoVel:"",
+  alSol:"nacl", alPres:500, alVol:"", alT:"", alTimeU:"h", alEq:"normo",
   cat:null};
 
 /* ---------- Guardado en el dispositivo ----------
@@ -3451,7 +3455,7 @@ let lastCalcStep = 0;
    cuanto su paso ya se puede visitar (Fármaco al tener intención y peso,
    Indicación al tener fármaco), no hasta completar la selección. */
 function updSumChips(){
-  const sinPx = S.intent==="liquidos"||S.intent==="duracion"||S.intent==="paso";
+  const sinPx = S.intent==="liquidos"||S.intent==="duracion"||S.intent==="paso"||S.intent==="adminliq";
   $("sumPx").disabled = !S.intent;
   $("sumDrug").disabled = !(S.intent && !sinPx && S.peso>0);
   $("sumInd").disabled = !S.drug;
@@ -3493,7 +3497,7 @@ function sumPxTxt(){
 }
 $("peso").addEventListener("input", e=>{
   S.peso = parseFloat(e.target.value)||0;
-  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
+  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso" && S.intent!=="adminliq";
   sumPxTxt();
 });
 $("talla").addEventListener("input", e=>{ S.talla=e.target.value; sumPxTxt(); });
@@ -3703,7 +3707,7 @@ $("pxPopInput").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDe
 
 
 $("sigPx").addEventListener("click", ()=>{
-  if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso"){ openCalc(); }
+  if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso" || S.intent==="adminliq"){ openCalc(); }
   else { renderDrugs(); gotoStep(2); }
 });
 /* v45 · Reiniciar datos del paciente: todo en 0/vacío de un toque
@@ -3718,7 +3722,7 @@ $("resetPx").addEventListener("click", ()=>{
   $("segSexo").querySelectorAll("button").forEach(x=>x.classList.remove("sel"));
   $("sumInd").innerHTML="Indicación: <b>—</b>";
   vitales(); sumPxTxt(); limpiarSeleccionIncompatible(); renderRapido(); renderDrugs();
-  $("sigPx").disabled = S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
+  $("sigPx").disabled = S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso" && S.intent!=="adminliq";
   if(S.drug) renderInds();
   toast("Datos del paciente en 0.");
   $("peso").focus();
@@ -3746,10 +3750,10 @@ $("ints").addEventListener("click", e=>{
   if(b.dataset.int==="meds"){ openMdHome(); return; }
   S.intent = b.dataset.int; S.ind = null;
   limpiarSeleccionIncompatible(); renderRapido();
-  const CORTOS = {bolo:"Bolo", bomba:"Bomba", goteo:"Goteo", liquidos:"Líquidos por tiempo", inverso:"¿Qué dosis doy?", duracion:"Duración del medicamento", paso:"Tiempo de paso"};
+  const CORTOS = {bolo:"Bolo", bomba:"Bomba", goteo:"Goteo", liquidos:"Líquidos por tiempo", adminliq:"Administrar líquidos", inverso:"¿Qué dosis doy?", duracion:"Duración del medicamento", paso:"Tiempo de paso"};
   $("sumInt").innerHTML = "Intención: <b>"+CORTOS[S.intent]+"</b>";
   $("sumPx").disabled = false;
-  if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso"){
+  if(S.intent==="liquidos" || S.intent==="duracion" || S.intent==="paso" || S.intent==="adminliq"){
     /* Líquidos y duración no exigen peso para continuar: en Parkland el
        peso se captura en su propio campo, dentro de la misma función. */
     $("sigPx").disabled = false;
@@ -4087,11 +4091,151 @@ function prepCampos(){
        + `<div class="hint" style="grid-column:1/-1">DM (dosis en mano): todo el medicamento que tienes = ampolletas que traes × contenido por ampolleta. Dilución: lo que ocupas de esa DM para diluir en el volumen aforado — eso es lo que capturas aquí.</div>`
        + campo("f_volAfor","Volumen aforado (final)",250,"mL");
 }
+/* ---------- Administrar líquidos (intención dedicada) ----------
+   Flujo corto SOLO de soluciones, sin fármaco: solución y
+   presentación → volumen y tiempo → dispositivo de infusión →
+   catéter con chequeo de flujo. Es una calculadora de
+   administración: NO trae dosis ni indicaciones de cuándo usar
+   cada solución.
+   Catálogo verificado contra el Cuadro Básico y Catálogo de
+   Medicamentos / Compendio Nacional de Insumos para la Salud,
+   Grupo 22 «Soluciones electrolíticas y sustitutos del plasma»:
+   NaCl 0.9% claves 3627/3608/3609/3610 · Hartmann 3614/3615/3616 ·
+   Mixta 3611/3612/3613 · Glucosa 5% 3601/3630/3603 · Glucosa 10%
+   3604/3605 · Glucosa 50% 3607 (frasco ámpula 50 mL) y 3606
+   (250 mL) · Albúmina 20% clave 4552 (10 g/50 mL) · Albúmina 25%
+   clave 3662 (12.5 g/50 mL) · Poligelina 3.5% clave 3661 ·
+   Hidroxietilalmidón 6% claves 3666.00/3666.01.
+   Plasma-Lyte NO entró: no se localizó clave del Compendio ni
+   registro mexicano verificable.
+   Los factores de goteo salen de S.factores (los mismos del
+   cálculo de goteo: normo/macro/micro/metriset); el macrogotero
+   de 10 gt/mL es el que ya usa el aviso de línea abierta. */
+const SOLUCIONES = [
+ {g:"Cristaloides", items:[
+  {id:"nacl",     n:"Cloruro de sodio 0.9%",            pres:[100,250,500,1000]},
+  {id:"hartmann", n:"Solución Hartmann (Ringer lactato)", pres:[250,500,1000]},
+  {id:"mixta",    n:"Solución mixta (NaCl 0.9% + glucosa 5%)", pres:[250,500,1000]}
+ ]},
+ {g:"Glucosas", items:[
+  {id:"g5",  n:"Glucosa 5%",  pres:[250,500,1000]},
+  {id:"g10", n:"Glucosa 10%", pres:[500,1000]},
+  {id:"g50", n:"Glucosa 50%", pres:[50,250]}
+ ]},
+ {g:"Coloides", items:[
+  {id:"alb20", n:"Albúmina humana 20%", pres:[50]},
+  {id:"alb25", n:"Albúmina humana 25%", pres:[50]},
+  {id:"poligelina", n:"Poligelina 3.5% (gelatina)", pres:[500]},
+  {id:"hes", n:"Hidroxietilalmidón 6% (130/0.4)", pres:[250,500],
+   nota:"Cautela vigente: uso restringido — no en sepsis, paciente crítico ni insuficiencia renal (monografía del Compendio Nacional). Verifica antes de administrarlo."}
+ ]}
+];
+function alSol(){
+  for(const g of SOLUCIONES) for(const it of g.items) if(it.id===S.alSol) return it;
+  return SOLUCIONES[0].items[0];
+}
+const AL_EQUIPOS = [
+ {k:"bomba",   n:"Bomba de infusión"},
+ {k:"normo",   n:"Normogotero", fk:"normo"},
+ {k:"macro15", n:"Macrogotero", fk:"macro"},
+ {k:"macro10", n:"Macrogotero", fijo:10},
+ {k:"micro",   n:"Microgotero", fk:"micro"},
+ {k:"metriset",n:"Metriset",    fk:"metriset"}
+];
+function alEqDef(){ return AL_EQUIPOS.find(e=>e.k===S.alEq)||AL_EQUIPOS[1]; }
+function alFactor(){
+  const e=alEqDef();
+  if(e.k==="bomba") return null;
+  return e.fijo? e.fijo : S.factores[e.fk];
+}
+/* Matemática pura (la misma del cálculo de goteo): separada para
+   poder probarla sin pantalla. gt es null si el dispositivo es
+   bomba — ahí manda el mL/h. */
+function alCalcular(V,Tmin){
+  const K=alFactor();
+  const mlh=V*60/Tmin;
+  return {K:K, mlh:mlh, mlmin:mlh/60, gt:(K? V*K/Tmin : null), micro:V*60/Tmin};
+}
+function saveAl(){
+  const v=$("f_alVol"); if(v) S.alVol=v.value;
+  const t=$("f_alT"); if(t) S.alT=t.value;
+}
+function alCamposHTML(){
+  const sol=alSol();
+  let h=`<div class="campo" style="grid-column:1/-1"><label>1 · Solución — toca la que vas a administrar</label>`;
+  SOLUCIONES.forEach(g=>{
+    h+=`<div class="algrupo">${g.g}</div><div class="eqgrid">`
+      + g.items.map(it=>`<button data-sol="${it.id}" class="${S.alSol===it.id?"sel":""}"><span class="eqn" style="white-space:normal">${it.n}</span></button>`).join("")
+      + `</div>`;
+  });
+  h+=`<div class="algrupo">Presentación — prellena el volumen</div><div class="seg" id="alPresSeg">`
+    + sol.pres.map(p=>`<button data-pres="${p}" class="${S.alPres===p?"sel":""}">${p} mL</button>`).join("")
+    + `</div>`;
+  if(sol.nota) h+=`<div class="hint" style="margin-top:.45rem">⚠ ${sol.nota}</div>`;
+  h+=`</div>`;
+  h+=`<div class="campo"><label for="f_alVol">2 · Volumen a administrar</label>
+      <div class="fila"><input id="f_alVol" class="chico" type="number" inputmode="decimal" step="any" value="${S.alVol||""}" placeholder="0" /><span class="un">mL</span></div></div>`;
+  h+=`<div class="campo"><label for="f_alT">3 · Tiempo para pasarlo</label>
+      <div class="fila"><input id="f_alT" class="chico" type="number" inputmode="decimal" step="any" value="${S.alT||""}" placeholder="0" /><span class="un">${S.alTimeU==="min"?"min":"h"}</span></div>
+      <div class="seg" id="alSegTU" style="margin-top:.35rem"><button data-tu="h" class="${S.alTimeU==="h"?"sel":""}">Horas</button><button data-tu="min" class="${S.alTimeU==="min"?"sel":""}">Minutos</button></div></div>`;
+  h+=`<div class="campo" style="grid-column:1/-1"><label>4 · Dispositivo de infusión</label>
+      <div class="eqgrid" id="alEqGrid">`
+    + AL_EQUIPOS.map(e=>{
+        const d = e.k==="bomba"? "programas los mL/h" : fmt(alFactorDe(e))+" gt/mL";
+        return `<button data-aleq="${e.k}" class="${S.alEq===e.k?"sel":""}"><span class="eqn">${e.n}</span><small>${d}</small></button>`;
+      }).join("")
+    + `</div></div>`;
+  h+=`<div class="campo" style="grid-column:1/-1"><label>5 · Catéter — calibre de la vía</label>
+      <div class="catgrid" id="alCatGrid">`
+    + CATS.map((ct,i)=>`<button class="catchip${S.cat&&S.cat.g===ct.g?" sel":""}" data-alcat="${i}"><span class="cdot" style="background:${ct.col}"></span><span class="cg">${ct.g}</span><span class="cc">${ct.c}</span><span class="cc">≈${ct.flujo} mL/min</span></button>`).join("")
+    + `</div><div class="hint" style="margin-top:.4rem">Flujo máx. aprox. por gravedad con agua, en catéter corto — ficha F-86. Si el ritmo pedido supera el máximo del catéter elegido, la tarjeta te avisa. Toca de nuevo el elegido para quitarlo.</div></div>`;
+  return h;
+}
+function alFactorDe(e){
+  if(e.k==="bomba") return null;
+  return e.fijo? e.fijo : S.factores[e.fk];
+}
+function bindAl(){
+  if(S.intent!=="adminliq") return;
+  document.querySelectorAll("#campos [data-sol]").forEach(b=>b.addEventListener("click",()=>{
+    saveAl(); S.alSol=b.dataset.sol;
+    const s=alSol();
+    if(s.pres.indexOf(S.alPres)<0) S.alPres = s.pres.indexOf(500)>=0? 500 : s.pres[0];
+    S.alVol=String(S.alPres);
+    openCalc();
+  }));
+  document.querySelectorAll("#campos [data-pres]").forEach(b=>b.addEventListener("click",()=>{
+    saveAl(); S.alPres=+b.dataset.pres; S.alVol=String(S.alPres); openCalc();
+  }));
+  const tu=$("alSegTU");
+  if(tu) tu.addEventListener("click", e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    saveAl(); S.alTimeU=b.dataset.tu; openCalc();
+  });
+  const eq=$("alEqGrid");
+  if(eq) eq.addEventListener("click", e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    S.alEq=b.dataset.aleq;
+    eq.querySelectorAll("button").forEach(x=>x.classList.toggle("sel", x===b));
+    calc();
+  });
+  const cg=$("alCatGrid");
+  if(cg) cg.addEventListener("click", e=>{
+    const b=e.target.closest("[data-alcat]"); if(!b) return;
+    const ct=CATS[+b.dataset.alcat];
+    S.cat = (S.cat && S.cat.g===ct.g)? null : ct;
+    cg.querySelectorAll("[data-alcat]").forEach(x=>x.classList.toggle("sel", !!S.cat && CATS[+x.dataset.alcat].g===S.cat.g));
+    renderCats(); calc();
+  });
+  const v=$("f_alVol"); if(v) v.addEventListener("input", ()=>{ S.alVol=v.value; });
+  const t=$("f_alT"); if(t) t.addEventListener("input", ()=>{ S.alT=t.value; });
+}
+
 let MODO = null; // {tipo, formula, indicacion}
 function openCalc(){
   const it = INTENTS.find(x=>x.id===S.intent);
-  $("volverCalc").dataset.goto = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos") ? "0":"3";
-  $("volverCalc").textContent = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos") ? "← ¿Qué quieres lograr?":"← Indicación";
+  $("volverCalc").dataset.goto = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos"||S.intent==="adminliq") ? "0":"3";
+  $("volverCalc").textContent = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos"||S.intent==="adminliq") ? "← ¿Qué quieres lograr?":"← Indicación";
   if(S.drug && S.presDrug!==S.drug.n){
     /* Al cambiar de fármaco, la presentación vuelve a la de la tabla
        (o a la opción cuya concentración coincide con la de la tabla). */
@@ -4104,7 +4248,10 @@ function openCalc(){
     S.pres=null;
   }
   let html = "";
-  if(S.intent==="liquidos"){
+  if(S.intent==="adminliq"){
+    MODO={tipo:"adminliq", formula:"Bomba (mL/h) = Volumen × 60 ÷ Tiempo (min) · Gotas/min = Volumen × Factor de goteo ÷ Tiempo (min) · Flujo pedido (mL/min) = mL/h ÷ 60, comparado con el flujo máx. del catéter (ficha F-86)", indicacion:"Vas a administrar líquidos: elige la solución y su presentación, el volumen y el tiempo, el dispositivo de infusión y el catéter — la tarjeta te da el goteo, el mL/h y el chequeo de flujo del catéter."};
+    html = alCamposHTML();
+  } else if(S.intent==="liquidos"){
     if(S.liqMode==="parkland"){
       MODO={tipo:"liquidos", formula:"Parkland (ATLS): Total 24 h = 4 mL × Peso (kg) × % SCQ · ½ en las primeras 8 h desde la quemadura · ½ en las siguientes 16 h", indicacion:"Reanimación con líquidos del quemado: cristaloides (Hartmann / Ringer lactato). El total y el ritmo de cada tramo salen solos."};
       html = liqSegHTML() + parkCamposHTML();
@@ -4256,12 +4403,15 @@ function openCalc(){
   bindLiq();
   bindInv();
   bindDur();
+  bindAl();
   pxEngancharCampos();
   $("resultado").classList.remove("over","showSust"); setRes._on=false;
   $("sustToggle").textContent="Ver detalle ▾"; $("sustToggle").setAttribute("aria-expanded","false");
   /* El catéter es opcional y vive en el cálculo: se ofrece en bolos,
-     infusiones y líquidos; no en duración ni en dosis de referencia. */
-  $("catBloque").style.display = (MODO.tipo==="duracion"||MODO.tipo==="paso"||MODO.tipo==="ref") ? "none" : "";
+     infusiones y líquidos; no en duración ni en dosis de referencia.
+     En «Administrar líquidos» se oculta este bloque porque el catéter
+     es un paso DENTRO de su flujo (con el chequeo de flujo). */
+  $("catBloque").style.display = (MODO.tipo==="duracion"||MODO.tipo==="paso"||MODO.tipo==="ref"||MODO.tipo==="adminliq") ? "none" : "";
   /* NOTA RÁPIDA OCASIONAL: al entrar a una infusión se cuenta la visita
      (guardada en el dispositivo) y la nota sale solo 1 de cada 4 veces —
      nunca en cada uso, nunca bloquea y se cierra con un toque. */
@@ -4353,6 +4503,47 @@ function calc(){
       `Sustitución: ${fmt(V)} mL ÷ ${fmt(Tmin/60)} h = <b>${fmt(mlh)} mL/h</b> · Gotas: (${fmt(V)} mL × ${fmt(K)} gt/mL) ÷ ${fmt(Tmin)} min = <b>${fmt(gt)} gt/min</b> · Microgotas: (${fmt(V)} × 60) ÷ ${fmt(Tmin)} = <b>${fmt(micro)} microgt/min</b>`,
       "Pasa "+fmt(V)+" mL en "+(S.liqTimeU==="min"? fmt(Traw)+" min" : fmt(Traw)+" h")+" — solo líquidos, sin fármaco.",
       liqAvisoAbierta(mlh, gt, V, Tmin), {gt:fmt(Math.round(gt)), micro:fmt(Math.round(micro)), gtL:"Gotas/min · "+equipoNombre()+" ("+fmt(K)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"});
+    return;
+  }
+  if(MODO.tipo==="adminliq"){
+    const sol=alSol();
+    const V=val("f_alVol"), Traw=val("f_alT");
+    const Tmin = S.alTimeU==="min"? Traw : Traw*60;
+    if(!(V>0&&Tmin>0)){
+      const f=[]; if(!(V>0)) f.push("el volumen"); if(!(Tmin>0)) f.push("el tiempo");
+      setRes("—","", "Falta capturar: "+f.join(" · "), "", "", null); return;
+    }
+    const R=alCalcular(V,Tmin), K=R.K, eq=alEqDef();
+    const tTxt = S.alTimeU==="min"? fmt(Traw)+" min" : fmt(Traw)+" h";
+    const resumen = sol.n+" · "+fmt(V)+" mL en "+tTxt;
+    /* Chequeo de factibilidad del catéter (flujos máx. de la F-86):
+       si el ritmo pedido supera lo que el calibre elegido rinde por
+       gravedad, avisa ANTES de dar la cifra por buena. Sin catéter
+       elegido no hay chequeo — se dice en la nota. */
+    let alerta=null;
+    if(S.cat && R.mlmin>S.cat.flujo){
+      alerta={cls:"warn", txt:"⚠ Este catéter no da ese flujo: el "+S.cat.g+" "+S.cat.c+" rinde ≈"+fmt(S.cat.flujo)+" mL/min por gravedad (F-86) y pides ≈"+fmt(R.mlmin)+" mL/min ("+fmt(R.mlh)+" mL/h). Considera un calibre mayor o más tiempo."};
+    } else if(R.gt){
+      alerta=liqAvisoAbierta(R.mlh, R.gt, V, Tmin);
+    }
+    const catTxt = S.cat
+      ? " · Catéter "+S.cat.g+" "+S.cat.c+" (máx ≈"+fmt(S.cat.flujo)+" mL/min por gravedad, F-86)"
+      : " · Sin catéter elegido: el chequeo de flujo se activa al elegirlo";
+    if(K){
+      const microNota = (K===60)? " Con "+eq.n+" (60 gt/mL), gt/min = mL/h: el número es el mismo." : "";
+      setRes(fmt(Math.round(R.gt)), "gt/min",
+        "Pásalo a "+fmt(Math.round(R.gt))+" gt/min con el "+eq.n+" ("+fmt(K)+" gt/mL) · o en bomba: "+fmt(R.mlh)+" mL/h",
+        `Sustitución: ${resumen} → (${fmt(V)} mL × 60) ÷ ${fmt(Tmin)} min = <b>${fmt(R.mlh)} mL/h</b> · Gotas: (${fmt(V)} mL × ${fmt(K)} gt/mL) ÷ ${fmt(Tmin)} min = <b>${fmt(R.gt)} gt/min</b> · Flujo pedido: ${fmt(R.mlh)} mL/h ÷ 60 = <b>${fmt(R.mlmin)} mL/min</b>`,
+        resumen+catTxt+"."+microNota,
+        alerta, {gt:fmt(R.mlh), micro:fmt(Math.round(R.micro)), gtL:"Bomba · mL/h", microL:"Microgotas/min · Microgotero (60 gt/mL)"});
+    } else {
+      const Kn=S.factores.normo;
+      setRes(fmt(R.mlh), "mL/h",
+        "Programa la bomba a "+fmt(R.mlh)+" mL/h · "+resumen,
+        `Sustitución: ${resumen} → (${fmt(V)} mL × 60) ÷ ${fmt(Tmin)} min = <b>${fmt(R.mlh)} mL/h</b> · Por gravedad con normogotero (${fmt(Kn)} gt/mL): (${fmt(V)} × ${fmt(Kn)}) ÷ ${fmt(Tmin)} = <b>${fmt(V*Kn/Tmin)} gt/min</b> · Flujo pedido: <b>${fmt(R.mlmin)} mL/min</b>`,
+        resumen+catTxt+".",
+        alerta, {gt:fmt(Math.round(V*Kn/Tmin)), micro:fmt(Math.round(R.micro)), gtL:"Gotas/min · Normogotero ("+fmt(Kn)+" gt/mL)", microL:"Microgotas/min · Microgotero (60 gt/mL)"});
+    }
     return;
   }
   if(MODO.tipo==="duracion" || MODO.tipo==="paso"){
@@ -4600,13 +4791,17 @@ $("btnSol").addEventListener("click", ()=>{
    20G rosa van marcados como primera elección: son los de uso habitual,
    los que siempre se deben usar primero. El elegido queda asociado al
    cálculo en pantalla y al registro si se confirma la administración. */
+/* flujo: flujo máx. aproximado en mL/min por gravedad con agua, en
+   catéter corto — el dato TAL CUAL de la ficha F-86 «Catéter IV —
+   calibres». Lo usa el chequeo de factibilidad de «Administrar
+   líquidos»: varía por marca, longitud y viscosidad. */
 const CATS = [
-  {g:"14G", c:"Naranja", col:"#ef7d1a"},
-  {g:"16G", c:"Gris",    col:"#8b9096"},
-  {g:"18G", c:"Verde",   col:"#1f9d4d", top:1},
-  {g:"20G", c:"Rosa",    col:"#ef6eae", top:1},
-  {g:"22G", c:"Azul",    col:"#2f6fd0"},
-  {g:"24G", c:"Amarillo",col:"#f0c41c"}
+  {g:"14G", c:"Naranja", col:"#ef7d1a", flujo:270},
+  {g:"16G", c:"Gris",    col:"#8b9096", flujo:200},
+  {g:"18G", c:"Verde",   col:"#1f9d4d", top:1, flujo:100},
+  {g:"20G", c:"Rosa",    col:"#ef6eae", top:1, flujo:60},
+  {g:"22G", c:"Azul",    col:"#2f6fd0", flujo:35},
+  {g:"24G", c:"Amarillo",col:"#f0c41c", flujo:20}
 ];
 function renderCats(){
   $("catGrid").innerHTML = CATS.map((ct,i)=>
@@ -5764,7 +5959,7 @@ function syncSriInputs(){
 $("sriPeso").addEventListener("input", e=>{
   S.peso=parseFloat(e.target.value)||0;
   $("peso").value=e.target.value;
-  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso";
+  $("sigPx").disabled = !(S.peso>0) && S.intent!=="liquidos" && S.intent!=="duracion" && S.intent!=="paso" && S.intent!=="adminliq";
   sumPxTxt(); tuboCalc();
 });
 $("sriTalla").addEventListener("input", e=>{ S.talla=e.target.value; $("talla").value=e.target.value; sumPxTxt(); tuboCalc(); });
@@ -8467,6 +8662,7 @@ function saveUiSnap(){
       invMode:S.invMode, invVel:S.invVel, invAmt:S.invAmt, invVol:S.invVol, invKey:S.invKey,
       durMode:S.durMode, durVol:S.durVol, durVel:S.durVel,
       pasoMode:S.pasoMode, pasoVol:S.pasoVol, pasoVel:S.pasoVel,
+      alSol:S.alSol, alPres:S.alPres, alVol:S.alVol, alT:S.alT, alTimeU:S.alTimeU, alEq:S.alEq,
       cat:S.cat, campos:campos,
       vit:{tas:$("tas").value,tad:$("tad").value,fc:$("fc").value},
       buscar:$("buscar")?$("buscar").value:"",
@@ -8497,6 +8693,8 @@ function restoreUiSnap(){
     S.pkPeso=snap.pkPeso||""; S.pkScq=snap.pkScq||""; S.cat=snap.cat||null;
     S.durMode=snap.durMode||"bomba"; S.durVol=snap.durVol||""; S.durVel=snap.durVel||"";
     S.pasoMode=snap.pasoMode||"bomba"; S.pasoVol=snap.pasoVol||""; S.pasoVel=snap.pasoVel||"";
+    S.alSol=snap.alSol||"nacl"; S.alPres=snap.alPres==null?500:snap.alPres;
+    S.alVol=snap.alVol||""; S.alT=snap.alT||""; S.alTimeU=snap.alTimeU||"h"; S.alEq=snap.alEq||"normo";
     S.invMode=snap.invMode||"bomba"; S.invVel=snap.invVel||""; S.invAmt=snap.invAmt==null?"":snap.invAmt; S.invVol=snap.invVol==null?"":snap.invVol; S.invKey=snap.invKey||"";
     S.drug=snap.drug?DRUGS.find(d=>d.n===snap.drug)||null:null;
     S.ind=null;
@@ -8511,9 +8709,9 @@ function restoreUiSnap(){
     if(snap.vit){ $("tas").value=snap.vit.tas||""; $("tad").value=snap.vit.tad||""; $("fc").value=snap.vit.fc||""; vitales(); }
     $("segSexo").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x.dataset.s===S.sexo));
     sumPxTxt();
-    const CORTOS={bolo:"Bolo",bomba:"Bomba",goteo:"Goteo",liquidos:"Líquidos por tiempo",inverso:"¿Qué dosis doy?",duracion:"Duración del medicamento", paso:"Tiempo de paso"};
+    const CORTOS={bolo:"Bolo",bomba:"Bomba",goteo:"Goteo",liquidos:"Líquidos por tiempo",adminliq:"Administrar líquidos",inverso:"¿Qué dosis doy?",duracion:"Duración del medicamento", paso:"Tiempo de paso"};
     if(S.intent){ $("sumInt").innerHTML="Intención: <b>"+(CORTOS[S.intent]||S.intent)+"</b>"; $("sumPx").disabled=false; }
-    $("sigPx").disabled=!(S.peso>0)&&S.intent!=="liquidos"&&S.intent!=="duracion"&&S.intent!=="paso";
+    $("sigPx").disabled=!(S.peso>0)&&S.intent!=="liquidos"&&S.intent!=="duracion"&&S.intent!=="paso"&&S.intent!=="adminliq";
     if(S.drug){ $("sumDrug").innerHTML="Fármaco: <b>"+S.drug.n+"</b>"; $("sumDrug").disabled=false; }
     if(S.ind){ $("sumInd").innerHTML="Indicación: <b>"+S.ind.t+"</b>"; $("sumInd").disabled=false; }
     renderLetras();
@@ -8521,7 +8719,7 @@ function restoreUiSnap(){
     renderCats(); renderDrugs(); if(S.drug) renderInds();
     let step=(typeof snap.step==="number")?snap.step:0;
     if(step===4){
-      if(S.intent==="liquidos"||S.intent==="duracion"||S.intent==="paso"||(S.drug&&S.ind)){
+      if(S.intent==="liquidos"||S.intent==="duracion"||S.intent==="paso"||S.intent==="adminliq"||(S.drug&&S.ind)){
         openCalc();
         /* Reponer los valores capturados en los campos del cálculo */
         const campos=snap.campos||{};
