@@ -3613,43 +3613,92 @@ $("segGasto").addEventListener("click", e=>{
 /* v54 · Dato del paciente en ventana emergente (pedido de Jonathan): al
    tocar peso/talla/edad/TA/FC se abre arriba, grande y resaltado, para
    que el teclado no lo tape; ✓ confirma y resalta el campo ya llenado.
-   Los campos quedan readonly: el teclado solo sale en la ventana. */
+   Los campos quedan readonly: el teclado solo sale en la ventana.
+   v60 · LA MISMA ventana GENERALIZADA a toda la captura de datos
+   (captura de Jonathan, 19-dic: en la Calculadora el teclado tapaba
+   el campo del goteo y la pantalla se descuadraba): ahora cubre
+   también TODOS los campos de la Calculadora (viven en #campos y se
+   re-enganchan en cada openCalc), los del SRI (peso/talla/edad de su
+   pantalla) y la nota de texto del ACLS. Es el mismo modal y el mismo
+   mecanismo de la v54, sin una segunda ventana: la definición de cada
+   campo (etiqueta, unidad, teclado) sale de la tabla de Datos del
+   paciente o del propio campo (su label y la unidad pintada junto a
+   él), y el «siguiente» sigue el orden en que los campos se ven. */
 const PX_CAMPOS=[["peso","Peso","kg","decimal"],["talla","Talla","cm","decimal"],
   ["edad","Edad","años","decimal"],["tas","TA sistólica","mmHg","numeric"],
   ["tad","TA diastólica","mmHg","numeric"],["fc","FC","lpm","numeric"]];
-let pxActual=null;
-function pxAbrir(id){
-  const c=PX_CAMPOS.find(x=>x[0]===id); if(!c) return;
+const PX_DEF={};
+PX_CAMPOS.forEach(function(c){ PX_DEF[c[0]]=[c[1],c[2],c[3]]; });
+let pxActual=null, pxLista=null;
+function pxDefDOM(el){
+  var tit="", un="";
+  var cont=el.closest? el.closest(".campo"):null;
+  var lab=cont? cont.querySelector("label"):null;
+  if(lab) tit=lab.textContent.trim();
+  var fila=el.closest? el.closest(".fila"):null;
+  var unEl=fila? fila.querySelector(".un"):null;
+  if(unEl) un=unEl.textContent.trim();
+  return [tit||"Dato", un, el.getAttribute("inputmode")||"decimal"];
+}
+function pxAbrir(id, lista){
+  const el=$(id); if(!el) return;
+  const def=PX_DEF[id]||pxDefDOM(el);
   pxActual=id;
-  $("pxTit").textContent=c[1];
-  $("pxPopUn").textContent=c[2];
+  pxLista=(lista&&lista.length)? lista.slice() : PX_CAMPOS.map(x=>x[0]);
+  $("pxTit").textContent=def[0];
+  $("pxPopUn").textContent=def[1];
   const inp=$("pxPopInput");
-  inp.inputMode=c[3]; inp.value=$(id).value;
-  const ix=PX_CAMPOS.findIndex(x=>x[0]===id);
-  $("pxNext").hidden = ix>=PX_CAMPOS.length-1;
+  const esTexto = el.type==="text";
+  inp.type = esTexto? "text" : "number";
+  inp.inputMode = esTexto? (el.getAttribute("inputmode")||"text") : def[2];
+  inp.value=el.value;
+  const ix=pxLista.indexOf(id);
+  $("pxNext").hidden = !(ix>=0 && ix<pxLista.length-1);
   $("pxModal").hidden=false;
   setTimeout(()=>{ inp.focus(); inp.select(); },30);
 }
+function pxCerrar(){
+  $("pxModal").hidden=true; pxActual=null; pxLista=null;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
 function pxConfirmar(siguiente){
   if(!pxActual) return;
-  const campo=$(pxActual), v=$("pxPopInput").value.trim();
-  campo.value = (v===""||!(parseFloat(v)>=0)) ? "" : v;
+  const campo=$(pxActual);
+  if(!campo){ pxCerrar(); return; }
+  const v=$("pxPopInput").value.trim();
+  if(campo.type==="text"){ campo.value=v; }
+  else { campo.value = (v===""||!(parseFloat(v)>=0)) ? "" : v; }
   campo.dispatchEvent(new Event("input",{bubbles:true}));
   campo.classList.add("px-flash");
   setTimeout(()=>campo.classList.remove("px-flash"),1400);
-  const ix=PX_CAMPOS.findIndex(x=>x[0]===pxActual);
-  if(siguiente && ix<PX_CAMPOS.length-1){ pxAbrir(PX_CAMPOS[ix+1][0]); return; }
-  $("pxModal").hidden=true; pxActual=null;
-  if(document.activeElement) document.activeElement.blur();
+  const lista=(pxLista&&pxLista.length)? pxLista : PX_CAMPOS.map(x=>x[0]);
+  const ix=lista.indexOf(pxActual);
+  if(siguiente && ix>=0 && ix<lista.length-1){ pxAbrir(lista[ix+1], lista); return; }
+  pxCerrar();
 }
-PX_CAMPOS.forEach(([id])=>{
-  const el=$(id); el.readOnly=true;
-  el.addEventListener("click",()=>pxAbrir(id));
-});
+function pxEnganchar(el, listaFn){
+  if(!el || el.dataset.px) return;
+  el.dataset.px="1"; el.readOnly=true;
+  el.addEventListener("click",()=>{ pxAbrir(el.id, listaFn? listaFn() : null); });
+}
+PX_CAMPOS.forEach(([id])=>{ pxEnganchar($(id)); });
+/* SRI: los mismos datos del paciente, en su propia pantalla. */
+["sriPeso","sriTalla","sriEdad"].forEach(id=>{ pxEnganchar($(id), ()=>["sriPeso","sriTalla","sriEdad"]); });
+/* ACLS: la nota del evento es texto; la ventana cambia a teclado de texto. */
+PX_DEF["aclsNota"]=["Nota del evento","","text"];
+pxEnganchar($("aclsNota"), ()=>["aclsNota"]);
+/* Calculadora: los campos se recrean en cada openCalc; se enganchan
+   tras cada render y el «siguiente» sigue el orden visible. */
+function pxEngancharCampos(){
+  const cont=$("campos"); if(!cont) return;
+  cont.querySelectorAll('input[type="number"]').forEach(el=>{
+    pxEnganchar(el, ()=>Array.from(cont.querySelectorAll('input[data-px]')).map(x=>x.id));
+  });
+}
 $("pxOk").addEventListener("click",()=>pxConfirmar(false));
 $("pxNext").addEventListener("click",()=>pxConfirmar(true));
-$("pxCancel").addEventListener("click",()=>{ $("pxModal").hidden=true; pxActual=null; });
-$("pxModal").addEventListener("click",e=>{ if(e.target===$("pxModal")){ $("pxModal").hidden=true; pxActual=null; } });
+$("pxCancel").addEventListener("click",pxCerrar);
+$("pxModal").addEventListener("click",e=>{ if(e.target===$("pxModal")) pxCerrar(); });
 $("pxPopInput").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); pxConfirmar(false); } });
 
 
@@ -4207,6 +4256,7 @@ function openCalc(){
   bindLiq();
   bindInv();
   bindDur();
+  pxEngancharCampos();
   $("resultado").classList.remove("over","showSust"); setRes._on=false;
   $("sustToggle").textContent="Ver detalle ▾"; $("sustToggle").setAttribute("aria-expanded","false");
   /* El catéter es opcional y vive en el cálculo: se ofrece en bolos,
@@ -8816,9 +8866,20 @@ var APP_VER=59;
 (function(){
   "use strict";
   var ver=document.getElementById("appVer"); if(ver) ver.textContent="v54";
+  /* v60 · BLINDAJE CONTRA EL TECLADO: al abrirse el teclado, el
+     visualViewport se encoge y --app-h lo seguía: el body se
+     comprimía, la barra de pestañas saltaba a media pantalla y la
+     tarjeta del resultado se partía (foto de Jonathan, 19-dic).
+     Mientras un campo editable tenga el foco (teclado abierto) la
+     altura queda CONGELADA: el fondo no se mueve ni se desajusta.
+     Sin teclado, setAppH se comporta exactamente como antes. */
+  var appHFoco=false;
   function setAppH(){
     var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-    if(h>320) document.documentElement.style.setProperty("--app-h",Math.round(h)+"px");
+    if(h>320){
+      if(appHFoco) return;
+      document.documentElement.style.setProperty("--app-h",Math.round(h)+"px");
+    }
   }
   setAppH();
   window.addEventListener("resize",setAppH,{passive:true});
@@ -8826,7 +8887,22 @@ var APP_VER=59;
   if(window.visualViewport) window.visualViewport.addEventListener("resize",setAppH,{passive:true});
   document.addEventListener("focusin",function(e){
     if(!e.target||!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    appHFoco=true;
+    /* Los campos de captura (data-px) se escriben en la ventana
+       emergente de arriba: no hay que desplazar el fondo para verlos,
+       y dentro de la ventana tampoco hace falta scroll. */
+    if(e.target.hasAttribute&&e.target.hasAttribute("data-px"))return;
+    if(e.target.closest&&e.target.closest("#pxModal"))return;
     setTimeout(function(){try{e.target.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(x){}},280);
+  });
+  document.addEventListener("focusout",function(){
+    /* Al cerrar el teclado se suelta el blindaje y la altura vuelve
+       a seguir al viewport (p. ej. si se rotó el teléfono). */
+    setTimeout(function(){
+      var a=document.activeElement;
+      appHFoco=!!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName||""));
+      if(!appHFoco)setAppH();
+    },60);
   });
 
   var header=document.querySelector("header"), img=header&&header.querySelector("img"), title=header&&header.querySelector(".t1");
