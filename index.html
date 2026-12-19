@@ -677,11 +677,25 @@
   @media (prefers-color-scheme: dark){ .hrmodal.plain .hr-t{color:#e79aa4;} }
   /* Encuesta de satisfacción (semanal + manual del dueño, 17 Dic 2026) */
   .sv-stars{display:flex;gap:2px;justify-content:center;margin:10px 0 4px;}
-  .sv-stars button{background:none;border:0;font-size:42px;line-height:1;min-width:52px;min-height:52px;color:var(--dim,#8a7f7a);cursor:pointer;padding:2px;}
+  .sv-stars button{background:none;border:0;font-size:42px;line-height:1;min-width:52px;min-height:52px;color:var(--ink2);cursor:pointer;padding:2px;}
   .sv-stars button.on{color:#e8a13a;}
-  .sv-q{font-size:15px;line-height:1.45;margin:6px 0 0;}
-  .sv-notes{width:100%;box-sizing:border-box;margin-top:10px;border:1px solid var(--border,#ddd);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--surface,#fff);color:inherit;resize:vertical;}
-  .sv-err{color:#b3261e;font-size:13px;min-height:18px;margin-top:6px;}
+  .sv-q{font-size:15px;line-height:1.45;margin:6px 0 0;color:var(--ink);}
+  /* v58 · FIX contraste encuesta: la versión anterior usaba variables
+     que NO existen en SAFP-NS (--surface/--border/--dim, copiadas de
+     NutriSong+): el fondo caía siempre a #fff fijo y el texto heredaba
+     var(--ink), que en oscuro/noche es casi blanco → letra invisible
+     sobre cuadro blanco. Ahora TODO usa las variables propias de la
+     app (--panel2 de fondo, --ink de texto, --ink2 de placeholder,
+     --linea de borde), que ya vienen pareadas en claro, oscuro,
+     body.noche y body.sol. */
+  .sv-notes{width:100%;box-sizing:border-box;margin-top:10px;border:1.5px solid var(--linea);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:var(--panel2);color:var(--ink);resize:vertical;}
+  .sv-notes::placeholder{color:var(--ink2);opacity:1;}
+  .sv-notes:focus{outline:2px solid var(--vino);outline-offset:1px;border-color:var(--vino);}
+  #surveyModal .inv-link{width:100%;box-sizing:border-box;margin-top:.55rem;padding:.6rem;border:1.5px solid var(--linea);border-radius:11px;background:var(--panel2);color:var(--ink);font-size:.85rem;}
+  .sv-err{color:var(--err);font-size:13px;min-height:18px;margin-top:6px;}
+  @media (prefers-color-scheme: dark){ .sv-err{color:#ff8f9d;} }
+  body.noche .sv-err{color:#ff8f9d;}
+  body.sol .sv-err{color:var(--err);}
 
   .hr-btns.col{flex-direction:column;}
   #cmOpen,#clSave{background:var(--vino); border-color:var(--vino); color:#fff;}
@@ -8347,7 +8361,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=57;
+var APP_VER=58;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
