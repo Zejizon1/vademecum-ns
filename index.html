@@ -1444,8 +1444,9 @@
 
   /* ===== MEDICAMENTOS (v23) · vademécum de la app =====
      v25: ya NO es pestaña de la barra inferior (la 6ª recortaba las
-     etiquetas). Es una pantalla completa (#mdHome) que se abre desde la
-     séptima tarjeta de la Calculadora y vuelve con «‹ Volver». */
+     etiquetas). Es una pantalla completa (#mdHome); desde la v62 vive
+     en Fichas, tras el selector [Fichas] [Medicamentos], y vuelve con
+     «‹ Volver» a Fichas. */
   #mdHome{position:fixed; inset:0; z-index:64; background:var(--bg); color:var(--ink); display:flex; flex-direction:column;}
   #mdHome[hidden]{display:none;}
   .mdh-head{flex:0 0 auto; display:flex; align-items:center; gap:.6rem; padding:calc(.55rem + env(safe-area-inset-top)) .7rem .55rem; background:linear-gradient(135deg,var(--vino-osc),var(--vino) 60%,var(--vino-claro)); color:#fff;}
@@ -1852,6 +1853,28 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 .ptit.help-title{padding-right:1.95rem;min-height:1.35rem}
 .ptit.help-title>.help-q{width:24px;height:18px;right:.05rem;top:.66rem;transform:translateY(-50%)}
 </style>
+
+<style id="v62-fusion">
+/* v62 · FUSIÓN — estilos de las piezas nuevas de navegación: puerta
+   única de líquidos, selector de ACLS, selector de Fichas, rótulos. */
+.gate-q{grid-column:1/-1;font-weight:900;font-size:1.12rem;padding:.35rem .1rem .1rem;}
+.acls-chooser{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.55rem 0 .1rem;}
+.acls-cho{display:flex;flex-direction:column;gap:.12rem;text-align:left;border:2px solid var(--vino);background:var(--panel);color:var(--ink);border-radius:14px;padding:.55rem .7rem;min-height:3.4rem;cursor:pointer;font:inherit;}
+.acls-cho .acls-cho-t{font-weight:900;font-size:.98rem;}
+.acls-cho .acls-cho-s{font-size:.72rem;color:var(--ink2);line-height:1.25;}
+.acls-cho.sel{background:var(--vino);color:#fff;}
+.acls-cho.sel .acls-cho-s{color:#f3cdd2;}
+.fx-modos{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0 .2rem;}
+.fx-modo{border:2px solid var(--vino);background:var(--panel);color:var(--ink);border-radius:14px;padding:.6rem .7rem;font-weight:900;font-size:1rem;min-height:3rem;cursor:pointer;font:inherit;}
+.fx-modo.sel{background:var(--vino);color:#fff;}
+.fx-flabel{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:.45rem 0 .1rem;}
+.fx-tienda{display:flex;flex-direction:column;gap:.1rem;text-decoration:none;border:2px solid var(--oro);background:var(--panel);color:var(--ink);border-radius:14px;padding:.6rem .75rem;margin:.35rem 0 .2rem;}
+.fx-tienda-t{font-weight:900;font-size:.98rem;}
+.fx-tienda-s{font-size:.74rem;color:var(--ink2);line-height:1.3;}
+.regs-block-t{font-size:.78rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin:.2rem 0 .35rem;}
+.fusion-note{border:2px solid var(--oro);background:var(--panel);color:var(--ink);border-radius:14px;padding:.6rem .75rem;margin:.5rem 0;font-size:.85rem;line-height:1.4;}
+.fusion-note button{margin-left:.4rem;border:2px solid var(--vino);background:var(--vino);color:#fff;border-radius:999px;padding:.28rem .7rem;font-weight:800;font-size:.78rem;min-height:2rem;cursor:pointer;font:inherit;}
+</style>
 </head>
 <body>
 
@@ -2030,7 +2053,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 <main>
   <!-- PASO 1 · PACIENTE -->
   <section class="paso" id="paso1">
-    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio · ¿Qué quieres lograr?</button></div>
+    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio</button></div>
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6 8-6s8 2.1 8 6"/></svg></span>2 · Datos del paciente<small>Peso, talla, edad y sexo.</small></h2>
     <div class="grid-peso">
       <div class="campo">
@@ -2080,6 +2103,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
   <!-- PASO 0 · INTENCIÓN -->
   <section class="paso on" id="paso0">
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>1 · ¿Qué quieres lograr?<small>Toca una tarjeta: ella elige la fórmula.</small></h2>
+    <div id="fusionMedNote" class="fusion-note" hidden>💊 <b>Medicamentos ahora vive en Fichas</b> — la consulta de los 75 fármacos está ahí, junto a las fichas.<button type="button" id="fusionMedX">Entendido</button></div>
     <div class="ints" id="ints"></div>
     <footer class="pienota">Apoyo de memoria — no sustituye el protocolo local ni la dirección médica. Las dosis ◐ «sin corroborar» no se ofrecen como cálculo.</footer>
     <div id="accessFoot" aria-live="polite"></div>
@@ -2087,7 +2111,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 
   <!-- PASO 2 · MEDICAMENTO -->
   <section class="paso" id="paso2">
-    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio</button><button class="volver" data-goto="1">← Paciente</button></div>
+    <div class="navrow"><button class="volver" data-goto="1">← Atrás</button><button class="volver-inicio" data-goto="0">⌂ Inicio</button></div>
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg></span>3 · Medicamento<small id="drugSub">Orden alfabético · Tabla 2026.</small></h2>
     <div class="busca"><input id="buscar" type="search" placeholder="Buscar fármaco…" autocomplete="off" /></div>
     <div id="rapido"></div>
@@ -2097,14 +2121,14 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 
   <!-- PASO 3 · INDICACIÓN -->
   <section class="paso" id="paso3">
-    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio</button><button class="volver" data-goto="2">← Medicamento</button></div>
+    <div class="navrow"><button class="volver" data-goto="2">← Atrás</button><button class="volver-inicio" data-goto="0">⌂ Inicio</button></div>
     <h2 class="ptit" id="indTit">4 · Indicación</h2>
     <div class="inds" id="inds"></div>
   </section>
 
   <!-- PASO 4 · CÁLCULO -->
   <section class="paso" id="paso4">
-    <div class="navrow"><button class="volver-inicio" data-goto="0">⌂ Inicio · ¿Qué quieres lograr?</button><button class="volver" id="volverCalc" data-goto="3">← Indicación</button></div>
+    <div class="navrow"><button class="volver" id="volverCalc" data-goto="3">← Atrás</button><button class="volver-inicio" data-goto="0">⌂ Inicio</button></div>
     <div id="notaRapida" role="note">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M12 11v5"/></svg>
       <span><b>Nota rápida:</b> en infusión usa siempre <b>llave de tres vías</b> y <b>extensión</b> cuando vayas a administrar medicamento IV.</span>
@@ -2146,11 +2170,12 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
     </div>
   </section>
 
-  <!-- PASO 5 · REGISTROS DE ADMINISTRACIÓN -->
+  <!-- PASO 5 · CASOS (antes Registros) -->
   <section class="paso" id="paso5">
    <div class="fixed-top regs-top">
-    <button class="volver" data-goto="0">← Inicio</button>
-    <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Registros<small>Por caso: abre un caso con el paciente, registra dentro de él — calculadora y bitácora ACLS — y al cerrarlo elige guardarlo en el historial o descartarlo.</small></h2>
+    <button class="volver" data-goto="0">⌂ Inicio</button>
+    <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Casos<small>Por caso: abre un caso con el paciente, registra dentro de él — calculadora y bitácora ACLS — y al cerrarlo elige guardarlo en el historial o descartarlo.</small></h2>
+    <div class="regs-block-t">Caso activo</div>
     <div id="caseZone"></div>
    </div>
    <div class="scrollzone regs-scroll">
@@ -2163,6 +2188,10 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
   <section class="paso" id="paso6">
    <div class="fixed-top acls-top">
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg></span>ACLS · Reanimación<small>Cronómetro del evento, metrónomo y bitácora — estilo AHA.</small></h2>
+    <div class="acls-chooser" role="group" aria-label="Apartados de ACLS">
+      <button type="button" class="acls-cho sel" id="aclsGoParo"><span class="acls-cho-t">Paro y ritmos</span><span class="acls-cho-s">Cronómetro, metrónomo y bitácora</span></button>
+      <button type="button" class="acls-cho" id="aclsGoSri"><span class="acls-cho-t">Vía aérea · SRI</span><span class="acls-cho-s">Fases de la secuencia y selección del tubo</span></button>
+    </div>
     <div id="aclsBanner" hidden></div>
     <div class="acls-clock">
       <div id="aclsTotal">00:00</div>
@@ -2224,6 +2253,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 
   <!-- PASO 7 · SRI — secuencia rápida de intubación -->
   <section class="paso" id="paso7">
+    <div class="navrow"><button class="volver" id="sriBack" type="button">← ACLS</button></div>
     <h2 class="ptit"><span class="ptic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg></span>SRI · Secuencia rápida de intubación<small>Fases en orden · toca un fármaco y se abre en la calculadora, como siempre.</small></h2>
     <div class="sri-perfil">
       <div class="sri-perfil-t">Perfil del paciente</div>
@@ -2264,8 +2294,13 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
   <!-- PASO 8 · FICHAS -->
   <section class="paso" id="paso8">
     <h2 class="ptit">Fichas<small>Todas tus fichas de paramédico, ya dentro de la app: busca por código, título o palabra clave y abre la que necesites. Están cargadas las 180 fichas de los paquetes finales — Básica 108 pp · Avanzada 102 pp · Clínico 94 pp · Vademécum 72 pp — con su imagen, anverso y reverso.</small></h2>
+    <div class="fx-modos" role="group" aria-label="Qué quieres consultar">
+      <button type="button" class="fx-modo sel" id="fxModoFichas">Fichas</button>
+      <button type="button" class="fx-modo" id="fxModoMeds">Medicamentos</button>
+    </div>
     <div class="fx-honesta">En la versión web las capturas se ensucian con marca y borroso; el bloqueo total de capturas llega con la app nativa.</div>
     <div class="fx-busca"><input id="fxBuscar" type="search" placeholder="Buscar ficha… ej. parkland, amiodarona, shock" autocomplete="off" /></div>
+    <div class="fx-flabel">Paquete:</div>
     <div class="fx-chips" id="fxChips" role="group" aria-label="Filtrar por serie">
       <button class="fx-chip sel" data-serie="todas">Todas</button>
       <button class="fx-chip" data-serie="basica"><span class="dot" style="background:#1d6b3c"></span>Básica</button>
@@ -2273,6 +2308,7 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <button class="fx-chip" data-serie="clinico"><span class="dot" style="background:#0e5a6d"></span>Clínico</button>
       <button class="fx-chip" data-serie="vademecum"><span class="dot" style="background:#7a1f2b"></span>Vademécum</button>
     </div>
+    <div class="fx-flabel">Tema:</div>
     <div class="fx-chips" id="fxChipsCls" role="group" aria-label="Filtrar por clasificación">
       <button class="fx-chip sel" data-cls="todas">Todas</button>
       <button class="fx-chip" data-cls="acls">ACLS</button>
@@ -2285,9 +2321,10 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
       <button class="fx-chip" data-cls="trauma">TRAUMA</button>
     </div>
     <div class="fx-shoprow">
-      <button class="fx-shopbtn" id="fxSelBtn" type="button" aria-pressed="false">Comprar varias</button>
+      <button class="fx-shopbtn" id="fxSelBtn" type="button" aria-pressed="false">Seleccionar para comprar</button>
       <span class="fx-shopnote" id="fxDescNote" hidden>Marca con la palomita las fichas que quieras y compra solo esas, de una en una o en paquete armado por ti. Desde 10 fichas hay descuento por volumen: 10 → −5% · 20 → −7% · 30 → −9% · 40 → −10% · 50 → −12% (se aplica en la tienda).</span>
     </div>
+    <a class="fx-tienda" href="https://nutrisong-plus.netlify.app/tienda-fichas" target="_blank" rel="noopener"><span class="fx-tienda-t">Tienda de fichas 🛒</span><span class="fx-tienda-s">La vitrina completa: paquetes por serie y por tema, para consultarla cuando quieras</span></a>
     <div class="fx-count" id="fxCount" aria-live="polite"></div>
     <div class="fx-list" id="fxList"></div>
     <div id="fxBuyBar" hidden>
@@ -2299,8 +2336,9 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 
 </main>
 
-<!-- MEDICAMENTOS · pantalla completa (v25): se abre desde la séptima
-     tarjeta de la Calculadora; «‹ Volver» regresa a la Calculadora. -->
+<!-- MEDICAMENTOS · pantalla completa (v25): desde la v62 vive en
+     Fichas, tras el selector [Fichas] [Medicamentos]; «‹ Volver»
+     regresa a Fichas. -->
 <div id="mdHome" hidden role="dialog" aria-modal="true" aria-labelledby="mdhTit">
   <div class="mdh-head">
     <button class="mdh-back" id="mdhBack">‹ Volver</button>
@@ -2425,10 +2463,9 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 </div>
 
 <nav id="tabbar" aria-label="Apartados de la app">
-  <button data-tab="calc" class="act"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/></svg>Calculadora</button>
+  <button data-tab="calc" class="act"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01"/></svg>Calcular</button>
   <button data-tab="acls"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>ACLS</button>
-  <button data-tab="sri"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>SRI</button>
-  <button data-tab="regs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Registros<span class="rcount" id="regCountTab" hidden>0</span></button>
+  <button data-tab="regs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Casos<span class="rcount" id="regCountTab" hidden>0</span></button>
   <button data-tab="fichas"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 14h6"/></svg>Fichas</button>
 </nav>
 
@@ -2459,6 +2496,18 @@ p,.acc-note,.hint,.lk-hint{overflow-wrap:anywhere}
 </div>
 
 <!-- Panel de acceso: vigencia y membresía -->
+<div class="hrmodal plain" id="fusionModal" hidden role="alertdialog" aria-labelledby="fusTit">
+  <div class="hrbox">
+    <div class="hr-t" id="fusTit">Qué cambió en SAFP-NS</div>
+    <p>Reorganicé la navegación para que todo se encuentre sin memorizar:</p>
+    <p>• <b>Líquidos y goteo</b>: las tarjetas de líquidos ahora son una sola puerta que te pregunta qué vas a pasar.<br>• <b>SRI</b> ahora vive dentro de <b>ACLS</b>, como «Vía aérea · SRI».<br>• <b>Medicamentos</b> ahora vive en <b>Fichas</b>, y Registros se llama <b>Casos</b>.</p>
+    <p>Nada se quitó: todos los cálculos, fichas y medicamentos siguen — solo cambió dónde viven.</p>
+    <div class="hr-btns">
+      <button id="fusOk" type="button">Entendido</button>
+    </div>
+  </div>
+</div>
+
 <div class="hrmodal plain" id="accessModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="accTit">
   <div class="hrbox">
     <div class="hr-t" id="accTit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6 8-6s8 2.1 8 6"/></svg> Perfil</div>
@@ -2948,14 +2997,20 @@ function refPanelHTML(d){
 const INTENTS = [
  {id:"bolo",     ic:"syringe", q:"Quiero dar un bolo",                        f:"Medicamento → indicación de bolo → dosis y peso: mL a cargar en la jeringa"},
  {id:"bomba",    ic:"pump",    q:"Quiero iniciar una infusión en bomba",      f:"Medicamento → indicación de infusión → dilución y peso: velocidad en mL/h"},
- {id:"goteo",    ic:"droplet", q:"Quiero infundir por gravedad (goteo)",      f:"Medicamento → indicación de infusión → dilución, equipo y peso: gotas/min"},
- {id:"liquidos", ic:"flask",   q:"Líquidos por tiempo (sin fármaco)", f:"Volumen y tiempo → bomba, gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland"},
- {id:"adminliq", ic:"droplet", q:"Administrar líquidos", f:"Solución y presentación → volumen y tiempo → dispositivo y catéter: goteo, mL/h y chequeo de flujo del catéter"},
+ {id:"liqgate",  ic:"droplet", q:"Líquidos y goteo",                          f:"La app te pregunta qué vas a pasar — un medicamento, una solución o solo el tiempo — y te lleva al cálculo exacto"},
  {id:"inverso",  ic:"gauge",   q:"Quiero saber qué dosis estoy dando",        f:"Medicamento → dilución → goteo o bomba → peso: la dosis que ya está recibiendo"},
- {id:"duracion", ic:"timer",   q:"Quiero saber cuánto me va a durar el medicamento", f:"Volumen que queda en la bolsa → velocidad actual → cuánto dura y hora en que se acaba"},
- {id:"paso",     ic:"clock",   q:"Quiero saber en cuánto tiempo va a pasar",   f:"Volumen que quieres pasar → bomba o goteo → tiempo de paso y hora en que termina"},
- {id:"meds",     ic:"pill",    q:"Quiero consultar un medicamento",          f:"Fichas de los 75 medicamentos: dosis, contraindicaciones, inicio de acción, vía, vida media, duración y mecanismo"}
 ];
+/* v62 · Las intenciones de líquidos/tiempo ya no son tarjetas sueltas:
+   viven tras la puerta «Líquidos y goteo», que pregunta qué vas a pasar
+   y resuelve a la intención real. INTENT_EXTRA conserva sus nombres
+   para el resumen del cálculo (openCalc), tal cual eran. */
+const INTENT_EXTRA = {
+ goteo:{q:"Quiero infundir por gravedad (goteo)"},
+ liquidos:{q:"Líquidos por tiempo (sin fármaco)"},
+ adminliq:{q:"Administrar líquidos"},
+ duracion:{q:"Quiero saber cuánto me va a durar el medicamento"},
+ paso:{q:"Quiero saber en cuánto tiempo va a pasar"}
+};
 const GRUPOS = {adulto:"Adulto", pediatrico:"Pediátrico", mayor:"Adulto mayor", embarazada:"Embarazada", neonato:"Neonato"};
 const S = {peso:0, talla:"", edad:"", sexo:"", gasto:"", intent:null, drug:null, ind:null, factor:20, equipo:"normo", factores:{normo:20, macro:15, micro:60, metriset:60}, letra:"A",
   presSel:0, presCustom:{amt:"",vol:""}, pres:null, presDrug:null, hrOK:null,
@@ -3471,9 +3526,15 @@ function gotoStep(n){
      arriba: solo «asomaba» con el rebote elástico y no se podía tocar. */
   document.body.classList.toggle("fx-printing", n===8);
   if(n<=4) lastCalcStep = n;
-  const tab = n<=4? "calc" : n===5? "regs" : n===6? "acls" : n===8? "fichas" : "sri";
+  const tab = n<=4? "calc" : n===5? "regs" : n===8? "fichas" : "acls"; /* v62: ACLS cubre el paso 6 (paro) y el 7 (SRI) */
   document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("act", b.dataset.tab===tab));
   updSumChips();
+  /* v62: al volver a «¿Qué quieres lograr?» se muestran las 5 tarjetas
+     (no la pregunta de la puerta de líquidos) y corren los avisos
+     únicos de la reorganización. */
+  if(n===0 && typeof renderInts==="function") renderInts();
+  if(n===0 && typeof fusionAvisos==="function") fusionAvisos();
+  if(n===0 && typeof fusionMedCheck==="function") fusionMedCheck();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>{
@@ -3744,13 +3805,59 @@ $("segSexo").addEventListener("click", e=>{
 sumPxTxt();
 
 /* ---------- Paso 0 · Intención ---------- */
-$("ints").innerHTML = INTENTS.map(it=>
-  `<button class="ibtn" data-int="${it.id}"><span class="iic">${ic(it.ic)}</span><span class="itx"><span class="q">${it.q}</span><span class="f">${it.f}</span></span></button>`).join("");
+function renderInts(){
+  $("ints").innerHTML = INTENTS.map(it=>
+    `<button class="ibtn" data-int="${it.id}"><span class="iic">${ic(it.ic)}</span><span class="itx"><span class="q">${it.q}</span><span class="f">${it.f}</span></span></button>`).join("");
+}
+renderInts();
+/* v62 · Puerta única «Líquidos y goteo»: una sola pregunta con botones
+   grandes; cada botón resuelve a la intención real de siempre, con su
+   flujo interno intacto. La pregunta sustituye a la memoria: ya no hay
+   cinco tarjetas parecidas que distinguir. */
+function gateBtn(g, q, f, icn){
+  const icnHtml = icn==="back"? "←" : ic(icn);
+  return `<button class="ibtn" data-gate="${g}"><span class="iic">${icnHtml}</span><span class="itx"><span class="q">${q}</span><span class="f">${f}</span></span></button>`;
+}
+function renderGate(nivel){
+  let h = "";
+  if(nivel===1){
+    h = `<div class="gate-q">¿Qué vas a pasar?</div>`
+      + gateBtn("goteo","Un medicamento","Por goteo: fármaco → indicación → dilución, equipo y peso → gotas/min","droplet")
+      + gateBtn("sol","Una solución","Sin medicamento: la eliges por solución y catéter, o por volumen y tiempo","flask")
+      + gateBtn("tiempo","Solo el tiempo","Cuánto dura lo que ya está pasando, o en cuánto tiempo pasa un volumen","clock")
+      + gateBtn("volver","Volver","Regresar a las tarjetas de «¿Qué quieres lograr?»","back");
+  } else if(nivel==="sol"){
+    h = `<div class="gate-q">¿Cómo eliges la solución?</div>`
+      + gateBtn("adminliq","Por solución y catéter","Catálogo de soluciones y presentaciones → dispositivo y catéter → goteo, mL/h y chequeo de flujo del catéter (F-86)","droplet")
+      + gateBtn("liquidos","Por volumen y tiempo","Volumen y tiempo → bomba, gotas/min con tu equipo y microgotas/min · Incluye Quemados · Parkland","flask")
+      + gateBtn("g1","Volver","Regresar a «¿Qué vas a pasar?»","back");
+  } else if(nivel==="tiempo"){
+    h = `<div class="gate-q">¿Ya está pasando o lo vas a pasar?</div>`
+      + gateBtn("duracion","Ya está pasando","Volumen que queda en la bolsa → velocidad actual → cuánto dura y hora en que se acaba","timer")
+      + gateBtn("paso","Lo vas a pasar","Volumen que quieres pasar → bomba o goteo → tiempo de paso y hora en que termina","clock")
+      + gateBtn("g1","Volver","Regresar a «¿Qué vas a pasar?»","back");
+  }
+  $("ints").innerHTML = h;
+  window.scrollTo(0,0);
+}
+function gateGo(g){
+  if(g==="volver"){ renderInts(); return; }
+  if(g==="g1"){ renderGate(1); return; }
+  if(g==="sol"){ renderGate("sol"); return; }
+  if(g==="tiempo"){ renderGate("tiempo"); return; }
+  elegirIntencion(g); /* goteo · adminliq · liquidos · duracion · paso */
+}
 $("ints").addEventListener("click", e=>{
+  const g = e.target.closest("[data-gate]"); if(g){ gateGo(g.dataset.gate); return; }
   const b = e.target.closest(".ibtn"); if(!b) return;
-  /* v25: la séptima tarjeta no es un cálculo — abre Medicamentos. */
-  if(b.dataset.int==="meds"){ openMdHome(); return; }
-  S.intent = b.dataset.int; S.ind = null;
+  /* v62: «Líquidos y goteo» no es un cálculo — abre su pregunta. */
+  if(b.dataset.int==="liqgate"){ renderGate(1); return; }
+  elegirIntencion(b.dataset.int);
+});
+/* Elegir una intención real (tarjeta directa o desde la puerta de
+   líquidos): el flujo de siempre, sin cambios. */
+function elegirIntencion(id){
+  S.intent = id; S.ind = null;
   limpiarSeleccionIncompatible(); renderRapido();
   const CORTOS = {bolo:"Bolo", bomba:"Bomba", goteo:"Goteo", liquidos:"Líquidos por tiempo", adminliq:"Administrar líquidos", inverso:"¿Qué dosis doy?", duracion:"Duración del medicamento", paso:"Tiempo de paso"};
   $("sumInt").innerHTML = "Intención: <b>"+CORTOS[S.intent]+"</b>";
@@ -3772,7 +3879,7 @@ $("ints").addEventListener("click", e=>{
      por Medicamento para confirmar cuál es. El paciente capturado
      no se repite ni se borra al navegar. */
   if(S.peso>0){ renderDrugs(); gotoStep(2); } else gotoStep(1);
-});
+}
 
 /* ---------- Paso 2 · Medicamento ---------- */
 function renderLetras(){
@@ -3898,7 +4005,7 @@ function renderInds(){
     /* NINGÚN fármaco termina en pantalla vacía: sin indicación de esta
        intención para la edad/sexo, se muestra la ficha completa y se
        dice cómo salir (otro medicamento u otra intención). */
-    $("inds").innerHTML = `<div class="vacio">Este medicamento no tiene indicación de ${intentNombre()} para ${GRUPOS[grupoDerivado()]} en la Tabla 2026. Toca «← Medicamento» para elegir otro, o «⌂ Inicio» para cambiar de intención.</div>`;
+    $("inds").innerHTML = `<div class="vacio">Este medicamento no tiene indicación de ${intentNombre()} para ${GRUPOS[grupoDerivado()]} en la Tabla 2026. Toca «← Atrás» para elegir otro, o «⌂ Inicio» para cambiar de intención.</div>`;
     return;
   }
   const MODO_TAG = ind => viaIndicacion(ind)==="infusion"
@@ -4235,9 +4342,11 @@ function bindAl(){
 
 let MODO = null; // {tipo, formula, indicacion}
 function openCalc(){
-  const it = INTENTS.find(x=>x.id===S.intent);
+  const it = INTENTS.find(x=>x.id===S.intent) || INTENT_EXTRA[S.intent] || {q:""};
+  /* v62 · Un solo «← Atrás»: va siempre al paso anterior de este flujo
+     (Indicación si hay fármaco; «¿Qué quieres lograr?» en los flujos
+     directos de líquidos/tiempo). El nombre ya no cambia por intención. */
   $("volverCalc").dataset.goto = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos"||S.intent==="adminliq") ? "0":"3";
-  $("volverCalc").textContent = (S.intent==="duracion"||S.intent==="paso"||S.intent==="liquidos"||S.intent==="adminliq") ? "← ¿Qué quieres lograr?":"← Indicación";
   if(S.drug && S.presDrug!==S.drug.n){
     /* Al cambiar de fármaco, la presentación vuelve a la de la tabla
        (o a la opción cuya concentración coincide con la de la tabla). */
@@ -5009,7 +5118,7 @@ function renderRegs(){
   }
   /* Historial: casos guardados al cerrar, consultables cuando se quiera. */
   if(!CASES.length){ sz.innerHTML=""; return; }
-  sz.innerHTML = '<h3 class="savetit">Casos guardados</h3>' + CASES.map((c,ci)=>{
+  sz.innerHTML = '<h3 class="savetit">Historial</h3>' + CASES.map((c,ci)=>{
     const open = savedOpen===ci;
     return `<div class="savecard">
       <button class="savehead" data-save="${ci}" aria-expanded="${open}"><span class="sh-px">${pxTxt(c.px)}</span><span class="sh-det">${horaTxt(c.openedTs)} · ${c.regs.length} registro(s) · ${open?"ocultar ▾":"ver ▸"}</span></button>
@@ -5145,10 +5254,44 @@ $("tabbar").addEventListener("click", e=>{
   const t=b.dataset.tab;
   if(t==="calc") gotoStep(document.querySelector("#paso0.on,#paso1.on,#paso2.on,#paso3.on,#paso4.on") ? 0 : lastCalcStep);
   else if(t==="acls") gotoStep(6);
-  else if(t==="sri"){ renderSRI(); gotoStep(7); }
   else if(t==="regs"){ renderRegs(); gotoStep(5); }
   else if(t==="fichas"){ renderFichas(); gotoStep(8); }
 });
+
+/* v62 · SRI vive dentro de ACLS: la tarjeta «Vía aérea · SRI» abre el
+   paso 7 de siempre; «← ACLS» regresa al paro y ritmos. */
+$("aclsGoSri").addEventListener("click", ()=>{ renderSRI(); gotoStep(7); });
+$("aclsGoParo").addEventListener("click", ()=>{ gotoStep(6); });
+$("sriBack").addEventListener("click", ()=>{ gotoStep(6); });
+
+/* v62 · Medicamentos vive en Fichas: el selector [Fichas] [Medicamentos]
+   abre la pantalla de siempre (#mdHome); al volver, se queda en Fichas. */
+$("fxModoMeds").addEventListener("click", ()=>{ openMdHome(); });
+$("fxModoFichas").addEventListener("click", ()=>{ window.scrollTo(0,0); });
+
+/* v62 · Avisos únicos de la reorganización: la nota «Qué cambió» se
+   muestra una sola vez por usuario (con acceso activo) y el aviso de
+   Medicamentos la primera vez que se abre la Calculadora tras el
+   cambio. Ambos se descartan con un toque y no bloquean otra cosa. */
+function fusionAvisos(){
+  try{
+    if(store.get("fusionAvisoV62",false)) return;
+    if(typeof lkLicValid!=="function" || !lkLicValid()) return;
+    if(!$("fusionModal").hidden) return;
+    $("fusionModal").hidden=false;
+  }catch(e){}
+}
+function fusionMedCheck(){
+  try{
+    if(!store.get("fusionAvisoV62",false)) return;
+    if(store.get("fusionMedV62",false)) return;
+    if(uiStep()!==0) return;
+    $("fusionMedNote").hidden=false;
+  }catch(e){}
+}
+$("fusOk").addEventListener("click", ()=>{ $("fusionModal").hidden=true; store.set("fusionAvisoV62",true); fusionMedCheck(); });
+$("fusionMedX").addEventListener("click", ()=>{ $("fusionMedNote").hidden=true; store.set("fusionMedV62",true); });
+setTimeout(fusionAvisos, 1500);
 
 /* ============================================================
    ACLS — cronómetro del evento, pausa máx 10 s, metrónomo
@@ -7161,7 +7304,7 @@ function lkRenderAccess(){
     const L=lkLicense();
     const rv=(typeof L.revalidateDays==="number" && L.revalidateDays>0)? L.revalidateDays : 7;
     html=`<p><b>Acceso activo hasta el ${lkFmtFecha(Date.parse(L.expiresAt))}</b>. Se revalida solo cada ${rv} días cuando hay internet; sin conexión, tu acceso guardado manda hasta esa fecha.</p>`;
-    html+="<div id=\"accProfile\"></div><div id=\"accMemb\"></div><div id=\"accInvite\"></div>";
+    html+="<div id=\"accMemb\"></div><div id=\"accProfile\"></div><div id=\"accInvite\"></div><div id=\"accSoporte\"></div>"; /* v62: orden fijo del Perfil — Membresía → Cuenta → Invitar → Soporte */
     bs=`<button id="accLockBtn">Cerrar sesión</button>
         <button id="accCloseBtn">Cerrar</button>`;
   } else {
@@ -7208,6 +7351,7 @@ function lkRenderAccess(){
   if($("accProfile")) lkPaintProfile();
   if($("accMemb")){ lkPaintMembPanel(); lkMembFetch(); }
   if($("accInvite") && typeof lkPaintInvite==="function") lkPaintInvite();
+  if($("accSoporte") && typeof window.lkPaintSoporte==="function") window.lkPaintSoporte();
 }
 /* «Mi membresía» del consumidor dentro del panel de llave: estado,
    vencimiento, suscribirse (su link de MP del plan elegido) y
@@ -7483,7 +7627,7 @@ function fxTiendaAbrir(ids){
   if(!ids || !ids.length) return;
   window.open(TIENDA_FICHAS_URL + "?fichas=" + encodeURIComponent(ids.join(",")), "_blank");
 }
-/* Modo «Comprar varias»: selección por palomitas en el listado.
+/* Modo «Seleccionar para comprar»: selección por palomitas en el listado.
    fxSel guarda los ids marcados y persiste al buscar o filtrar.
    La compra se deduplica por imagen: la misma ficha repetida en
    dos series (el mismo PDF) se cobra una sola vez. */
@@ -8215,8 +8359,8 @@ const MD_REFX = {};
 Object.keys(REF).forEach(k=>{ MD_REFX[normTxt(k)] = REF[k]; });
 const MEDS = DRUGS.map(d=>({ d:d, r:MD_REFX[normTxt(d.n)]||null, uso:(typeof USO!=="undefined" && USO[d.n])||"" }))
   .sort((a,b)=> a.d.n.localeCompare(b.d.n, "es"));
-/* v25: Medicamentos vive en su pantalla completa (#mdHome); se abre
-   desde la tarjeta «Quiero consultar un medicamento» de la Calculadora. */
+/* v25: Medicamentos vive en su pantalla completa (#mdHome); desde la
+   v62 se abre desde Fichas, con el selector [Fichas] [Medicamentos]. */
 /* Filas extra de CONSULTA: fases/vías que ya venían escritas en notas
    de la tabla (o, en ketorolaco VO, en DailyMed) y que deben verse en
    su propio grupo para no mezclar dosis. No entran a la calculadora. */
@@ -8462,7 +8606,7 @@ function mdHaystack(m){
 }
 let mdViaFilter="todas";
 function openMdHome(){ renderMeds(); $("mdHome").hidden = false; }
-function closeMdHome(){ $("mdHome").hidden = true; }
+function closeMdHome(){ $("mdHome").hidden = true; gotoStep(8); } /* v62: Medicamentos vive en Fichas; «‹ Volver» deja en Fichas */
 $("mdhBack").addEventListener("click", closeMdHome);
 let mdVista = store.get("mdVista", "lista");
 let mdCur = null;
@@ -8699,6 +8843,7 @@ function restoreUiSnap(){
   try{
     S.peso=snap.peso||0; S.talla=snap.talla||""; S.edad=snap.edad==null?"":snap.edad;
     S.sexo=snap.sexo||""; S.gasto=snap.gasto||""; S.intent=snap.intent||null;
+    if(S.intent==="meds") S.intent=null; /* v62: «meds» ya no es intención (vive en Fichas); una foto de la v61 no debe resucitarla */
     $("segGasto").querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x.dataset.g===S.gasto));
     S.factor=snap.factor||20; S.equipo=snap.equipo||"normo";
     if(snap.factores) S.factores=snap.factores;
@@ -8887,7 +9032,8 @@ var APP_VER=61;
   try{var t=new URLSearchParams(location.search).get("tab");
     if(t&&["calc","acls","sri","regs","fichas"].indexOf(t)>-1){
       window.addEventListener("load",function(){setTimeout(function(){
-        var b=document.querySelector('[data-tab="'+t+'"]'); if(b)b.click();
+        if(t==="sri"){ var ba=document.querySelector('[data-tab="acls"]'); if(ba)ba.click(); setTimeout(function(){ if(typeof renderSRI==="function")renderSRI(); if(typeof gotoStep==="function")gotoStep(7); },700); }
+        else { var b=document.querySelector('[data-tab="'+t+'"]'); if(b)b.click(); }
         history.replaceState(null,"",location.pathname);
       },600);});
     }}catch(e){}
@@ -9141,6 +9287,19 @@ var APP_VER=61;
 
   function escP(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   var typoOk=false;
+  window.lkPaintSoporte=function(){
+    var box=document.getElementById("accSoporte"); if(!box)return;
+    box.innerHTML='<section class="acc-profile" aria-label="Soporte">'
+      +'<h3>Soporte</h3>'
+      +'<button class="acc-copy" id="accSoporteBtn" type="button">Soporte por WhatsApp</button>'
+      +'<p class="acc-note">¿Algo no funciona en la app? Este botón abre el WhatsApp del consultorio con tu mensaje ya marcado como [SOPORTE SAFP], para que te atiendan como usuario de la app, aparte de los mensajes de los pacientes.</p>'
+      +'</section>';
+    var sopBtn=document.getElementById("accSoporteBtn");
+    if(sopBtn)sopBtn.addEventListener("click",function(){
+      var texto="[SOPORTE SAFP] Hola, soy usuario de SAFP-NS y necesito soporte con la app.";
+      window.open("https://wa.me/5215670077642?text="+encodeURIComponent(texto),"_blank");
+    });
+  };
   window.lkPaintProfile=function(){
     var box=document.getElementById("accProfile"); if(!box)return;
     var local=(typeof store!=="undefined"&&store.get("profileLocal",{}))||{};
@@ -9148,8 +9307,6 @@ var APP_VER=61;
     box.innerHTML='<section class="acc-profile" aria-label="Datos de tu cuenta">'
       +'<h3>Datos de tu cuenta</h3>'
       +'<p class="acc-note">Estás usando una versión beta en desarrollo (acceso anticipado): puede haber cambios y ajustes en curso.</p>'
-      +'<button class="acc-copy" id="accSoporteBtn" type="button">Soporte por WhatsApp</button>'
-      +'<p class="acc-note">¿Algo no funciona en la app? Este botón abre el WhatsApp del consultorio con tu mensaje ya marcado como [SOPORTE SAFP], para que te atiendan como usuario de la app, aparte de los mensajes de los pacientes.</p>'
       +'<p class="acc-note">Aquí puedes corregir tu nombre y tu WhatsApp cuando cambien. El correo es la llave de tu cuenta: para cambiarlo te pedimos tu contraseña actual y un código que llega al correo nuevo, así nadie puede mover tu cuenta a otro correo sin tu permiso y tu acceso, tu membresía y tus dispositivos se conservan.</p>'
       +'<label class="acc-field">Nombre<input id="accProfName" type="text" autocomplete="name" value="'+escP(local.name||"")+'" placeholder="Tu nombre"></label>'
       +'<label class="acc-field">WhatsApp (10 dígitos)<input id="accProfPhone" type="tel" inputmode="numeric" autocomplete="tel" value="'+escP(local.phone||"")+'" placeholder="5512345678"></label>'
@@ -9162,11 +9319,6 @@ var APP_VER=61;
       +'<button class="acc-copy" id="accProfConfirm" type="button">Confirmar cambio de correo</button></div>'
       +'<div class="acc-prof-msg" id="accProfMsg" role="status" aria-live="polite">Cargando tus datos…</div></section>';
     var msg=document.getElementById("accProfMsg");
-    var sopBtn=document.getElementById("accSoporteBtn");
-    if(sopBtn)sopBtn.addEventListener("click",function(){
-      var texto="[SOPORTE SAFP] Hola, soy usuario de SAFP-NS y necesito soporte con la app.";
-      window.open("https://wa.me/5215670077642?text="+encodeURIComponent(texto),"_blank");
-    });
     function say(t){if(msg)msg.textContent=t;}
     function creds(){var L=typeof lkLicense==="function"?lkLicense():null;return L&&L.license?{license:L.license,deviceId:lkDeviceId()}:null;}
     function apply(d,okText){
