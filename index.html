@@ -533,7 +533,14 @@
     font-size:1.15rem; font-weight:900; line-height:1; min-width:2rem; min-height:2rem; border-radius:8px;
   }
   /* Selector de catéter por color */
-  #catBloque{margin-top:.45rem;}
+  /* v67 · El paso 4 es una columna flex con scroll (overflow-y:auto) y
+     flex-shrink vale 1 por defecto: cuando el contenido rebasa el alto
+     visible, WebKit/iOS ENCOGE el bloque y el siguiente —la rejilla de
+     campos— se pinta encima de su borde inferior (así se encimaba
+     «Catéter usado» sobre «Presentación»). Ningún hijo del paso 4 se
+     encoge: el que scrollea es el paso, no sus bloques. */
+  #paso4>*{flex:0 0 auto;}
+  #catBloque{margin-top:.45rem; margin-bottom:.5rem;}
   .catbtn{
     width:100%; border:2px dashed var(--linea); background:var(--panel); color:var(--ink);
     border-radius:12px; padding:.55rem .65rem; font-weight:800; font-size:.9rem;
@@ -2224,7 +2231,7 @@ html,body{transform:none;filter:none;perspective:none;backdrop-filter:none;conta
       <button class="catbtn" id="catBtn" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7 7"/><path d="M11 11l6.5 6.5a2.1 2.1 0 0 1-3 3L8 14"/><path d="M14 4l6 6"/><path d="M17 3l4 4"/></svg>Catéter usado <span style="font-weight:600; color:var(--ink2)">(opcional)</span><span class="csel" id="catSelTxt"></span></button>
       <div id="catPanel" hidden>
         <div class="catgrid" id="catGrid"></div>
-        <div class="catnota">Por color, como en campo · Ficha F-86 «Catéter IV — calibres». El verde 18G y el rosa 20G son la primera elección habitual. Toca de nuevo el elegido para quitarlo.</div>
+        <div class="catnota">Por color, como en campo · Ficha F-86 «Catéter IV — calibres». El verde 18G y el rosa 20G son la primera elección habitual. Al tocar un catéter la ventana se cierra sola y tu elección queda en el botón; ábrela otra vez para cambiarlo, o toca el elegido para quitarlo.</div>
       </div>
     </div>
     <div class="calcgrid" id="campos"></div>
@@ -5020,6 +5027,12 @@ $("catGrid").addEventListener("click", e=>{
   const ct=CATS[+b.dataset.cat];
   S.cat = (S.cat && S.cat.g===ct.g)? null : ct;
   renderCats();
+  /* v67 · Elegir = cerrar: al tocar un catéter la ventana se cierra
+     sola — la elección queda confirmada y visible en el botón. Para
+     cambiarlo se abre de nuevo el recuadro y se toca otro; al tocarlo
+     se vuelve a cerrar sola. */
+  $("catPanel").hidden = true;
+  $("catBtn").setAttribute("aria-expanded","false");
 });
 $("notaX").addEventListener("click", ()=> $("notaRapida").classList.remove("on"));
 renderCats();
@@ -9093,7 +9106,7 @@ saveUiSnap();
       trae la nueva). Guardia anti-bucle por versión destino.
    EN CADA VERSIÓN NUEVA: subir APP_VER, version.json y VERSION de
    sw.js al mismo número. */
-var APP_VER=66;
+var APP_VER=67;
 (function(){
   var swHad=('serviceWorker' in navigator)&&!!navigator.serviceWorker.controller;
   var reloading=false, pending=false, pendingSince=0, targetVer=0, reg=null;
@@ -9363,7 +9376,7 @@ var APP_VER=66;
 /* v50 · Logo a inicio, perfil editable y altura real Android/teclado. */
 (function(){
   "use strict";
-  var ver=document.getElementById("appVer"); if(ver) ver.textContent="v"+(typeof APP_VER!=="undefined"?APP_VER:66);
+  var ver=document.getElementById("appVer"); if(ver) ver.textContent="v"+(typeof APP_VER!=="undefined"?APP_VER:67);
   /* v60 · BLINDAJE CONTRA EL TECLADO: al abrirse el teclado, el
      visualViewport se encoge y --app-h lo seguía: el body se
      comprimía, la barra de pestañas saltaba a media pantalla y la
