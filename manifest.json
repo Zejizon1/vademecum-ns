@@ -45,8 +45,8 @@
   },
   "shortcuts": [
     {
-      "name": "Calculadora",
-      "short_name": "Calculadora",
+      "name": "Calcular",
+      "short_name": "Calcular",
       "url": "./?tab=calc",
       "icons": [
         {
