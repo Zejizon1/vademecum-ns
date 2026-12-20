@@ -1,4 +1,4 @@
-/* SAFP-NS — service worker v54.
+/* SAFP-NS — service worker v60.
    HTML (navegación/index): red primero para que el formulario de registro
    siempre sea el vigente (el cache-first dejaba instalaciones viejas sin
    el campo de WhatsApp en Android/iOS); sin internet cae al caché.
